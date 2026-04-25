@@ -42,6 +42,12 @@ photos-clean:
 thumbnails:
 	python _scripts/generate-thumbnails.py
 
+# Skip thumbnail generation in CI (Cloudflare Pages) – thumbnails are already committed
+ifneq ($(CI),)
+thumbnails:
+	@echo "Skipping thumbnail generation in CI"
+endif
+
 thumbnails-force:
 	python _scripts/generate-thumbnails.py --force
 
