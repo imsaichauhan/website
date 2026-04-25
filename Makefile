@@ -1,7 +1,17 @@
 PY := .venv/bin/python
 RUN := _scripts/run.sh
 QUARTO_VERSION := 1.5.56
-QUARTO_URL := https://github.com/quarto-dev/quarto-cli/releases/download/v$(QUARTO_VERSION)/quarto-$(QUARTO_VERSION)-linux-amd64.deb
+QUARTO_TAR_URL := https://github.com/quarto-dev/quarto-cli/releases/download/v$(QUARTO_VERSION)/quarto-$(QUARTO_VERSION)-linux-amd64.tar.gz
+
+# If quarto is already in PATH (local machine), use it directly
+ifneq ($(shell command -v quarto 2>/dev/null),)
+  QUARTO_BIN := quarto
+else
+  # CI: install to /tmp and use the extracted binary
+  QUARTO_INSTALL_DIR := /tmp/quarto-$(QUARTO_VERSION)
+  QUARTO_BIN := $(QUARTO_INSTALL_DIR)/bin/quarto
+  QUARTO_STAMP := $(QUARTO_INSTALL_DIR).installed
+endif
 
 .PHONY: bookmarks projects images all build photos photos-clean copy-originals thumbnails generate rss
 
@@ -28,20 +38,16 @@ generate: thumbnails photos bookmarks projects
 	@echo "All content generated from data files"
 endif
 
-# Install Quarto if it's not already available
-QUARTO := $(shell command -v quarto 2> /dev/null)
-install-quarto:
-ifndef QUARTO
+# Install Quarto only if it's missing (used only in CI)
+$(QUARTO_STAMP):
 	@echo "Quarto not found. Installing Quarto $(QUARTO_VERSION)..."
-	curl -fsSL $(QUARTO_URL) -o /tmp/quarto.deb
-	dpkg -i /tmp/quarto.deb
-	rm -f /tmp/quarto.deb
-else
-	@echo "Quarto already installed at $(QUARTO)"
-endif
+	curl -fsSL $(QUARTO_TAR_URL) -o /tmp/quarto.tar.gz
+	tar xzf /tmp/quarto.tar.gz -C /tmp
+	rm -f /tmp/quarto.tar.gz
+	touch $(QUARTO_STAMP)
 
-build: install-quarto generate
-	quarto render
+build: generate $(QUARTO_STAMP)
+	$(QUARTO_BIN) render
 	# Copy photo assets to _site (thumbnails and originals)
 	mkdir -p _site/_assets/images/photos
 	cp -r _assets/images/photos/* _site/_assets/images/photos/ 2>/dev/null || true
