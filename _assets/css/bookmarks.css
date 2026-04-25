@@ -278,7 +278,7 @@ body[class*="page-custom"] {
   
   .card-image-wrapper {
     width: 100%;
-    height: 250px;
+    aspect-ratio: 1 / 1;
     flex-shrink: 0;
   }
   
@@ -319,7 +319,7 @@ body[class*="page-custom"] {
   }
   
   .card-image-wrapper {
-    height: 200px;
+    aspect-ratio: 1 / 1;   /* keeps the square ratio even on small screens */
   }
   
   .card-footer {
@@ -365,3 +365,4 @@ body[class*="page-custom"] button:focus:not(:focus-visible) {
 
 /* Bookmarks Detail Pages - moved article/page typography into global stylesheet
    (so article/page styles are defined site-wide in `custom.css`). */
+

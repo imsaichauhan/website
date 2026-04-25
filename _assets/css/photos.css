@@ -263,7 +263,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   /* Increased gap for more breathing room between thumbnails */
-  gap: 20px;
+  gap: 24px;
   margin-bottom: 2rem;
   padding-left: 0.25rem;
   padding-right: 0.25rem;
@@ -490,7 +490,13 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 
 @media (min-width: 980px) {
   /* Desktop */
-  .photo-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .photo-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
   /* Keep header padding matching body on desktop as well */
   .collections-table thead th { padding: 0.9rem 0.75rem; }
   .collections-table thead th.count-col { text-align: center; }

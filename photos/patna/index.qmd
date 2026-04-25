@@ -1,5 +1,6 @@
 ---
 title: "Patna"
+pagetitle: "Patna · Photos"
 page-layout: full
 listing: false
 ---

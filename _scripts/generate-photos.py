@@ -59,8 +59,16 @@ def generate_landing_page(collections):
 title: "Photos"
 page-layout: full
 listing: false
-
 ---
+
+<style>
+/* Fix photos table header background in dark mode */
+[data-theme="dark"] table.caption-top.collections-table thead,
+[data-theme="dark"] table.caption-top.collections-table thead tr,
+[data-theme="dark"] table.caption-top.collections-table thead th {
+    background-color: transparent !important;
+}
+</style>
 
 """
 
@@ -102,8 +110,12 @@ listing: false
 
         preview_block = '<div class="preview-thumbnails inline-flex gap-2">\n' + "\n".join(preview_parts) + "\n" + '</div>'
 
+        # ---- keyboard-accessible row: focusable + Enter/Space click ----
         row = (
-            f"    <tr onclick=\"window.location.href='/photos/{slug}/'\" class=\"cursor-pointer hover:bg-gray-50 border-b border-neutral-300\">\n"
+            f"    <tr onclick=\"window.location.href='/photos/{slug}/'\""
+            f" tabindex=\"0\" role=\"link\""
+            f" onkeydown=\"if(event.key==='Enter'||event.key===' '){{window.location.href='/photos/{slug}/';event.preventDefault();}}\""
+            f" class=\"cursor-pointer hover:bg-gray-50 border-b border-neutral-300\">\n"
             f"      <td class=\"px-4 py-3\">\n"
             f"        <div class=\"collection-name font-semibold\">{title}</div>\n"
             f"      </td>\n"
@@ -130,7 +142,8 @@ listing: false
         + "</tbody>\n</table>\n</div>\n"
     )
 
-    content = front + '<link rel="stylesheet" href="/_assets/css/photos.css">\n\n' + '```{=html}\n' + table + '\n```\n'
+    # wrap in #quarto-content with zero padding/margin so global CSS doesn't interfere
+    content = front + '<link rel="stylesheet" href="/_assets/css/photos.css">\n\n' + '```{=html}\n' + '<div id="quarto-content" style="padding:0; margin:0; max-width:none;">\n' + table + '</div>\n' + '\n```\n'
     write_file(PHOTOS_DIR / "index.qmd", content)
 
 
@@ -178,6 +191,7 @@ def generate_collection_page(collection):
     front = (
         "---\n"
         f"title: \"{title}\"\n"
+        f"pagetitle: \"{title} · Photos\"\n"
         "page-layout: full\n"
         "listing: false\n"
         "---\n\n"

@@ -2,12 +2,21 @@
 title: "Photos"
 page-layout: full
 listing: false
-
 ---
+
+<style>
+/* Fix photos table header background in dark mode */
+[data-theme="dark"] table.caption-top.collections-table thead,
+[data-theme="dark"] table.caption-top.collections-table thead tr,
+[data-theme="dark"] table.caption-top.collections-table thead th {
+    background-color: transparent !important;
+}
+</style>
 
 <link rel="stylesheet" href="/_assets/css/photos.css">
 
 ```{=html}
+<div id="quarto-content" style="padding:0; margin:0; max-width:none;">
 <div class="overflow-x-auto">
 <table class="collections-table w-full text-left">
 <thead>
@@ -19,7 +28,7 @@ listing: false
 </tr>
 </thead>
 <tbody>
-    <tr onclick="window.location.href='/photos/banaras/'" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
+    <tr onclick="window.location.href='/photos/banaras/'" tabindex="0" role="link" onkeydown="if(event.key==='Enter'||event.key===' '){window.location.href='/photos/banaras/';event.preventDefault();}" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Banaras</div>
       </td>
@@ -39,7 +48,7 @@ listing: false
 </div>
       </td>
     </tr>
-    <tr onclick="window.location.href='/photos/chennai/'" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
+    <tr onclick="window.location.href='/photos/chennai/'" tabindex="0" role="link" onkeydown="if(event.key==='Enter'||event.key===' '){window.location.href='/photos/chennai/';event.preventDefault();}" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Chennai</div>
       </td>
@@ -59,7 +68,7 @@ listing: false
 </div>
       </td>
     </tr>
-    <tr onclick="window.location.href='/photos/patna/'" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
+    <tr onclick="window.location.href='/photos/patna/'" tabindex="0" role="link" onkeydown="if(event.key==='Enter'||event.key===' '){window.location.href='/photos/patna/';event.preventDefault();}" class="cursor-pointer hover:bg-gray-50 border-b border-neutral-300">
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Patna</div>
       </td>
@@ -81,6 +90,7 @@ listing: false
     </tr>
 </tbody>
 </table>
+</div>
 </div>
 
 ```

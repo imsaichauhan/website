@@ -23,6 +23,10 @@ I’m someone who drifts through varied interests
 and the rabbit holes they open.
 :::
 
+<div class="portrait-stamp">
+  <img src="/_assets/images/portrait-dithered.png" alt="Sai Prakash" />
+</div>
+
 ::: {.view-controls}
 <button class="dark-mode-toggle home-dark-toggle" id="dark-mode-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
   <span class="mode-light">[Light]</span>

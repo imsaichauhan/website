@@ -42,6 +42,10 @@ html {
 }
 
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+
     /* Use Gelasio (editorial) as the canonical body font */
     font-family: var(--font-editor-regular);
     background-color: #f5f1eb;
@@ -163,27 +167,10 @@ body {
     color: inherit;
 }
 
-/* Project grid meta row (tag + reading time) */
-.project-grid-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 1.1rem 0.18rem 1.1rem;
-}
-
-.project-grid-tag p,
-.project-grid-reading-time p {
-    margin: 0;
-    padding: 0;
-    line-height: 1;
-    font-family: inherit;
-    font-weight: inherit;
-    font-size: inherit;
-    color: inherit;
-}
-
 /* Main Content Container */
 #quarto-content {
+    flex: 1 0 auto;
+
     max-width: 1600px; /* Increased to accommodate sidenotes */
     width: 100%;
     margin: 0 auto;
@@ -230,9 +217,24 @@ body:not(.homepage) > blockquote,
 body:not(.homepage) .figure,
 body:not(.homepage) .quarto-float {
     max-width: 750px;
+    width: 100%;               /* fill the column, don't shrink‑wrap */
     margin-left: auto;
     margin-right: auto;
     position: relative;
+}
+
+/* Nested figure containers must also fill the column */
+body:not(.homepage) .quarto-figure,
+body:not(.homepage) .quarto-float-fig {
+    width: 100% !important;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+body:not(.homepage) .quarto-figure img,
+body:not(.homepage) .quarto-float img {
+    width: 100%;
+    height: auto;
 }
 
 /* Mobile: Add minimal horizontal padding to article content */
@@ -591,241 +593,6 @@ header nav a:hover {
     font-weight: 400;
 }
 
-/* Projects-specific rules moved to `_assets/css/projects.css` to keep
-   project layout isolated and avoid duplication. See projects.css. */
-
-.featured-tag p,
-.featured-reading-time p {
-    margin: 0;
-    padding: 0;
-    line-height: 1;
-    font-family: inherit;
-    font-weight: inherit;
-    font-size: inherit;
-    color: inherit;
-}
-
-/* Project Grid - Right Column (Scrollable) */
-.projects-grid {
-    display: grid;
-    /* Projects grid: single-column cards for better readability (one card per row). */
-    grid-template-columns: 1fr;
-    gap: 1rem;
-}
-
-/* Bookmarks-specific styling: two columns on desktop and increased spacing for readability.
-   The Lua filter emits a `bookmarks-grid` class on bookmark index pages, so we target
-   `.projects-grid.bookmarks-grid` to avoid changing Projects pages. */
-.projects-grid.bookmarks-grid {
-    /* Constrain bookmarks grid to the page content width and center it so columns align
-       with the horizontal rule under the page title. Two columns inside this container. */
-    max-width: var(--bookmarks-grid-width); /* matches typical content width */
-    margin: 0 auto;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--bookmarks-grid-gap);
-}
-
-/* Bookmarks: increase card vertical size and adjust internal spacing without affecting Projects */
-.projects-grid.bookmarks-grid {
-    align-items: stretch; /* make grid items stretch to match the tallest in the row */
-}
-
-/* Title / horizontal-rule alignment for bookmark index pages
-   Uses the relational :has() selector so the title block will follow
-   the bookmarks grid container width when a bookmarks grid is present
-   anywhere inside `#quarto-content`. This centralizes the styling so
-   the Lua filter no longer needs to emit inline CSS. */
-body:has(.projects-grid.bookmarks-grid) #title-block-header {
-    /* Use the same container width as the bookmarks grid so the title/hr align
-       exactly with the grid edges on desktop. The title block lives outside
-       of #quarto-content in the rendered HTML, so we target the body when a
-       bookmarks grid is present anywhere in the document. */
-    max-width: var(--bookmarks-grid-width);
-    margin-left: auto;
-    margin-right: auto;
-}
-
-@media (max-width: 768px) {
-    /* When the bookmarks grid collapses to a single column on narrow
-       viewports, let the title block expand to the available width so
-       the title and horizontal rule remain aligned with the grid. */
-    body:has(.projects-grid.bookmarks-grid) #title-block-header {
-        max-width: 100%;
-        margin-left: 0.5rem;
-        margin-right: 0.5rem;
-        padding-left: 0;
-        padding-right: 0;
-    }
-    
-    /* Stack bookmarks grid to single column on mobile */
-    .projects-grid.bookmarks-grid {
-        grid-template-columns: 1fr;
-        gap: 1.25rem;
-        max-width: 100%;
-        margin: 0;
-        padding: 0 0.5rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .projects-grid.bookmarks-grid {
-        gap: 1rem;
-        padding: 0 0.25rem;
-    }
-}
-
-.projects-grid.bookmarks-grid .project-grid-card {
-    /* Use flex column layout and allow height to be determined by the tallest item in the row.
-       Do not force a fixed min-height so cards stay dynamic to content. */
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.projects-grid.bookmarks-grid .project-grid-description {
-    /* Slightly larger vertical padding and allow the description to grow so both cards
-       in the row match heights (shorter descriptions will expand to match taller ones). */
-    padding: 1rem 1.1rem;
-    flex: 1 1 auto;
-}
-
-.projects-grid.bookmarks-grid .project-grid-title {
-    padding-top: 1.0rem;
-    padding-bottom: 0.5rem;
-}
-
-.project-grid-card {
-    border: 1px solid #1a1a1a;
-    background-color: #fff;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-self: start;
-}
-
-.project-grid-card > :last-child {
-    margin-bottom: 0;
-}
-
-.project-grid-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    line-height: 1.3;
-    margin-bottom: 0;
-    padding: 0.9rem 1.1rem 0.35rem 1.1rem;
-    font-family: var(--font-editor-bold);
-}
-
-.project-grid-title p {
-    margin: 0;
-    padding: 0;
-    line-height: 1.3;
-    font-family: inherit;
-    font-weight: inherit;
-}
-
-.project-grid-title a {
-    color: #000000;
-    text-decoration: none;
-}
-
-.project-grid-title a:hover {
-    text-decoration: none;
-}
-
-.project-grid-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 1.1rem 0.75rem 1.1rem;
-}
-
-.project-grid-tag,
-.project-grid-reading-time {
-    font-size: 0.875rem;
-    font-family: var(--font-gt-america-mono-light);
-    font-weight: 300;
-}
-
-/* Standalone tag (for bookmarks without reading time) */
-.project-grid-tag:not(.project-grid-meta *) {
-    padding: 0.18rem 1.1rem;
-}
-
-.project-grid-reading-time {
-    white-space: nowrap;
-}
-
-.project-grid-separator {
-    height: 1px;
-    background-color: #1a1a1a;
-    margin: 0;
-}
-
-.project-grid-description {
-    padding: 0.9rem 1.1rem;
-    font-size: 0.95rem;
-    line-height: 1.6;
-    color: #333;
-    font-family: var(--font-editor-regular);
-    flex: 1;
-}
-
-.project-grid-read-more {
-    padding: 0.5rem 1.1rem 0.75rem 1.1rem;
-    font-size: 0.875rem;
-    font-family: var(--font-gt-america-mono-bold);
-    font-weight: 700;
-}
-
-.project-grid-read-more a {
-    color: #000;
-    text-decoration: none;
-}
-
-.project-grid-read-more a:hover {
-    text-decoration: none;
-}
-
-/* --- Bookmarks: highlight project/grid titles to suggest a link ---
-   Applied only on bookmark index pages via the `bookmarks-grid` class
-   emitted by the Pandoc Lua filter. The highlight is visible by default
-   and removed when the user hovers the card or the link (so hover hides
-   the highlight as requested). */
-.projects-grid.bookmarks-grid .project-grid-title a {
-    /* subtle warm highlight behind the title text
-       Use inline so wrapped lines get per-line background only (no full-line block box). */
-    /* stronger golden highlight for improved contrast while remaining subtle */
-    background-color: rgba(255, 215, 64, 0.42); /* warmer/darker gold */
-    padding: 0 0.14rem; /* horizontal padding only; keep vertical metrics unchanged */
-    border-radius: 2px;
-    transition: background-color 0.18s ease, opacity 0.18s ease;
-    display: inline; /* ensure background follows the inline text fragments only */
-    line-height: 1.15; /* tighten slightly so highlight hugs text */
-    /* avoid accidental full-width boxes from any layout quirks */
-    max-width: none;
-}
-
-/* Hide the highlight when the user hovers the link itself (not the whole card) */
-.projects-grid.bookmarks-grid .project-grid-title a:hover {
-    background-color: transparent;
-}
-
-/* Keep keyboard focus visible for accessibility (show outline on focus) */
-.projects-grid.bookmarks-grid .project-grid-title a:focus {
-    /* Use the shared dark focus treatment for keyboard users */
-    outline: 2px solid rgba(0,0,0,0.6);
-    outline-offset: 3px;
-}
-
-/* Hide the dotted outline for mouse-initiated focus while keeping it for
-   keyboard users. Some browsers apply :focus on click; use :focus:not(:focus-visible)
-   to suppress that visual only when not keyboard-driven. */
-.projects-grid.bookmarks-grid .project-grid-title a:focus:not(:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
 /* Shared focus utility: solid dark outline used site-wide for keyboard focus
      (keeps visual language consistent across pages and components). */
 .focus-ring-dark:focus-visible {
@@ -838,224 +605,6 @@ body:has(.projects-grid.bookmarks-grid) #title-block-header {
 :focus-visible {
     outline: 2px solid rgba(0,0,0,0.6);
     outline-offset: 3px;
-}
-
-.project-grid-author {
-    font-size: 0.9rem;
-    color: #666;
-    margin-bottom: 0;
-    padding: 0 1.1rem 0.6rem 1.1rem;
-}
-
-.project-grid-separator {
-    height: 1px;
-    background-color: #1a1a1a;
-    margin: 0;
-}
-
-.project-grid-description {
-    font-size: 1rem; /* increased from 0.95rem to 1rem to render ~16px */
-    line-height: 1.55;
-    color: #2a2a2a;
-    margin-bottom: 0;
-    padding: 0.55rem 1.1rem;
-    flex-grow: 1;
-    font-family: var(--font-editor-regular);
-    font-weight: 400;
-}
-
-.project-grid-description p {
-    font-size: inherit;
-    line-height: inherit;
-    margin: 0;
-    padding: 0;
-}
-
-.project-grid-read-more {
-    text-align: right;
-    margin-top: 0;
-    margin-bottom: 0;
-    /* reduce bottom gap under the "Read more" link */
-    padding: 0.35rem 1.1rem;
-}
-
-.project-grid-read-more a {
-    font-size: 0.85rem;
-    text-decoration: none;
-    color: #000000;
-    font-weight: 700;
-    font-family: var(--font-gt-america-mono-bold);
-}
-
-.project-grid-read-more a:hover {
-    text-decoration: none;
-}
-
-
-
-/* Mobile optimizations for project grid cards */
-@media (max-width: 768px) {
-    .project-grid-card {
-        /* Slightly thinner border on mobile */
-        border-width: 1px;
-    }
-
-    .project-grid-title {
-        font-size: 1.15rem;
-        line-height: 1.35;
-        padding: 0.8rem 0.95rem 0.3rem 0.95rem;
-    }
-
-    .project-grid-description {
-        font-size: 0.95rem;
-        line-height: 1.6;
-        padding: 0.5rem 0.95rem;
-    }
-
-    .project-grid-read-more {
-        padding: 0.3rem 0.95rem;
-    }
-
-    .project-grid-read-more a {
-        font-size: 0.82rem;
-    }
-
-    .project-grid-tag {
-        font-size: 0.82rem;
-        padding: 0.16rem 0.95rem;
-    }
-
-    /* For bookmarks grid on mobile */
-    .projects-grid.bookmarks-grid .project-grid-title {
-        padding-top: 0.9rem;
-        padding-bottom: 0.4rem;
-    }
-
-    .projects-grid.bookmarks-grid .project-grid-description {
-        padding: 0.9rem 0.95rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .project-grid-title {
-        font-size: 1.1rem;
-        line-height: 1.4;
-        padding: 0.75rem 0.85rem 0.25rem 0.85rem;
-    }
-
-    .project-grid-description {
-        font-size: 0.9rem;
-        line-height: 1.55;
-        padding: 0.45rem 0.85rem;
-    }
-
-    .project-grid-read-more {
-        padding: 0.25rem 0.85rem;
-    }
-
-    .project-grid-read-more a {
-        font-size: 0.8rem;
-    }
-
-    .project-grid-tag {
-        font-size: 0.8rem;
-        padding: 0.15rem 0.85rem;
-    }
-
-    /* Ensure adequate touch targets on very small screens */
-    .project-grid-card {
-        /* Comfortable tap area */
-        min-height: 140px;
-    }
-
-    .projects-grid.bookmarks-grid .project-grid-description {
-        padding: 0.85rem 0.85rem;
-    }
-}
-
-/* Old Project Cards (for backward compatibility) */
-.project-card {
-    border: 1px solid #1a1a1a;
-    padding: 2rem;
-    margin-bottom: 2rem;
-    background-color: #fff;
-    transition: all 0.2s ease;
-}
-
-.project-card:hover {
-    box-shadow: 6px 6px 0 #1a1a1a;
-    transform: translate(-2px, -2px);
-}
-
-.project-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin-bottom: 0.75rem;
-    font-family: var(--font-editor-bold);
-}
-
-.project-meta {
-    font-size: 0.95rem;
-    color: #666;
-    margin-bottom: 1rem;
-    font-family: var(--font-gt-america-mono-light);
-    font-weight: 300;
-}
-
-.project-description {
-    font-size: 1.125rem;
-    line-height: 1.6;
-    margin-bottom: 1rem;
-    font-family: var(--font-editor-regular);
-    font-weight: 400;
-}
-
-.project-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-}
-
-.tag {
-    padding: 0.25rem 0.75rem;
-    border: none;
-    font-size: 0.875rem;
-    background-color: #f5f1eb;
-    font-family: var(--font-gt-america-mono-light);
-    font-weight: 300;
-}
-
-/* Bookmark List */
-.bookmark-section {
-    margin-bottom: 3rem;
-}
-
-.bookmark-item {
-    border-left: 1px solid #1a1a1a;
-    padding-left: 1.5rem;
-    margin-bottom: 1.5rem;
-}
-
-.bookmark-item h3 {
-    margin-top: 0;
-    font-size: 1.25rem;
-    font-family: var(--font-editor-bold);
-    font-weight: 700;
-}
-
-.bookmark-item p {
-    font-size: 1rem;
-    margin-bottom: 0.5rem;
-    font-family: var(--font-editor-regular);
-    font-weight: 400;
-}
-
-.bookmark-link {
-    font-size: 0.95rem;
-    color: #666;
-    font-family: var(--font-gt-america-mono-light);
-    font-weight: 300;
 }
 
 /* Photo Gallery */
@@ -1199,25 +748,6 @@ body:has(.projects-grid.bookmarks-grid) #title-block-header {
     
     .photo-grid {
         grid-template-columns: 1fr;
-    }
-
-    /* Ensure bookmark grids collapse to a single column on small screens (mobile).
-       This targets pages where the Pandoc filter adds `bookmarks-grid` so Projects
-       pages keep their desktop layout while bookmark indexes become one column. */
-    .projects-grid.bookmarks-grid {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-        max-width: 100%; /* allow the container to use available narrow screen width */
-        margin: 0 auto;
-    }
-
-    /* On bookmark pages, many elements receive extra site-level padding (body > *).
-       That padding can make the title/hr and grid container misalign. For pages that
-       include a bookmarks grid, normalize the direct-child padding so the title and
-       grid share the same horizontal inset on small screens. */
-    body:has(.projects-grid.bookmarks-grid) > * {
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
     }
 }
 
@@ -1657,8 +1187,19 @@ figcaption.quarto-float-caption {
 /* Better handling of tables with rowspan/colspan */
 th[rowspan],
 th[colspan] {
-    background-color: #f5f5f5;
+    background-color: #f9f7f4;
     font-weight: 700;
+    border-right: 1px solid #1a1a1a;
+}
+
+/* Add visual separation between groups in tables with rowspan */
+tbody tr:has(th[rowspan]) td {
+    border-top: 1px solid #1a1a1a;
+}
+
+/* First row in a rowspan group should not have thick top border */
+tbody tr:first-child td {
+    border-top: 1px solid #ddd;
 }
 
 /* Ensure tables in figures don't overflow */
@@ -1966,7 +1507,7 @@ a.footnote-ref {
 /* Mobile: Convert sidenotes to traditional footnotes at bottom */
 @media (max-width: 768px) {
     /* Hide sidenotes on mobile */
-    .sidenote {
+    body .sidenote {
         display: none !important;
     }
     
@@ -2461,210 +2002,6 @@ nav#TOC * {
 
 /* Page-specific footer alignment removed - now using global footer layout */
 
-/* ===== Now Page Styles ===== */
-.now-content {
-    max-width: 640px;
-    margin: 0 auto;
-    padding-top: 6rem;
-}
-
-/* Mobile: Adjust Now page spacing */
-@media (max-width: 768px) {
-    .now-content {
-        max-width: 100%;
-        padding-top: 4rem;
-        padding-left: 0.25rem !important;
-        padding-right: 0.25rem !important;
-    }
-}
-
-@media (max-width: 480px) {
-    .now-content {
-        padding-top: 3rem;
-        padding-left: 0.25rem !important;
-        padding-right: 0.25rem !important;
-    }
-}
-
-.now-updated {
-    font-family: var(--font-gt-america-mono-light);
-    font-size: 0.8125rem;
-    color: rgba(0, 0, 0, 0.5);
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    text-align: left;
-    margin-top: 0;
-    margin-bottom: 2.5rem;
-    padding-top: 0;
-    padding-bottom: 0.375rem;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-    line-height: 1;
-}
-
-.now-updated p {
-    font-family: var(--font-gt-america-mono-light) !important;
-    font-size: 0.8125rem !important;
-    color: rgba(0, 0, 0, 0.5) !important;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: 1 !important;
-}
-
-/* Add spacing around the separator and credit link in now-updated */
-.now-updated .now-separator {
-    margin-left: 1rem;
-    margin-right: 1rem;
-}
-
-.now-content p {
-    font-family: var(--font-editor-regular);
-    font-size: 1.125rem;
-    line-height: 1.7;
-    margin-bottom: 1.5rem;
-    color: rgba(0, 0, 0, 0.88);
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    hyphens: auto;
-}
-
-.now-content p:last-of-type {
-    margin-bottom: 3rem;
-}
-
-.now-archive {
-    margin-top: 4rem;
-    padding-top: 2rem;
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
-}
-
-.now-archive a {
-    font-family: var(--font-gt-america-mono-light);
-    font-size: 0.875rem;
-    color: rgba(0, 0, 0, 0.5);
-    text-decoration: none;
-    letter-spacing: 0.01em;
-    transition: color 0.2s ease;
-}
-
-.now-archive a:hover {
-    color: rgba(0, 0, 0, 0.8);
-}
-
-.now-archive p {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    color: rgba(0, 0, 0, 0.5);
-    font-family: var(--font-gt-america-mono-light);
-    font-size: 0.875rem;
-}
-
-/* Mobile: Adjust Now page archive links */
-@media (max-width: 768px) {
-    .now-updated {
-        font-size: 0.75rem;
-        margin-bottom: 2rem;
-        line-height: 1.4;
-        flex-wrap: wrap;
-    }
-    
-    .now-updated .now-separator {
-        margin-left: 0.5rem;
-        margin-right: 0.5rem;
-    }
-    
-    .now-archive {
-        margin-top: 3rem;
-        padding-top: 1.5rem;
-    }
-    
-    .now-archive a {
-        font-size: 0.8rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .now-updated {
-        font-size: 0.7rem;
-        margin-bottom: 1.75rem;
-    }
-    
-    .now-archive {
-        margin-top: 2.5rem;
-    }
-    
-    .now-archive a {
-        font-size: 0.75rem;
-    }
-}
-
-/* Only add spacing when there are 2 links (archived pages) */
-.now-archive a:first-child:not(:last-child)::after {
-    content: '';
-    display: inline-block;
-    width: 1.5rem;
-}
-
-.now-archive a:last-child:not(:first-child)::before {
-    content: '';
-    display: inline-block;
-    width: 1.5rem;
-}
-
-/* Dark mode support for Now page */
-[data-theme="dark"] .now-updated {
-    color: rgba(255, 255, 255, 0.5);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-[data-theme="dark"] .now-updated p {
-    color: rgba(255, 255, 255, 0.5) !important;
-}
-
-[data-theme="dark"] .now-separator {
-    color: rgba(255, 255, 255, 0.5);
-}
-[data-theme="dark"] .now-archive a {
-    color: rgba(255, 255, 255, 0.5);
-}
-
-[data-theme="dark"] .now-archive a:hover {
-    color: rgba(255, 255, 255, 0.8);
-}
-
-[data-theme="dark"] .now-archive p {
-    color: rgba(255, 255, 255, 0.5);
-}
-
-[data-theme="dark"] .now-content p {
-    color: rgba(255, 255, 255, 0.88);
-}
-
-[data-theme="dark"] .now-archive {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-/* Now page credit - subtle inline */
-.now-credit-link {
-    color: rgba(0, 0, 0, 0.3) !important;
-    font-size: 0.8125rem;
-}
-
-.now-credit-link:hover {
-    color: rgba(0, 0, 0, 0.5) !important;
-}
-
-[data-theme="dark"] .now-credit-link {
-    color: rgba(255, 255, 255, 0.35) !important;
-}
-
-[data-theme="dark"] .now-credit-link:hover {
-    color: rgba(255, 255, 255, 0.55) !important;
-}
-
 #Auto hide header on scroll down, show on scroll up */
 /* Make navbar sticky and ready for auto-hide */
 .navbar-container,
@@ -2674,4 +2011,20 @@ nav#TOC * {
   top: 0;
   z-index: 1000;
   width: 100%;
+}
+
+/* Dark mode – citation text and links */
+[data-theme="dark"] .citation {
+    color: #d4cfc4;
+    text-decoration-color: rgba(212, 207, 196, 0.5);
+}
+
+[data-theme="dark"] .citation a {
+    color: #d4cfc4;
+    text-decoration-color: rgba(212, 207, 196, 0.5);
+}
+
+[data-theme="dark"] .citation-part,
+[data-theme="dark"] .citation-separator {
+    color: #d4cfc4;
 }

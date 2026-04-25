@@ -35,13 +35,11 @@ format: html
 
     <div class="colophon-section">
       <h2>Design</h2>
-      <p>Inspired by editorial layouts, vintage postcards, and clean magazine design. Built with an emphasis on readability, minimal distractions, and personal expression.</p>
+      <p>Inspired by editorial layouts, print magazines, and other cool sites on internet. Built with an emphasis on readability, minimal distractions, and personal expression.</p>
     </div>
   </div>
 
-  <div class="colophon-footer">
-    <p>Last updated: November 2025</p>
-  </div>
+  
 </div>
 
 <style>

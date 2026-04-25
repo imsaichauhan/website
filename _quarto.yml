@@ -8,7 +8,7 @@ project:
 website:
   title: "Sai Prakash"
   description: "Personal website of Sai Prakash – writing on climate, science, and ideas."
-  # site-url: "https://imsaichauhan.pages.dev"
+  site-url: "https://imsaichauhan.pages.dev"
   repo-url: "https://github.com/imsaichauhan/progress"
   page-navigation: true
   navbar:
@@ -26,17 +26,7 @@ website:
         href: now/index.qmd
       - text: "Photos"
         href: photos/index.qmd
-  page-footer:
-    border: true
-    background: "#f5f1eb"
-    foreground: "#1a1a1a"
-    left: "© 2025 Sai Prakash"
-    right: 
-      - text: "Email"
-        href: "mailto:imsaichauhan@gmail.com"
-      - text: "GitHub"
-        href: "https://github.com/imsaichauhan"
-
+ 
 format:
   html:
     theme: none
@@ -56,13 +46,14 @@ format:
       - resume/*.html
       - resume/*.pdf
       - rss.xml
+      - rss.xsl
     toc: false
     toc-location: right
     toc-depth: 3
     anchor-sections: false
     smooth-scroll: true
     date-format: "MMMM YYYY"
-    csl: https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl
+    csl: _assets/csl/apa.csl
     include-in-header:
       - text: |
           <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,6 +68,12 @@ format:
             // This will be replaced by Quarto's metadata if available
           });
           </script>
+      - text: |
+          <link rel="apple-touch-icon" sizes="180x180" href="/_assets/favicon/apple-touch-icon.png">
+          <link rel="icon" type="image/png" sizes="32x32" href="/_assets/favicon/favicon-32x32.png">
+          <link rel="icon" type="image/png" sizes="16x16" href="/_assets/favicon/favicon-16x16.png">
+          <link rel="icon" type="image/x-icon" href="/_assets/favicon/favicon.ico">
+          <link rel="manifest" href="/_assets/favicon/site.webmanifest">
     include-before-body:
       - file: _includes/header.html
       - text: |

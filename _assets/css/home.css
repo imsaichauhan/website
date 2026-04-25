@@ -81,12 +81,11 @@ body.home .quarto-title-banner {
 
 .bio-section {
     max-width: 600px;
-    margin: 0 0 5rem 0;
+    margin: 0 0 2rem 0;          /* comfortable vertical rhythm */
     margin-left: 0 !important;
     margin-right: auto;
     text-align: left;
     padding: 0;
-    /* gap confirmed, border removed */
 }
 
 .bio-section p {
@@ -97,6 +96,44 @@ body.home .quarto-title-banner {
     margin: 0;
     padding: 0;
     transition: color 150ms ease;
+}
+
+/* ========================================
+   PORTRAIT STAMP (between bio and controls)
+   ======================================== */
+
+/* Desktop – large portrait, no transition */
+.portrait-stamp {
+    height: 168px;               /* fixed height – no jump when image appears */
+    display: flex;
+    align-items: center;
+    justify-content: flex-start; /* left‑align with hero/bio */
+    margin: 1.5rem 0;
+    margin-left: 0 !important;
+    margin-right: auto;
+    max-width: 600px;            /* same column width as hero and bio */
+}
+
+.portrait-stamp img {
+    width: 224px;                /* 4:3 ratio → 168px tall */
+    height: auto;
+    opacity: 0;                  /* hidden by default */
+    /* NO transition – appears instantly */
+}
+
+/* Revealed when “More” is active */
+body.portrait-visible .portrait-stamp img {
+    opacity: 1 !important;
+}
+
+/* Responsive – smaller stamp on mobile */
+@media (max-width: 480px) {
+    .portrait-stamp {
+        height: 120px;
+    }
+    .portrait-stamp img {
+        width: 160px;            /* 4:3 → 120px tall */
+    }
 }
 
 /* ========================================
@@ -173,7 +210,7 @@ body.home .quarto-title-banner {
     gap: 4rem;
     align-items: baseline;
     text-align: left;
-    margin: 2rem 0 3rem 0;
+    margin: 1.5rem 0 2rem 0;    /* tightened vertical space */
 }
 
 .home-dark-toggle,
@@ -274,7 +311,7 @@ body.home .quarto-title-banner {
 }
 
 /* ========================================
-   DESKTOP: TWO-COLUMN LAYOUT (COLLAPSED)
+   DESKTOP: TWO‑COLUMN LAYOUT (COLLAPSED)
    ======================================== */
 
 @media (min-width: 768px) {
@@ -308,10 +345,16 @@ body.home .quarto-title-banner {
         content: '· ';
         opacity: 0.5;
     }
+
+    /* Allow the expanded nav to scroll if it overflows the viewport */
+    .home-nav-grid.nav-expanded {
+        max-height: 55vh;         /* limits the expanded grid height */
+        overflow-y: auto;         /* scrolls inside itself */
+    }
 }
 
 /* ========================================
-   EXPANDED STATE: 4-COLUMN LAYOUT (DESKTOP)
+   EXPANDED STATE: 4‑COLUMN LAYOUT (DESKTOP)
    ======================================== */
 
 @media (min-width: 1200px) {
@@ -535,6 +578,10 @@ body.home .quarto-title-banner {
     opacity: 0.7;
 }
 
+[data-theme="dark"] .portrait-stamp {
+    background-color: #2a2520;   /* match dark body background */
+}
+
 /* ========================================
    MOBILE OPTIMIZATIONS
    ======================================== */
@@ -572,19 +619,63 @@ body.home .quarto-title-banner {
         flex-direction: column;
         gap: 0.5rem;
         align-items: flex-start;
-        margin: 1.5rem 0 2rem 0;
+        margin: 1rem 0 1.5rem 0;
     }
 }
 
-/* Desktop: Add back no-scroll constraint and larger spacing */
+/* Desktop: Fit everything within viewport, no scroll */
 @media (min-width: 768px) {
     body.home {
         max-height: 100vh;
         overflow: hidden;
         padding: 2rem 2.5rem;
     }
-    
-    .bio-section {
-        margin: 0 0 10rem 0;
+
+    /* Main container fills remaining height and clips overflow */
+    #main-content {
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;        /* prevent body from growing */
     }
+
+    /* Hero and bio are fixed at the top */
+    .hero-minimal,
+    .bio-section {
+        flex-shrink: 0;
+    }
+
+    .bio-section {
+        margin-bottom: 0;        /* no forced bottom margin */
+    }
+
+    /* Portrait and controls stay fixed */
+    .portrait-stamp {
+        flex-shrink: 0;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .view-controls {
+        flex-shrink: 0;
+        margin-top: 0;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Navigation area takes remaining space and scrolls when expanded */
+    .home-nav {
+        flex: 1 1 auto;
+        min-height: 0;           /* allow it to shrink below content size */
+        overflow-y: auto;        /* scrollbar appears only when nav is too tall */
+    }
+}
+
+/* Prevent vertical jump when toggling navigation grid */
+.view-controls {
+  flex-shrink: 0;
+}
+
+.home-nav-grid {
+  flex-shrink: 0;
 }

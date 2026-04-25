@@ -2,6 +2,7 @@
 title: ""
 pagetitle: "Now"
 description: "What I'm focused on right now"
+css: /_assets/css/now.css
 ---
 
 ::: {.now-content}

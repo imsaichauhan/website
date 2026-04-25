@@ -113,6 +113,7 @@ def generate_projects_page():
     output = (
         "---\n"
         "title: \"\"\n"
+        "pagetitle: \"Projects\"\n"
         "---\n\n"
         "```{=html}\n"
         "<!-- Preload featured image for faster loading -->\n"

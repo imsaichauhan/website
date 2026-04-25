@@ -1,5 +1,6 @@
 ---
 title: "Banaras"
+pagetitle: "Banaras · Photos"
 page-layout: full
 listing: false
 ---
