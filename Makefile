@@ -1,5 +1,8 @@
 PY := .venv/bin/python
 RUN := _scripts/run.sh
+QUARTO_VERSION := 1.5.56
+QUARTO_URL := https://github.com/quarto-dev/quarto-cli/releases/download/v$(QUARTO_VERSION)/quarto-$(QUARTO_VERSION)-linux-amd64.deb
+
 .PHONY: bookmarks projects images all build photos photos-clean copy-originals thumbnails generate rss
 
 bookmarks:
@@ -25,11 +28,19 @@ generate: thumbnails photos bookmarks projects
 	@echo "All content generated from data files"
 endif
 
-# Generate RSS feed (run after quarto render)
-rss:
-	python _scripts/generate_rss.py
+# Install Quarto if it's not already available
+QUARTO := $(shell command -v quarto 2> /dev/null)
+install-quarto:
+ifndef QUARTO
+	@echo "Quarto not found. Installing Quarto $(QUARTO_VERSION)..."
+	curl -fsSL $(QUARTO_URL) -o /tmp/quarto.deb
+	dpkg -i /tmp/quarto.deb
+	rm -f /tmp/quarto.deb
+else
+	@echo "Quarto already installed at $(QUARTO)"
+endif
 
-build: generate
+build: install-quarto generate
 	quarto render
 	# Copy photo assets to _site (thumbnails and originals)
 	mkdir -p _site/_assets/images/photos
@@ -38,6 +49,10 @@ build: generate
 	$(MAKE) copy-originals
 	# Generate RSS feed after render
 	$(MAKE) rss
+
+# Generate RSS feed (run after quarto render)
+rss:
+	python _scripts/generate_rss.py
 
 photos:
 	python _scripts/generate-photos.py
