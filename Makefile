@@ -14,10 +14,16 @@ images:
 all: bookmarks projects
 
 # Generate all content from data files (run before quarto render)
+# In CI (Cloudflare Pages) all generated files are already committed – skip this step
+ifneq ($(CI),)
+generate:
+	@echo "Skipping content generation in CI – using committed files"
+else
 generate: thumbnails photos bookmarks projects
 	python _scripts/calculate-reading-time.py --all
 	python _scripts/generate-projects.py
 	@echo "All content generated from data files"
+endif
 
 # Generate RSS feed (run after quarto render)
 rss:
@@ -41,12 +47,6 @@ photos-clean:
 
 thumbnails:
 	python _scripts/generate-thumbnails.py
-
-# Skip thumbnail generation in CI (Cloudflare Pages) – thumbnails are already committed
-ifneq ($(CI),)
-thumbnails:
-	@echo "Skipping thumbnail generation in CI"
-endif
 
 thumbnails-force:
 	python _scripts/generate-thumbnails.py --force
