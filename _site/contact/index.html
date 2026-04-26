@@ -557,12 +557,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <style>
 .contact-container {
-  display: grid;
+  display: grid !important;
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
+  width: min(1200px, calc(100vw - 5rem)); /* ADD THIS — 5rem = 2 × 2.5rem body padding */
   max-width: 1200px;
   margin: 0 auto;
   padding: 4rem 0 0 0;
+  box-sizing: border-box;               /* ADD THIS */
 }
 
 .contact-left {
@@ -570,13 +572,29 @@ document.addEventListener('DOMContentLoaded', function() {
   flex-direction: column;
   background-color: #ede8e1;
   padding: 2rem;
-  margin: -2rem 0 -2rem calc(-1 * ((100vw - 1200px) / 2 - 2.5rem));
+  margin: -2rem 0 -2rem 0; /* top/bottom bleed kept, left margin removed */
+  position: relative;
+}
+
+.contact-left::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;   /* anchored to left edge of the element */
+  width: 100vw;  /* extends far left; body overflow-x:clip cuts it at viewport */
+  background-color: #ede8e1;
+  pointer-events: none;
 }
 
 @media (max-width: 768px) {
   .contact-left {
     margin: 0;
     padding: 1rem 0 1rem 1rem;
+  }
+
+  .contact-left::before {
+    display: none; /* no bleed needed on mobile single-column layout */
   }
 }
 
