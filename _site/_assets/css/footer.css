@@ -1,0 +1,260 @@
+/* ===== Footer styles (site-wide) ===== */
+
+.site-footer {
+    flex-shrink: 0;
+    color: rgba(0,0,0,0.85);
+    font-family: var(--font-editor-regular);
+    margin-top: 50px;
+    margin-bottom: 2px;
+}
+
+.site-footer .footer-inner {
+    width: calc(100% + 5rem);
+    max-width: none;
+    margin-left: -2.5rem;
+    margin-right: -2.5rem;
+    padding: 12px 2.5rem;
+    box-sizing: border-box;
+}
+
+body:has(.bookmarks-container) .site-footer .footer-inner {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 12px 2.5rem;
+    box-sizing: border-box;
+}
+
+.site-footer .footer-text {
+    margin: 0;
+    display: flex;
+    gap: 0;
+    align-items: center;
+    justify-content: flex-start;
+    color: rgba(0,0,0,0.85);
+    font-size: 0.95rem;
+    font-family: var(--font-editor-regular);
+    font-weight: 400;
+    flex-wrap: wrap;
+}
+
+.site-footer .footer-links {
+    display: contents;
+}
+
+.site-footer .footer-text .footer-links::before {
+    content: '·';
+    color: #999;
+    display: inline-block;
+    margin: 0 1.25rem;
+    font-weight: 400;
+    font-size: inherit;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.site-footer .footer-text .footer-links .footer-item:first-child::before {
+    display: none;
+}
+
+/* -------------------------------------------------------------------------
+   MOBILE (max-width: 768px)
+   ------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+    .site-footer {
+        margin-top: 40px;
+    }
+
+    .site-footer .footer-inner {
+        padding: 12px 0.25rem;
+        width: calc(100% + 0.5rem);
+        margin-left: -0.25rem;
+        margin-right: -0.25rem;
+    }
+
+    body:has(.bookmarks-container) .site-footer .footer-inner {
+        width: calc(100% + 0.5rem);
+        margin-left: -0.25rem;
+        margin-right: -0.25rem;
+    }
+
+    body:has(.contact-container) .site-footer .footer-inner,
+    body:has(.colophon-container) .site-footer .footer-inner {
+        max-width: none;
+        width: calc(100% + 0.5rem);
+        margin-left: -0.25rem;
+        margin-right: -0.25rem;
+    }
+
+    body:has(.now-content) .site-footer .footer-inner {
+        max-width: none;
+        width: calc(100% + 0.5rem);
+        margin-left: -0.25rem;
+        margin-right: -0.25rem;
+    }
+
+    .site-footer .footer-text {
+        font-size: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0;
+        text-align: center;
+        flex-direction: row;
+    }
+
+    /* ===== HIDE COPYRIGHT ON MOBILE ===== */
+    .site-footer .footer-text .footer-item:first-child {
+        display: none !important;
+    }
+
+    /* Hide all desktop dot separators on mobile */
+    .site-footer .footer-text .footer-item + .footer-item::before,
+    .site-footer .footer-text .footer-links::before {
+        display: none !important;
+    }
+
+    .site-footer .footer-text a.footer-item:not(:last-child)::after {
+        content: '|';
+        color: #999;
+        margin: 0 0.5rem;
+    }
+
+    .site-footer .footer-text .dark-mode-toggle {
+        margin-left: 0.5rem;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   SMALL MOBILE (max-width: 480px)
+   ------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+    .site-footer {
+        margin-top: 30px;
+    }
+
+    .site-footer .footer-text {
+        font-size: 0.8rem;
+    }
+
+    .site-footer .footer-text a.footer-item:not(:last-child)::after {
+        margin: 0 0.35rem;
+    }
+
+    .site-footer .footer-inner {
+        padding: 10px 0.25rem;
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    body:has(.contact-container) .site-footer .footer-inner,
+    body:has(.colophon-container) .site-footer .footer-inner,
+    body:has(.now-content) .site-footer .footer-inner,
+    body:has(.bookmarks-container) .site-footer .footer-inner {
+        max-width: none;
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   SEPARATOR DOTS (desktop)
+   ------------------------------------------------------------------------- */
+.site-footer .footer-text .footer-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-footer .footer-text .footer-item + .footer-item::before {
+    content: '·';
+    color: #999;
+    display: inline-block;
+    margin: 0 1.25rem;
+    font-weight: 400;
+    font-size: inherit;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.site-footer .footer-text .footer-item .footer-year {
+    margin-right: 0.4rem;
+}
+
+/* -------------------------------------------------------------------------
+   LINK STYLES
+   ------------------------------------------------------------------------- */
+.site-footer .footer-text a {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.95;
+}
+
+.site-footer .footer-text a:hover {
+    opacity: 1;
+}
+
+/* -------------------------------------------------------------------------
+   HORIZONTAL RULES
+   ------------------------------------------------------------------------- */
+.site-footer .footer-rule {
+    border: none;
+    height: 1px;
+    background-color: rgba(0,0,0,0.55);
+    margin: 0;
+}
+
+.site-footer .footer-rule.top {
+    margin-bottom: 3px;
+}
+
+.site-footer .footer-rule.bottom {
+    margin-top: 3px;
+}
+
+/* -------------------------------------------------------------------------
+   DARK-MODE TOGGLE
+   ------------------------------------------------------------------------- */
+.dark-mode-toggle {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--font-editor-regular);
+    font-size: inherit;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    opacity: 0.95;
+}
+
+.dark-mode-toggle:hover {
+    opacity: 1;
+}
+
+.dark-mode-toggle .mode-dark {
+    color: #8b8680;
+}
+
+[data-theme="dark"] .dark-mode-toggle .mode-light {
+    color: #8b8680;
+}
+
+[data-theme="dark"] .dark-mode-toggle .mode-dark {
+    color: inherit;
+}
+
+/* -------------------------------------------------------------------------
+   FOCUS-VISIBLE (keyboard accessibility)
+   ------------------------------------------------------------------------- */
+.dark-mode-toggle:focus-visible {
+    outline: 2px solid rgba(0,0,0,0.6);
+    outline-offset: 3px;
+    border-radius: 2px;
+}

@@ -26,11 +26,11 @@
 * { box-sizing: border-box; }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
-/* Photos page: Remove body padding on mobile */
+/* Photos page: Keep some body padding on mobile */
 @media (max-width: 768px) {
   body {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
   }
 }
 

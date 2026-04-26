@@ -1,0 +1,871 @@
+/* Projects-specific styles
+   Moved from `custom.css` to keep project layout isolated.
+*/
+
+/* Projects Layout - Two Column */
+.projects-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+    margin-left: -2.5rem;
+    margin-right: -2.5rem;
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+     box-sizing: border-box;
+     /* Compensate for the negative left/right margins used for the
+         full-bleed effect. Using 100% here caused the element to be shifted
+         left by 2.5rem but kept the same width, producing horizontal
+         overflow on the right. Use calc(100% + 5rem) so the outer width
+         includes the two 2.5rem negative margins and doesn't overflow.
+         Note: media queries reset margins for smaller screens already. */
+     width: calc(100% + 5rem);
+     max-width: calc(100% + 5rem);
+}
+
+/* Featured Project - Left Column (Fixed) */
+.featured-project {
+    background-color: #fff;
+    position: sticky;
+    top: calc(22px + 2rem);
+    height: fit-content;
+    align-self: start;
+}
+
+.featured-image {
+    width: 100%;
+    aspect-ratio: 3/2;
+    overflow: hidden;
+    background-color: #e0e0e0;
+    /* removed the bottom border so the black horizontal line under the featured image disappears */
+    border-bottom: none;
+}
+
+.featured-image a {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    opacity: 1 !important;
+}
+
+.featured-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Image helpers for projects */
+.project-image {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.featured-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.featured-content {
+    padding: 1.25rem;
+    background-color: #f4d06f;
+}
+
+.featured-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-editor-bold);
+}
+
+.featured-title p {
+    margin: 0;
+    padding: 0;
+    line-height: 1.3;
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: inherit;
+}
+
+.featured-title a {
+    color: #000000;
+    text-decoration: none;
+}
+
+.featured-title a:hover {
+    text-decoration: none;
+}
+
+.featured-author {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 1rem;
+}
+
+.featured-separator {
+    height: 1px;
+    background-color: #1a1a1a;
+    margin: 0.2rem 0;
+}
+
+.featured-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.featured-reading-time {
+    font-size: 0.95rem;
+    color: #000000;
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 300;
+    white-space: nowrap;
+}
+
+.featured-description-wrapper {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-end;
+    margin-bottom: 0;
+}
+
+.featured-description {
+    font-size: 1rem;
+    line-height: 1.65;
+    color: #000000;
+    margin-bottom: 0;
+    flex: 1;
+    font-family: var(--font-editor-regular);
+    font-weight: 400;
+}
+
+.featured-read-more {
+    text-align: right;
+    margin-top: 0;
+    margin-bottom: 0;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.featured-read-more a {
+    font-size: 0.95rem;
+    text-decoration: none;
+    color: #000000;
+    font-weight: 700;
+    font-family: var(--font-gt-america-mono-bold);
+}
+
+.featured-read-more a:hover {
+    text-decoration: none;
+}
+
+.featured-tag {
+    display: block;
+    padding: 0.2rem 0;
+    border: none;
+    font-size: 0.95rem;
+    background-color: transparent;
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 300;
+}
+
+/* Ensure Projects stack vertically on smaller screens: single-column layout
+   Force sensible padding/inset and stack featured content to avoid horizontal
+   overflow from the read-more button. This complements the existing
+   site-wide media queries and keeps the projects page one-column on tablets
+   and phones. */
+@media (max-width: 1024px) {
+    .projects-layout {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+        /* Remove negative margins that were used for full-bleed on desktop */
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .featured-project {
+        position: static !important;
+        top: auto !important;
+    }
+
+    /* Stack featured description and the read-more link vertically */
+    .featured-description-wrapper {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.75rem !important;
+    }
+
+    .featured-read-more {
+        white-space: normal !important; /* allow wrapping */
+        text-align: left !important;
+    }
+}
+
+/* Mobile optimizations for better readability and usability on phones */
+@media (max-width: 768px) {
+    .projects-layout {
+        margin-top: 1.5rem !important;
+        gap: 1.25rem !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    
+    .featured-project {
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Featured project mobile adjustments */
+    .featured-image {
+        /* Remove fixed aspect ratio - let image determine the height */
+        aspect-ratio: unset;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block;
+        line-height: 0;
+        font-size: 0;
+        width: 100%;
+    }
+    
+    .featured-image p {
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0;
+        font-size: 0;
+        display: block;
+    }
+    
+    .featured-image a {
+        display: block !important;
+        line-height: 0;
+        font-size: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    
+    .featured-image img {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 4/3 !important;
+        object-fit: cover !important;
+    }
+    
+    .featured-content {
+        margin-top: 0 !important;
+        padding-top: 1rem;
+    }
+    
+    /* Ensure featured content doesn't overflow */
+    .featured-content,
+    .featured-title,
+    .featured-description,
+    .featured-read-more {
+        max-width: 100%;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+
+    .featured-content {
+        padding: 1rem;
+    }
+
+    .featured-title {
+        font-size: 1.2rem;
+        line-height: 1.35;
+        margin-bottom: 0.4rem;
+    }
+
+    .featured-description {
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    .featured-read-more a {
+        font-size: 0.9rem;
+    }
+
+    .featured-tag {
+        font-size: 0.9rem;
+        padding: 0.25rem 0;
+    }
+
+    /* Project grid cards mobile adjustments */
+    .projects-grid {
+        gap: 1rem;
+    }
+}
+
+/* Extra small mobile devices (phones in portrait) */
+@media (max-width: 480px) {
+    .projects-layout {
+        margin-top: 1rem !important;
+        gap: 1rem !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    
+    .featured-project {
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Featured project on small mobile */
+    .featured-image {
+        /* Remove fixed aspect ratio - let image determine the height */
+        aspect-ratio: unset;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0;
+        font-size: 0;
+        width: 100%;
+    }
+    
+    .featured-image p {
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0;
+        font-size: 0;
+    }
+    
+    .featured-image a {
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0;
+        font-size: 0;
+    }
+    
+    .featured-image img {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 4/3 !important;
+        object-fit: cover !important;
+    }
+
+    .featured-content {
+        padding: 0.875rem;
+        max-width: 100%;
+        margin-top: 0 !important;
+    }
+
+    .featured-title {
+        font-size: 1.1rem;
+        line-height: 1.4;
+    }
+
+    .featured-description {
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .featured-description-wrapper {
+        gap: 0.6rem !important;
+    }
+
+    .featured-read-more a {
+        font-size: 0.85rem;
+    }
+
+    .featured-tag {
+        font-size: 0.85rem;
+    }
+
+    .featured-separator {
+        margin: 0.15rem 0;
+    }
+
+    /* Project grid cards on small mobile */
+    .projects-grid {
+        gap: 0.875rem;
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    /* Ensure all grid card content wraps properly */
+    .project-grid-card,
+    .project-grid-title,
+    .project-grid-description,
+    .project-grid-read-more {
+        max-width: 100%;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+}
+
+/* ===== Project Pages: Tables & Math Optimization ===== */
+
+/* Mobile optimization for wide tables in project pages */
+@media (max-width: 768px) {
+    main table {
+        font-size: 0.75rem !important;
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    main th,
+    main td {
+        padding: 0.4rem 0.5rem !important;
+        white-space: nowrap;
+    }
+    
+    /* Make KaTeX math formulas smaller on mobile */
+    main .katex {
+        font-size: 0.9em;
+    }
+}
+
+/* Very small screens */
+@media (max-width: 480px) {
+    main table {
+        font-size: 0.7rem !important;
+    }
+    
+    main th,
+    main td {
+        padding: 0.3rem 0.4rem !important;
+    }
+}
+
+/* Dark mode: KaTeX math elements */
+[data-theme="dark"] .katex,
+[data-theme="dark"] .katex-html,
+[data-theme="dark"] .katex .mord,
+[data-theme="dark"] .katex .mbin,
+[data-theme="dark"] .katex .mrel,
+[data-theme="dark"] .katex .mopen,
+[data-theme="dark"] .katex .mclose,
+[data-theme="dark"] .katex .mpunct {
+    color: #d4cfc4 !important;
+}
+
+/* Table captions - left aligned */
+.quarto-float-caption,
+figcaption,
+table caption {
+    text-align: left !important;
+}
+
+/* Dark mode: Table captions */
+[data-theme="dark"] .table-caption,
+[data-theme="dark"] .quarto-float-caption,
+[data-theme="dark"] table caption,
+[data-theme="dark"] figcaption {
+    color: rgba(212, 207, 196, 0.85) !important;
+    text-align: left !important;
+}
+
+/* Dark mode: Enhanced table styling - override existing dark.css */
+[data-theme="dark"] table.caption-top,
+[data-theme="dark"] main table {
+    border-color: rgba(212, 207, 196, 0.25) !important;
+    background-color: transparent !important;
+}
+
+[data-theme="dark"] table.caption-top thead,
+[data-theme="dark"] table.caption-top th,
+[data-theme="dark"] main thead:not(.collections-table thead),
+[data-theme="dark"] main th:not(.collections-table th) {
+    background-color: rgba(54, 52, 48, 0.8) !important;
+    color: #d4cfc4 !important;
+    border-color: rgba(212, 207, 196, 0.2) !important;
+}
+
+[data-theme="dark"] table.caption-top tbody,
+[data-theme="dark"] main tbody {
+    background-color: transparent !important;
+}
+
+[data-theme="dark"] table.caption-top tbody tr,
+[data-theme="dark"] main tbody tr {
+    background-color: transparent !important;
+}
+
+[data-theme="dark"] table.caption-top tbody tr:hover,
+[data-theme="dark"] main tbody tr:hover {
+    background-color: rgba(54, 52, 48, 0.3) !important;
+}
+
+[data-theme="dark"] table.caption-top td,
+[data-theme="dark"] main td {
+    color: #d4cfc4 !important;
+    border-color: rgba(212, 207, 196, 0.15) !important;
+}
+
+[data-theme="dark"] table.caption-top tbody tr.odd td,
+[data-theme="dark"] table.caption-top tbody tr.even td {
+    background-color: transparent !important;
+}
+
+/* Dark mode: Links in tables */
+[data-theme="dark"] table.caption-top a,
+[data-theme="dark"] main table a {
+    color: #d4cfc4 !important;
+    text-decoration: underline;
+}
+
+[data-theme="dark"] table.caption-top a:hover,
+[data-theme="dark"] main table a:hover {
+    opacity: 0.8;
+}
+
+/* Dark mode: Exception for photos page collections table - no background */
+[data-theme="dark"] main .collections-table thead,
+[data-theme="dark"] main .collections-table thead th {
+    background-color: transparent !important;
+}
+
+/* ===== Project Grid Cards (moved from custom.css) ===== */
+
+/* Project grid meta row (tag + reading time) */
+.project-grid-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 1.1rem 0.18rem 1.1rem;
+}
+
+.project-grid-tag p,
+.project-grid-reading-time p {
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: inherit;
+    color: inherit;
+}
+
+.featured-tag p,
+.featured-reading-time p {
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: inherit;
+    color: inherit;
+}
+
+/* Project Grid - Right Column (Scrollable) */
+.projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.project-grid-card {
+    border: 1px solid #1a1a1a;
+    background-color: #fff;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+}
+
+.project-grid-card > :last-child {
+    margin-bottom: 0;
+}
+
+.project-grid-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0;
+    padding: 0.9rem 1.1rem 0.35rem 1.1rem;
+    font-family: var(--font-editor-bold);
+}
+
+.project-grid-title p {
+    margin: 0;
+    padding: 0;
+    line-height: 1.3;
+    font-family: inherit;
+    font-weight: inherit;
+}
+
+.project-grid-title a {
+    color: #000000;
+    text-decoration: none;
+}
+
+.project-grid-title a:hover {
+    text-decoration: none;
+}
+
+.project-grid-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1.1rem 0.75rem 1.1rem;
+}
+
+.project-grid-tag,
+.project-grid-reading-time {
+    font-size: 0.875rem;
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 300;
+}
+
+/* Standalone tag (for bookmarks without reading time) */
+.project-grid-tag:not(.project-grid-meta *) {
+    padding: 0.18rem 1.1rem;
+}
+
+.project-grid-reading-time {
+    white-space: nowrap;
+}
+
+.project-grid-separator {
+    height: 1px;
+    background-color: #1a1a1a;
+    margin: 0;
+}
+
+.project-grid-description {
+    padding: 0.9rem 1.1rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #333;
+    font-family: var(--font-editor-regular);
+    flex: 1;
+}
+
+.project-grid-read-more {
+    padding: 0.5rem 1.1rem 0.75rem 1.1rem;
+    font-size: 0.875rem;
+    font-family: var(--font-gt-america-mono-bold);
+    font-weight: 700;
+}
+
+.project-grid-read-more a {
+    color: #000;
+    text-decoration: none;
+}
+
+.project-grid-read-more a:hover {
+    text-decoration: none;
+}
+
+/* --- Bookmarks: highlight project/grid titles --- */
+.projects-grid.bookmarks-grid .project-grid-title a {
+    background-color: rgba(255, 215, 64, 0.42);
+    padding: 0 0.14rem;
+    border-radius: 2px;
+    transition: background-color 0.18s ease, opacity 0.18s ease;
+    display: inline;
+    line-height: 1.15;
+    max-width: none;
+}
+
+.projects-grid.bookmarks-grid .project-grid-title a:hover {
+    background-color: transparent;
+}
+
+.projects-grid.bookmarks-grid .project-grid-title a:focus {
+    outline: 2px solid rgba(0,0,0,0.6);
+    outline-offset: 3px;
+}
+
+.projects-grid.bookmarks-grid .project-grid-title a:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.project-grid-author {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 0;
+    padding: 0 1.1rem 0.6rem 1.1rem;
+}
+
+.project-grid-separator {
+    height: 1px;
+    background-color: #1a1a1a;
+    margin: 0;
+}
+
+.project-grid-description {
+    font-size: 1rem;
+    line-height: 1.55;
+    color: #2a2a2a;
+    margin-bottom: 0;
+    padding: 0.55rem 1.1rem;
+    flex-grow: 1;
+    font-family: var(--font-editor-regular);
+    font-weight: 400;
+}
+
+.project-grid-description p {
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0;
+    padding: 0;
+}
+
+.project-grid-read-more {
+    text-align: right;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 0.35rem 1.1rem;
+}
+
+.project-grid-read-more a {
+    font-size: 0.85rem;
+    text-decoration: none;
+    color: #000000;
+    font-weight: 700;
+    font-family: var(--font-gt-america-mono-bold);
+}
+
+.project-grid-read-more a:hover {
+    text-decoration: none;
+}
+
+/* Mobile optimizations for project grid cards */
+@media (max-width: 768px) {
+    .project-grid-card {
+        border-width: 1px;
+    }
+
+    .project-grid-title {
+        font-size: 1.15rem;
+        line-height: 1.35;
+        padding: 0.8rem 0.95rem 0.3rem 0.95rem;
+    }
+
+    .project-grid-description {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        padding: 0.5rem 0.95rem;
+    }
+
+    .project-grid-read-more {
+        padding: 0.3rem 0.95rem;
+    }
+
+    .project-grid-read-more a {
+        font-size: 0.82rem;
+    }
+
+    .project-grid-tag {
+        font-size: 0.82rem;
+        padding: 0.16rem 0.95rem;
+    }
+
+    .projects-grid.bookmarks-grid .project-grid-title {
+        padding-top: 0.9rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .projects-grid.bookmarks-grid .project-grid-description {
+        padding: 0.9rem 0.95rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .project-grid-title {
+        font-size: 1.1rem;
+        line-height: 1.4;
+        padding: 0.75rem 0.85rem 0.25rem 0.85rem;
+    }
+
+    .project-grid-description {
+        font-size: 0.9rem;
+        line-height: 1.55;
+        padding: 0.45rem 0.85rem;
+    }
+
+    .project-grid-read-more {
+        padding: 0.25rem 0.85rem;
+    }
+
+    .project-grid-read-more a {
+        font-size: 0.8rem;
+    }
+
+    .project-grid-tag {
+        font-size: 0.8rem;
+        padding: 0.15rem 0.85rem;
+    }
+
+    .project-grid-card {
+        min-height: 140px;
+    }
+
+    .projects-grid.bookmarks-grid .project-grid-description {
+        padding: 0.85rem 0.85rem;
+    }
+}
+
+/* Old Project Cards (for backward compatibility) */
+.project-card {
+    border: 1px solid #1a1a1a;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    background-color: #fff;
+    transition: all 0.2s ease;
+}
+
+.project-card:hover {
+    box-shadow: 6px 6px 0 #1a1a1a;
+    transform: translate(-2px, -2px);
+}
+
+.project-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-editor-bold);
+}
+
+.project-meta {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 1rem;
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 300;
+}
+
+.project-description {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    font-family: var(--font-editor-regular);
+    font-weight: 400;
+}
+
+.project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.tag {
+    padding: 0.25rem 0.75rem;
+    border: none;
+    font-size: 0.875rem;
+    background-color: #f5f1eb;
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 300;
+}
+
+[data-theme="dark"] .featured-reading-time {
+    color: #d4cfc4;
+}
