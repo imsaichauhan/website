@@ -1,7 +1,31 @@
 # Personal Website
 
-Source for [imsaichauhan.pages.dev](https://imsaichauhan.pages.dev)
+Source for [imsaichauhan.pages.dev](https://imsaichauhan.pages.dev) — built with [Quarto](https://quarto.org/) and deployed via Cloudflare Pages.
 
-Built with [Quarto](https://quarto.org/). Run `make build` to generate.
+---
 
-© 2025 Sai Prakash
+## Development
+
+Build the site locally:
+
+```bash
+make build
+```
+
+This regenerates the `_site/` directory from source.
+
+## Deployment
+
+Commit and push — Cloudflare Pages deploys automatically.
+
+```bash
+git add .
+git commit -m "your message"
+git push
+```
+
+> The pre-built `_site/` folder must be included in the commit.
+
+---
+
+© 2026 Sai Prakash
