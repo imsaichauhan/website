@@ -1,0 +1,26 @@
+sections:
+  - label: "Information & Complexity"
+    context: "Strange, fascinating, and mind‑bending corners of the internet."
+    type: media-list
+    items:
+      - title: "The Library of Babel Made Real"
+        url: "https://libraryofbabel.info"
+        meta: "Library"
+        description: "Every possible page of text already exists in this algorithmic library."
+      - title: "The Longest Poem in the World"
+        url: "https://example.com/longest-poem"
+        meta: "Art"
+        description: "A generative poem built from every tweet; an extreme example of algorithmic literature."
+
+  - label: "Physics & Decision Theory"
+    context: "Where science meets philosophy."
+    type: media-list
+    items:
+      - title: "Quantum Immortality and the Anthropic Shadow"
+        url: "https://example.com/quantum-immortality"
+        meta: "Physics"
+        description: "If many‑worlds is true, observers experience only branches where they survive – with interesting anthropic implications."
+      - title: "Roko's Basilisk and Decision Theory"
+        url: "https://example.com/rokos-basilisk"
+        meta: "Decision Theory"
+        description: "An information hazard thought experiment mixing acausal trade and Pascal‑like reasoning."

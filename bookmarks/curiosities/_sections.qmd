@@ -1,0 +1,46 @@
+```{=html}
+<div class="bm-section" id="information-&-complexity">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Information & Complexity</h3>
+      <p class="bm-context">Strange, fascinating, and mind‑bending corners of the internet.</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://libraryofbabel.info" class="media-title">The Library of Babel Made Real</a>
+      <span class="media-meta">Library</span>
+      <p class="media-description">Every possible page of text already exists in this algorithmic library.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://example.com/longest-poem" class="media-title">The Longest Poem in the World</a>
+      <span class="media-meta">Art</span>
+      <p class="media-description">A generative poem built from every tweet; an extreme example of algorithmic literature.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-section" id="physics-&-decision-theory">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Physics & Decision Theory</h3>
+      <p class="bm-context">Where science meets philosophy.</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://example.com/quantum-immortality" class="media-title">Quantum Immortality and the Anthropic Shadow</a>
+      <span class="media-meta">Physics</span>
+      <p class="media-description">If many‑worlds is true, observers experience only branches where they survive – with interesting anthropic implications.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://example.com/rokos-basilisk" class="media-title">Roko's Basilisk and Decision Theory</a>
+      <span class="media-meta">Decision Theory</span>
+      <p class="media-description">An information hazard thought experiment mixing acausal trade and Pascal‑like reasoning.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
+</div>
+```

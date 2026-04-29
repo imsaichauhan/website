@@ -1,12 +1,19 @@
 ---
-title: "System"
-description: "Software, extensions, workflows, and online tools I use."
-bookmarks_grid: true
+title: ""
+pagetitle: "System · Bookmarks"
+description: "Software, extensions, workflows, and tools I use."
+format:
+  html:
+    css:
+      - /_assets/css/bookmarks.css
+      - /_assets/css/bookmarks-subpage.css
 ---
 
-*Software, extensions, workflows, online projects, blogs.*
+::: {.bookmark-list}
 
-Here's a simple list format — one item per bullet. The Pandoc filter `_filters/bookmarks-grid.lua` will convert this into the projects-style grid at build time.
+<h1 class="bookmark-page-title">System</h1>
+<p class="bookmark-intro">Software, extensions, workflows, and online tools I use.</p>
 
-- [Example system item](https://example.com) | Short description of the system item | System
+{{< include _sections.qmd >}}
 
+:::

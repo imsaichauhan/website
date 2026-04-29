@@ -1,12 +1,19 @@
 ---
-title: "Media"
+title: ""
+pagetitle: "Media · Bookmarks"
 description: "Videos, films, podcasts, and music albums worth watching or listening to."
-bookmarks_grid: true
+format:
+  html:
+    css:
+      - /_assets/css/bookmarks.css
+      - /_assets/css/bookmarks-subpage.css
 ---
 
-*Videos, films, podcasts, music albums.*
+::: {.bookmark-list}
 
-Here's a simple list format — one item per bullet. The Pandoc filter `_filters/bookmarks-grid.lua` will convert this into the projects-style grid at build time.
+<h1 class="bookmark-page-title">Media</h1>
+<p class="bookmark-intro">Videos, films, podcasts, and music albums worth watching or listening to.</p>
 
-- [Example media item](https://example.com) | Short description of the media item | Media
+{{< include _sections.qmd >}}
 
+:::

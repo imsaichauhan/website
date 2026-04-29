@@ -33,10 +33,6 @@ and the rabbit holes they open.
   <span class="mode-dark">Dark</span>
 </button>
 
-<button class="nav-expand-toggle" id="nav-expand-toggle" aria-label="Expand navigation" aria-expanded="false" title="Show all pages">
-  <span class="toggle-collapsed">Less</span>
-  <span class="toggle-expanded">More</span>
-</button>
 :::
 
 ::: {.home-nav}
@@ -47,33 +43,15 @@ and the rabbit holes they open.
 <ul>
   <li class="index-projects">
     <a href="projects/">Projects</a>
-    <ul>
-      <li><a href="projects/rice/">Climate</a></li>
-      <li><a href="projects/sentiment/">Sentiment</a></li>
-    </ul>
   </li>
   <li class="index-bookmarks">
     <a href="bookmarks/">Bookmarks</a>
-    <ul>
-      <li><a href="bookmarks/reading/">Reading</a></li>
-      <li><a href="bookmarks/media/">Media</a></li>
-      <li><a href="bookmarks/system/">System</a></li>
-      <li><a href="bookmarks/curiosities/">Curiosities</a></li>
-    </ul>
   </li>
   <li class="index-now">
     <a href="now/">Now</a>
-    <ul>
-      <li><a href="now/archive/">Archive</a></li>
-    </ul>
   </li>
   <li class="index-photos">
     <a href="photos/">Photos</a>
-    <ul>
-      <li><a href="photos/banaras/">Banaras</a></li>
-      <li><a href="photos/chennai/">Chennai</a></li>
-      <li><a href="photos/patna/">Patna</a></li>
-    </ul>
   </li>
 </ul>
 </div>

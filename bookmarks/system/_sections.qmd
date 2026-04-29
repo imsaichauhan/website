@@ -1,0 +1,26 @@
+```{=html}
+<div class="bm-section" id="tools">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Tools</h3>
+      <p class="bm-context">Software and extensions I rely on</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://obsidian.md" class="media-title">Obsidian</a>
+      <span class="media-meta">Note‑taking</span>
+      <p class="media-description">Local‑first Markdown notes with powerful linking and plugins.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://github.com/BurntSushi/ripgrep" class="media-title">ripgrep</a>
+      <span class="media-meta">Search</span>
+      <p class="media-description">A recursive grep that’s fast and sensible.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
+</div>
+```

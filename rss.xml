@@ -5,14 +5,14 @@
 <title>Sai Prakash</title>
 <link>https://imsaichauhan.pages.dev</link>
 <description>Writing on climate, science, and ideas that shape the future</description>
-<lastBuildDate>Sun, 26 Apr 2026 07:04:17 +0000</lastBuildDate>
+<lastBuildDate>Wed, 29 Apr 2026 18:11:34 +0000</lastBuildDate>
 <atom:link href="https://imsaichauhan.pages.dev/rss.xml" rel="self" type="application/rss+xml" />
 <language>en</language>
 <item>
 <title>Patna</title>
 <link>https://imsaichauhan.pages.dev/photos/patna/</link>
 <guid isPermaLink="true">https://imsaichauhan.pages.dev/photos/patna/</guid>
-<pubDate>Sun, 26 Apr 2026 12:33:38 -0000</pubDate>
+<pubDate>Wed, 29 Apr 2026 23:34:15 -0000</pubDate>
 <category>patna</category>
 <description><![CDATA[Patna (54 photos)]]></description>
 <content:encoded><![CDATA[
@@ -23,7 +23,7 @@
 <title>Chennai</title>
 <link>https://imsaichauhan.pages.dev/photos/chennai/</link>
 <guid isPermaLink="true">https://imsaichauhan.pages.dev/photos/chennai/</guid>
-<pubDate>Sun, 26 Apr 2026 12:33:38 -0000</pubDate>
+<pubDate>Wed, 29 Apr 2026 23:34:15 -0000</pubDate>
 <category>chennai</category>
 <description><![CDATA[Chennai (45 photos)]]></description>
 <content:encoded><![CDATA[
@@ -34,28 +34,11 @@
 <title>Banaras</title>
 <link>https://imsaichauhan.pages.dev/photos/banaras/</link>
 <guid isPermaLink="true">https://imsaichauhan.pages.dev/photos/banaras/</guid>
-<pubDate>Sun, 26 Apr 2026 12:33:38 -0000</pubDate>
+<pubDate>Wed, 29 Apr 2026 23:34:15 -0000</pubDate>
 <category>banaras</category>
 <description><![CDATA[Banaras (109 photos)]]></description>
 <content:encoded><![CDATA[
 <p>Banaras (109 photos)</p>
-]]></content:encoded>
-</item>
-<item>
-<title>Now - October 2025</title>
-<link>https://imsaichauhan.pages.dev/now/archive/2025-10-15/</link>
-<guid isPermaLink="true">https://imsaichauhan.pages.dev/now/archive/2025-10-15/</guid>
-<pubDate>Sat, 25 Apr 2026 10:04:32 -0000</pubDate>
-<category>2025-10-15</category>
-<description><![CDATA[What I was focused on in October 2025]]></description>
-<content:encoded><![CDATA[
-<p>Published: October 15, 2025 [·]{.now-separator} <a href="https://nownownow.com/about">Inspired by Derek Sivers</a>{.now-credit-link}</p>
-<p>I'm in a season of [what you were experiencing]. After [event or realization from that time], I've been spending most of my energy on [primary focus area]. The work is [description of how it felt], and I'm learning that [insight from that period].</p>
-<p>Right now, I'm working on [project description]. It started as [how it began], but it's evolved into [what it became]. On the side, I'm also [secondary work], which gives me space to think about [related concept].</p>
-<p>I'm also spending time with [book or resource] by [author], which has shifted how I think about [topic]. There's this idea in it about [key concept] that keeps surfacing in my work. Between the two, I'm thinking a lot about [overarching theme or question from that time].</p>
-<p>Day to day, I'm based in [location], working from [where]. My routine is [description], and I'm trying to [habit or practice]. I've been saying no to [what you were avoiding] because I need the mental space for what I'm building.</p>
-<p>I'm not entirely sure where this all leads, but I'm okay with that. For now, I'm focused on [immediate focus], and seeing what emerges from consistent attention.</p>
-<p><a href="/now">← Now</a> <a href="/now/archive/">Archives →</a></p>
 ]]></content:encoded>
 </item>
 <item>
@@ -73,87 +56,6 @@
 <p>Day to day, I'm based in [location], working from [where you work—home, office, cafe]. My routine is [description of rhythm—structured, fluid, evolving], and I'm trying to [habit or practice you're cultivating]. I've been saying no to [what you're actively avoiding—social media, certain types of projects, distractions] because I need the mental space for what I'm building. It's not that those things aren't valuable—they're just not for right now.</p>
 <p>I'm not entirely sure where this all leads, but I'm okay with that. For now, I'm focused on [immediate next step or ongoing commitment], and seeing what emerges from consistent attention. If you want to talk about [topic you'd welcome conversation about], reach out—I'd love to hear from you.</p>
 <p><!-- <a href="/now/archive/">See archives</a> ::: --></p>
-]]></content:encoded>
-</item>
-<item>
-<title>Curiosities · Bookmarks</title>
-<link>https://imsaichauhan.pages.dev/bookmarks/curiosities/</link>
-<guid isPermaLink="true">https://imsaichauhan.pages.dev/bookmarks/curiosities/</guid>
-<pubDate>Fri, 24 Apr 2026 01:08:34 -0000</pubDate>
-<category>curiosities</category>
-<description><![CDATA[Strange, fascinating, and mind-bending corners of the internet.]]></description>
-<content:encoded><![CDATA[
-<h1 class="bookmark-page-title">Curiosities</h1>
-<p><p class="bookmark-intro">Strange, fascinating, and mind‑bending corners of the internet.</p></p>
-<h3>INFORMATION & COMPLEXITY</h3>
-<ul>
-<li><a href="https://libraryofbabel.info">The Library of Babel Made Real</a> <em>(Library)</em>
- Every possible page of text already exists in this algorithmic library. Your thoughts, written exactly as you're thinking them right now, are already there—you just need to find the right address.
-</li>
-<li><a href="https://example.com/voynich">The Voynich Manuscript's Statistical Signature</a> <em>(Manuscript)</em>
- Follows Zipf's law like natural language but resists decipherment; a statistical mystery.
-</li>
-<li><a href="https://example.com/longest-poem">The Longest Poem in the World</a> <em>(Art)</em>
- A generative poem built from every tweet; an extreme example of algorithmic literature.
-</li>
-</ul>
-<h3>PHYSICS & DECISION THEORY</h3>
-<ul>
-<li><a href="https://example.com/quantum-immortality">Quantum Immortality and the Anthropic Shadow</a> <em>(Physics)</em>
- If many‑worlds is true, observers experience only branches where they survive — with interesting anthropic implications.
-</li>
-<li><a href="https://example.com/rokos-basilisk">Roko's Basilisk and Decision Theory</a> <em>(Decision Theory)</em>
- An information hazard thought experiment mixing acausal trade and Pascal‑like reasoning.
-</li>
-</ul>
-]]></content:encoded>
-</item>
-<item>
-<title>System</title>
-<link>https://imsaichauhan.pages.dev/bookmarks/system/</link>
-<guid isPermaLink="true">https://imsaichauhan.pages.dev/bookmarks/system/</guid>
-<pubDate>Thu, 04 Dec 2025 02:26:06 -0000</pubDate>
-<category>system</category>
-<description><![CDATA[Software, extensions, workflows, and online tools I use.]]></description>
-<content:encoded><![CDATA[
-<p><em>Software, extensions, workflows, online projects, blogs.</em></p>
-<p>Here's a simple list format — one item per bullet. The Pandoc filter `_filters/bookmarks-grid.lua` will convert this into the projects-style grid at build time.</p>
-<ul>
-<li><a href="https://example.com">Example system item</a> | Short description of the system item | System
-</li>
-</ul>
-]]></content:encoded>
-</item>
-<item>
-<title>Media</title>
-<link>https://imsaichauhan.pages.dev/bookmarks/media/</link>
-<guid isPermaLink="true">https://imsaichauhan.pages.dev/bookmarks/media/</guid>
-<pubDate>Thu, 04 Dec 2025 02:26:06 -0000</pubDate>
-<category>media</category>
-<description><![CDATA[Videos, films, podcasts, and music albums worth watching or listening to.]]></description>
-<content:encoded><![CDATA[
-<p><em>Videos, films, podcasts, music albums.</em></p>
-<p>Here's a simple list format — one item per bullet. The Pandoc filter `_filters/bookmarks-grid.lua` will convert this into the projects-style grid at build time.</p>
-<ul>
-<li><a href="https://example.com">Example media item</a> | Short description of the media item | Media
-</li>
-</ul>
-]]></content:encoded>
-</item>
-<item>
-<title>Reading</title>
-<link>https://imsaichauhan.pages.dev/bookmarks/reading/</link>
-<guid isPermaLink="true">https://imsaichauhan.pages.dev/bookmarks/reading/</guid>
-<pubDate>Thu, 04 Dec 2025 02:26:06 -0000</pubDate>
-<category>reading</category>
-<description><![CDATA[Articles, essays, research papers, quotes, and books worth reading.]]></description>
-<content:encoded><![CDATA[
-<p><em>Articles, essays, research papers, quotes, books.</em></p>
-<p>Here's a simple list format — one item per bullet. The Pandoc filter `_filters/bookmarks-grid.lua` will convert this into the projects-style grid at build time.</p>
-<ul>
-<li><a href="https://example.org">Example reading item</a> | Short description of the reading item | Reading
-</li>
-</ul>
 ]]></content:encoded>
 </item>
 <item>

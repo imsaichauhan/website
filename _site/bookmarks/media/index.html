@@ -8,7 +8,7 @@
 
 <meta name="description" content="Videos, films, podcasts, and music albums worth watching or listening to.">
 
-<title>Media – Sai Prakash</title>
+<title>Media · Bookmarks – Sai Prakash</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -37,9 +37,6 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-html-640605f58ae58ee79329c070719e555b.min.css" rel="stylesheet" append-hash="true" data-mode="light">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <style>html{ scroll-behavior: smooth; }</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;500;700&amp;family=Gelasio:wght@400;700&amp;display=swap" rel="stylesheet">
 <link rel="alternate" type="application/rss+xml" href="../../rss.xml">
 <script>
 // Inject reading-time meta tag from front matter
@@ -52,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <link rel="icon" type="image/png" sizes="16x16" href="../../_assets/favicon/favicon-16x16.png">
 <link rel="icon" type="image/x-icon" href="../../_assets/favicon/favicon.ico">
 <link rel="manifest" href="../../_assets/favicon/site.webmanifest">
+<link rel="stylesheet" href="../../_assets/css/fonts.css">
 
 
 <link rel="stylesheet" href="../../_assets/css/custom.css">
@@ -61,14 +59,11 @@ document.addEventListener('DOMContentLoaded', function() {
 <link rel="stylesheet" href="../../_assets/css/broken-links.css">
 <link rel="stylesheet" href="../../_assets/css/404.css">
 <link rel="stylesheet" href="../../_assets/css/home.css">
+<link rel="stylesheet" href="../../_assets/css/bookmarks.css">
+<link rel="stylesheet" href="../../_assets/css/bookmarks-subpage.css">
 </head>
 
 <body>
-
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;500;700&amp;family=Gelasio:wght@400;700&amp;display=swap" rel="stylesheet">
 
 <style>
     * {
@@ -468,40 +463,104 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 <script src="../../_assets/js/dark-mode.js"></script>
 
-<header id="title-block-header">
-<h1 class="title">Media</h1>
-
-</header>
 
 
-<p><em>Videos, films, podcasts, music albums.</em></p>
-<p>Here’s a simple list format — one item per bullet. The Pandoc filter <code>_filters/bookmarks-grid.lua</code> will convert this into the projects-style grid at build time.</p>
-<style>
-/* Constrain the title block on bookmark index pages to match the bookmarks grid width */
-body:not(.homepage) #title-block-header {
-  max-width: 880px;
-  margin-left: auto;
-  margin-right: auto;
-}
-</style>
 
-<div class="projects-grid bookmarks-grid">
-<div class="project-grid-card">
-<div class="project-grid-title">
-<p><a href="https://example.com">Example media item</a></p>
+<div class="bookmark-list">
+<h1 class="bookmark-page-title">
+Media
+</h1>
+<p class="bookmark-intro">
+Videos, films, podcasts, and music albums worth watching or listening to.
+</p>
+<div class="bm-section" id="music">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Music</h3>
+      <p class="bm-context">Some albums I’ve enjoyed recently, fetched via last.fm</p>
+    </div>
+  </div>
+  <div class="music-row">
+    <div class="music-card">
+      <img class="music-cover" src="../../_assets/images/music-covers/album1.jpg" alt="Album cover: Sifar by Lucky Ali" loading="lazy">
+      <p class="music-caption-title">Sifar</p>
+      <p class="music-caption-artist">Lucky Ali</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="../../_assets/images/music-covers/album2.jpg" alt="Album cover: Grounded In Space by Advaita" loading="lazy">
+      <p class="music-caption-title">Grounded In Space</p>
+      <p class="music-caption-artist">Advaita</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="../../_assets/images/music-covers/album3.jpg" alt="Album cover: Qurbat by Bharat Chauhan" loading="lazy">
+      <p class="music-caption-title">Qurbat</p>
+      <p class="music-caption-artist">Bharat Chauhan</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="../../_assets/images/music-covers/album4.jpg" alt="Album cover: Bismillah by Peter Cat Recording Co." loading="lazy">
+      <p class="music-caption-title">Bismillah</p>
+      <p class="music-caption-artist">Peter Cat Recording Co.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-separator">
-
+<div class="bm-section" id="podcasts">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Podcasts</h3>
+      <p class="bm-context">Long-form conversations on policy, economics, and ideas</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://seenunseen.in/" class="media-title">The Seen and the Unseen</a>
+      <span class="media-meta">Interview, Public Policy</span>
+      <p class="media-description">A fortnightly podcast hosted by Amit Varma, looking at the unintended consequences of public policies.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://www.puliyabaazi.in/podcast" class="media-title">Puliyabaazi</a>
+      <span class="media-meta">Economics</span>
+      <p class="media-description">This Hindi Podcast brings to you in-depth conversations on politics, public policy, technology, philosophy and pretty much everything interesting.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://ivmpodcasts.com/the-pragati-podcast" class="media-title">The Pragati Podcast</a>
+      <span class="media-meta"></span>
+      <p class="media-description">A weekly talkshow on public policy, economics and international relations.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-description">
-<p> Short description of the media item </p>
+<div class="bm-section" id="films">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Films</h3>
+      <p class="bm-context">Cinema that stays with you</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <span class="media-title">Andrei Rublev</span>
+      <span class="media-meta">1966 · Andrei Tarkovsky</span>
+      <p class="media-description">Epic meditation on art, faith, and suffering in medieval Russia.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-separator">
-
+<div class="bm-section" id="videos">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Videos</h3>
+      <p class="bm-context">Talks, essays, and explainers worth your time</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://www.youtube.com/watch?v=..." class="media-title">How to Draw S‑Curves</a>
+      <span class="media-meta">3Blue1Brown</span>
+      <p class="media-description">Beautiful visual explanation of mathematical curves.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-tag">
-<p> Media</p>
-</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
 </div>
 </div>
 
@@ -919,7 +978,6 @@ body:not(.homepage) #title-block-header {
     <hr class="footer-rule bottom" aria-hidden="true">
   </div>
 </footer>
-<script src="../../_assets/js/nav-expand.js"></script>
 <script src="../../_assets/js/footnotes.js"></script>
 <script src="../../_assets/js/citations.js"></script>
 <script src="../../_assets/js/figures.js"></script>

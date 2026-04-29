@@ -13,13 +13,6 @@ from pathlib import Path
 # Define project order (first one is featured)
 PROJECT_ORDER = [
     "rice",
-    "rivers-battlefields",
-    "sunscreen-planet",
-    "antibody-production",
-    "science-outsiders",
-    "death-rays",
-    "building-cities",
-    "energy-storage",
     "sentiment",
 ]
 
@@ -105,10 +98,9 @@ def generate_projects_page():
     preload_link = f"    <link rel=\"preload\" as=\"image\" href=\"{preload_href}\">"
 
     # For the visible featured image in the generated index, use the local image
-    # when available so the page serves the local asset end-to-end. Keep the
-    # original web URL in project frontmatter (`image` / `image_original`) for
-    # reference and attribution.
+    # when available so the page serves the local asset end-to-end.
     displayed_image = featured.get('local_image') or featured.get('image_original') or featured.get('image')
+
     # Generate the QMD file
     output = (
         "---\n"
@@ -122,7 +114,7 @@ def generate_projects_page():
         "::: {.projects-layout}\n"
         "::: {.featured-project}\n"
         "::: {.featured-image}\n"
-        "[![](" + featured['image'] + ")](" + featured['link'] + ")\n"
+        "[![](" + displayed_image + ")](" + featured['link'] + ")\n"
         ":::\n"
         "::: {.featured-content}\n"
         "::: {.featured-title}\n"

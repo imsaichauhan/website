@@ -15,3 +15,6 @@ Thumbs.db
 .idea/
 __pycache__/
 *.pyc
+
+# lastfm env file
+.lastfm.env

@@ -2,95 +2,149 @@
 
 This directory contains automation scripts for the PROGRESS website.
 
-## Available Scripts
-
-### gen-bookmarks.sh
-**Purpose:** Wrapper script to regenerate the bookmarks index page.
-
-**Usage:**
-```bash
-_scripts/gen-bookmarks.sh
-```
-
-**What it does:**
-- Runs `generate-bookmarks.py` with the correct Python interpreter
-- Reads data from `_data/bookmarks.yml`
-- Generates `bookmarks/index.qmd` with all bookmark cards
+## Content Generation Scripts
 
 ### generate-bookmarks.py
-**Purpose:** Python script that generates the bookmarks index page from YAML data.
-
-**Usage:**
-```bash
-# Via wrapper (recommended):
-_scripts/gen-bookmarks.sh
-
-# Direct (requires activated venv):
-source .venv/bin/activate
-python _scripts/generate-bookmarks.py
-```
+**Purpose:** Generate the bookmarks landing page from YAML data.
 
 **Input:** `_data/bookmarks.yml`  
 **Output:** `bookmarks/index.qmd`
 
-**To add/edit bookmarks:**
-1. Edit `_data/bookmarks.yml`
-2. Run `_scripts/gen-bookmarks.sh`
-3. Run `quarto render bookmarks/index.qmd`
+**Usage:**
+    _scripts/run.sh bookmarks
+
+### generate_bookmarks_subpages.py
+**Purpose:** Generate all bookmark category subpages (media, reading, system, curiosities).
+
+**Input:** `_data/<category>.yml`, `_data/music.json`  
+**Output:** `bookmarks/<category>/_sections.qmd`
+
+**Produces:**
+- `bookmarks/media/_sections.qmd` (includes music section from Last.fm)
+- `bookmarks/reading/_sections.qmd`
+- `bookmarks/system/_sections.qmd`
+- `bookmarks/curiosities/_sections.qmd`
 
 ### generate-projects.py
-**Purpose:** Script for managing project pages (details TBD).
+**Purpose:** Generate the projects landing page and featured project metadata.
 
-## Workflow
+**Input:** Project directories under `projects/`  
+**Output:** `projects/index.qmd`
 
-Typical workflow for updating bookmarks:
+**Usage:**
+    _scripts/run.sh projects
 
-```bash
-# 1. Edit the data file
-nano _data/bookmarks.yml
+### generate-photos.py
+**Purpose:** Generate photo collection pages from directory structure.
 
-# 2. Regenerate the index page
-_scripts/gen-bookmarks.sh
+**Input:** `_assets/images/photos/` directory structure  
+**Output:** Photo collection `.qmd` files
 
-# 3. Rebuild the site
-quarto render
-```
+**Usage:**
+    make photos
+
+### generate-thumbnails.py
+**Purpose:** Generate optimized thumbnails from original photo files.
+
+**Input:** Original photos in `_assets/images/photos/`  
+**Output:** Thumbnails in `_assets/images/photos/*/thumbnails/`
+
+**Usage:**
+    make thumbnails        # Generate only missing thumbnails
+    make thumbnails-force  # Regenerate all thumbnails
+
+### fetch_music.py
+**Purpose:** Fetch top albums and recent scrobbles from Last.fm API.
+
+**Input:** `.lastfm.env` (API key)  
+**Output:** `_data/music.json`
+
+**Usage:**
+    make music
+
+### calculate-reading-time.py
+**Purpose:** Calculate and inject reading time estimates into all project pages.
+
+**Input:** Project `.qmd` files  
+**Output:** Updated files with reading time frontmatter
+
+**Usage:**
+    python3 _scripts/calculate-reading-time.py --all
+
+### generate_rss.py
+**Purpose:** Generate RSS feed from project and content pages.
+
+**Output:** `rss.xml`
+
+**Usage:**
+    make rss
+
+(Note: RSS is also generated automatically after every `make build` via Quarto’s post-render hook.)
+
+## Utility Scripts
+
+### download-bookmark-images.sh
+**Purpose:** Download and cache bookmark category images from remote sources (manual setup).
+
+**Input:** Remote URLs defined in script  
+**Output:** `_assets/images/bookmarks/`
+
+### copy_originals_to_site.sh
+**Purpose:** Copy high-quality original photos to the compiled site.
+
+**Output:** `_site/_assets/images/photos/`
+
+**Usage:** Called automatically during `make build`
+
+### create-404-redirect.sh
+**Purpose:** Generate `404.html` redirect page.
+
+**Output:** `_site/404.html`
+
+**Usage:** Called automatically during `make build`
+
+### run.sh (single entrypoint)
+**Purpose:** Unified wrapper for content generation tasks.
+
+**Usage:**
+    _scripts/run.sh bookmarks    # regenerate bookmarks/index.qmd
+    _scripts/run.sh projects     # regenerate projects/index.qmd
+    _scripts/run.sh images       # download bookmark images
+    _scripts/run.sh all          # bookmarks + projects
+    _scripts/run.sh help         # show this help
+
+## Build Workflow
+
+### Full Build Pipeline
+    make build
+
+This runs:
+
+- `make thumbnails` – Generate missing photo thumbnails
+- `make photos` – Generate photo collection pages
+- `make bookmarks` – Regenerate bookmark index
+- `make projects` – Regenerate project index
+- `make music` – Fetch latest music data
+- `make subpages` – Generate all bookmark subpage snippets (media, reading, system, curiosities)
+- `python3 _scripts/calculate-reading-time.py --all` – Update reading times
+- `python3 _scripts/generate-projects.py` – Regenerate project metadata
+- `quarto render` – Build site (RSS and 404 page are created automatically during this step)
+- `_scripts/copy_originals_to_site.sh` – Copy high-res photos
+
+## Quick Workflows
+
+### Update bookmarks:
+    nano _data/bookmarks.yml
+    make bookmarks && quarto render
+
+### Regenerate all content:
+    make generate && quarto render
 
 ## Requirements
 
-- Python 3.13+ with virtual environment at `../.venv/`
-- PyYAML package installed in venv
+- Python 3.13+ with virtual environment
+- Dependencies: PyYAML, Playwright, Last.fm API key (for music sync)
+- Quarto (for site rendering)
 
-### run.sh (single entrypoint)
-**Purpose:** A single, convenient wrapper to run the common scripts from this folder.
-
-**Usage:**
-
-```bash
-_scripts/run.sh bookmarks    # regenerate bookmarks/index.qmd
-_scripts/run.sh projects     # regenerate projects/index.qmd
-_scripts/run.sh images       # download bookmark images
-_scripts/run.sh all          # bookmarks + projects
-_scripts/run.sh help         # show this help
-```
-
-**Behavior and notes:**
-- `run.sh` will prefer the repo virtualenv at `./.venv/bin/python` when present.
-- If wrappers like `gen-bookmarks.sh` or `gen-projects.sh` are executable they will be used; otherwise `run.sh` falls back to calling the Python scripts directly.
-- Use `./_scripts/run.sh bookmarks && quarto render` as a short workflow to regenerate and rebuild.
-
-### Making scripts easy to run
-- Ensure scripts are executable:
-
-```bash
-chmod +x _scripts/*.sh _scripts/*.py
-```
-
-- Recommended quick setup for Python dependencies (one-time):
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r _scripts/requirements.txt  # create this file with pyyaml if you like
-```
-
-If you want, I can add a `requirements.txt` and a top-level `Makefile` to make the workflow even simpler.
+### Install Python dependencies:
+    pip install -r _scripts/requirements.txt

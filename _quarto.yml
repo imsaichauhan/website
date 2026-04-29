@@ -30,6 +30,8 @@ website:
 format:
   html:
     theme: none
+    metadata:
+      self-hosted-fonts: true   # ← toggle: true = local fonts, false = Google Fonts
     css: 
       - _assets/css/custom.css
       - _assets/css/footer.css
@@ -42,6 +44,7 @@ format:
     # rendered site output. This helps include original-resolution images.
     resources:
       - _assets/images/photos
+      - _assets/fonts
       - _assets/favicon
       - resume/*.html
       - resume/*.pdf
@@ -55,10 +58,6 @@ format:
     date-format: "MMMM YYYY"
     csl: _assets/csl/apa.csl
     include-in-header:
-      - text: |
-          <link rel="preconnect" href="https://fonts.googleapis.com">
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;500;700&family=Gelasio:wght@400;700&display=swap" rel="stylesheet">
       - text: |
           <link rel="alternate" type="application/rss+xml" href="/rss.xml">
       - text: |
@@ -81,7 +80,6 @@ format:
     include-after-body:
       - file: _includes/footer.html
       - text: |
-          <script src="/_assets/js/nav-expand.js"></script>
           <script src="/_assets/js/footnotes.js"></script>
           <script src="/_assets/js/citations.js"></script>
           <script src="/_assets/js/figures.js"></script>
@@ -91,6 +89,6 @@ format:
           <script src="/_assets/js/auto-hide-header.js"></script>
           <script src="/_assets/js/reading-time.js"></script>
     filters:
+      - _filters/font-switcher.lua
       - _filters/reading-time.lua
-      - _filters/bookmarks-grid.lua
       - _filters/photos-listing-cleanup.lua

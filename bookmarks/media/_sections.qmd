@@ -1,0 +1,91 @@
+```{=html}
+<div class="bm-section" id="music">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Music</h3>
+      <p class="bm-context">Some albums I’ve enjoyed recently, fetched via last.fm</p>
+    </div>
+  </div>
+  <div class="music-row">
+    <div class="music-card">
+      <img class="music-cover" src="/_assets/images/music-covers/album1.jpg" alt="Album cover: Sifar by Lucky Ali" loading="lazy">
+      <p class="music-caption-title">Sifar</p>
+      <p class="music-caption-artist">Lucky Ali</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="/_assets/images/music-covers/album2.jpg" alt="Album cover: Grounded In Space by Advaita" loading="lazy">
+      <p class="music-caption-title">Grounded In Space</p>
+      <p class="music-caption-artist">Advaita</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Qurbat by Bharat Chauhan" loading="lazy">
+      <p class="music-caption-title">Qurbat</p>
+      <p class="music-caption-artist">Bharat Chauhan</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Bismillah by Peter Cat Recording Co." loading="lazy">
+      <p class="music-caption-title">Bismillah</p>
+      <p class="music-caption-artist">Peter Cat Recording Co.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-section" id="podcasts">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Podcasts</h3>
+      <p class="bm-context">Long-form conversations on policy, economics, and ideas</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://seenunseen.in/" class="media-title">The Seen and the Unseen</a>
+      <span class="media-meta">Interview, Public Policy</span>
+      <p class="media-description">A fortnightly podcast hosted by Amit Varma, looking at the unintended consequences of public policies.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://www.puliyabaazi.in/podcast" class="media-title">Puliyabaazi</a>
+      <span class="media-meta">Economics</span>
+      <p class="media-description">This Hindi Podcast brings to you in-depth conversations on politics, public policy, technology, philosophy and pretty much everything interesting.</p>
+    </div>
+    <div class="media-item">
+      <a href="https://ivmpodcasts.com/the-pragati-podcast" class="media-title">The Pragati Podcast</a>
+      <span class="media-meta"></span>
+      <p class="media-description">A weekly talkshow on public policy, economics and international relations.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-section" id="films">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Films</h3>
+      <p class="bm-context">Cinema that stays with you</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <span class="media-title">Andrei Rublev</span>
+      <span class="media-meta">1966 · Andrei Tarkovsky</span>
+      <p class="media-description">Epic meditation on art, faith, and suffering in medieval Russia.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-section" id="videos">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Videos</h3>
+      <p class="bm-context">Talks, essays, and explainers worth your time</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://www.youtube.com/watch?v=..." class="media-title">How to Draw S‑Curves</a>
+      <span class="media-meta">3Blue1Brown</span>
+      <p class="media-description">Beautiful visual explanation of mathematical curves.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
+</div>
+```

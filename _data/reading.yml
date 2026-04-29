@@ -1,0 +1,17 @@
+sections:
+  - label: Articles
+    context: Long‑form pieces and essays worth the time
+    type: media-list
+    items:
+      - title: "The Library of Babel Made Real"
+        url: "https://libraryofbabel.info"
+        meta: "Library"
+        description: "Every possible page of text already exists in this algorithmic library. Your thoughts, written exactly as you're thinking them right now, are already there – you just need to find the right address."
+
+  - label: Books
+    context: What I’ve been reading lately
+    type: media-list
+    items:
+      - title: "Gödel, Escher, Bach"
+        meta: "Douglas Hofstadter"
+        description: "An exploration of mind, meaning, and mathematical level structures."

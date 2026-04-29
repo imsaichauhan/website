@@ -6,9 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Articles, essays, research papers, quotes, and books worth reading.">
+<meta name="description" content="Articles, essays, research papers, quotes, and books.">
 
-<title>Reading – Sai Prakash</title>
+<title>Reading · Bookmarks – Sai Prakash</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -37,9 +37,6 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-html-640605f58ae58ee79329c070719e555b.min.css" rel="stylesheet" append-hash="true" data-mode="light">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <style>html{ scroll-behavior: smooth; }</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;500;700&amp;family=Gelasio:wght@400;700&amp;display=swap" rel="stylesheet">
 <link rel="alternate" type="application/rss+xml" href="../../rss.xml">
 <script>
 // Inject reading-time meta tag from front matter
@@ -52,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <link rel="icon" type="image/png" sizes="16x16" href="../../_assets/favicon/favicon-16x16.png">
 <link rel="icon" type="image/x-icon" href="../../_assets/favicon/favicon.ico">
 <link rel="manifest" href="../../_assets/favicon/site.webmanifest">
+<link rel="stylesheet" href="../../_assets/css/fonts.css">
 
 
 <link rel="stylesheet" href="../../_assets/css/custom.css">
@@ -61,14 +59,11 @@ document.addEventListener('DOMContentLoaded', function() {
 <link rel="stylesheet" href="../../_assets/css/broken-links.css">
 <link rel="stylesheet" href="../../_assets/css/404.css">
 <link rel="stylesheet" href="../../_assets/css/home.css">
+<link rel="stylesheet" href="../../_assets/css/bookmarks.css">
+<link rel="stylesheet" href="../../_assets/css/bookmarks-subpage.css">
 </head>
 
 <body>
-
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;500;700&amp;family=Gelasio:wght@400;700&amp;display=swap" rel="stylesheet">
 
 <style>
     * {
@@ -468,40 +463,49 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 <script src="../../_assets/js/dark-mode.js"></script>
 
-<header id="title-block-header">
-<h1 class="title">Reading</h1>
-
-</header>
 
 
-<p><em>Articles, essays, research papers, quotes, books.</em></p>
-<p>Here’s a simple list format — one item per bullet. The Pandoc filter <code>_filters/bookmarks-grid.lua</code> will convert this into the projects-style grid at build time.</p>
-<style>
-/* Constrain the title block on bookmark index pages to match the bookmarks grid width */
-body:not(.homepage) #title-block-header {
-  max-width: 880px;
-  margin-left: auto;
-  margin-right: auto;
-}
-</style>
 
-<div class="projects-grid bookmarks-grid">
-<div class="project-grid-card">
-<div class="project-grid-title">
-<p><a href="https://example.org">Example reading item</a></p>
+<div class="bookmark-list">
+<h1 class="bookmark-page-title">
+Reading
+</h1>
+<p class="bookmark-intro">
+Articles, essays, research papers, quotes, and books.
+</p>
+<div class="bm-section" id="articles">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Articles</h3>
+      <p class="bm-context">Long‑form pieces and essays worth the time</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://libraryofbabel.info" class="media-title">The Library of Babel Made Real</a>
+      <span class="media-meta">Library</span>
+      <p class="media-description">Every possible page of text already exists in this algorithmic library. Your thoughts, written exactly as you're thinking them right now, are already there – you just need to find the right address.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-separator">
-
+<div class="bm-section" id="books">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Books</h3>
+      <p class="bm-context">What I’ve been reading lately</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <span class="media-title">Gödel, Escher, Bach</span>
+      <span class="media-meta">Douglas Hofstadter</span>
+      <p class="media-description">An exploration of mind, meaning, and mathematical level structures.</p>
+    </div>
+  </div>
 </div>
-<div class="project-grid-description">
-<p> Short description of the reading item </p>
-</div>
-<div class="project-grid-separator">
-
-</div>
-<div class="project-grid-tag">
-<p> Reading</p>
-</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
 </div>
 </div>
 
@@ -919,7 +923,6 @@ body:not(.homepage) #title-block-header {
     <hr class="footer-rule bottom" aria-hidden="true">
   </div>
 </footer>
-<script src="../../_assets/js/nav-expand.js"></script>
 <script src="../../_assets/js/footnotes.js"></script>
 <script src="../../_assets/js/citations.js"></script>
 <script src="../../_assets/js/figures.js"></script>

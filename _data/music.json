@@ -1,0 +1,26 @@
+{
+  "fetched_date": "29 Apr 2026",
+  "fetched_iso": "2026-04-29",
+  "albums": [
+    {
+      "title": "Sifar",
+      "artist": "Lucky Ali",
+      "file": "album1.jpg"
+    },
+    {
+      "title": "Grounded In Space",
+      "artist": "Advaita",
+      "file": "album2.jpg"
+    },
+    {
+      "title": "Qurbat",
+      "artist": "Bharat Chauhan",
+      "file": "album3.jpg"
+    },
+    {
+      "title": "Bismillah",
+      "artist": "Peter Cat Recording Co.",
+      "file": "album4.jpg"
+    }
+  ]
+}

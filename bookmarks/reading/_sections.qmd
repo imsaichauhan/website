@@ -1,0 +1,36 @@
+```{=html}
+<div class="bm-section" id="articles">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Articles</h3>
+      <p class="bm-context">Long‑form pieces and essays worth the time</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <a href="https://libraryofbabel.info" class="media-title">The Library of Babel Made Real</a>
+      <span class="media-meta">Library</span>
+      <p class="media-description">Every possible page of text already exists in this algorithmic library. Your thoughts, written exactly as you're thinking them right now, are already there – you just need to find the right address.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-section" id="books">
+  <div class="bm-header">
+    <div class="bm-header-left">
+      <h3 class="bm-label">Books</h3>
+      <p class="bm-context">What I’ve been reading lately</p>
+    </div>
+  </div>
+  <div class="media-list">
+    <div class="media-item">
+      <span class="media-title">Gödel, Escher, Bach</span>
+      <span class="media-meta">Douglas Hofstadter</span>
+      <p class="media-description">An exploration of mind, meaning, and mathematical level structures.</p>
+    </div>
+  </div>
+</div>
+<div class="bm-footer">
+  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <span class="bm-footer-date">Built 29 Apr 2026</span>
+</div>
+```

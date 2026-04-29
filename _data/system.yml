@@ -1,0 +1,13 @@
+sections:
+  - label: Tools
+    context: Software and extensions I rely on
+    type: media-list
+    items:
+      - title: "Obsidian"
+        url: "https://obsidian.md"
+        meta: "Note‑taking"
+        description: "Local‑first Markdown notes with powerful linking and plugins."
+      - title: "ripgrep"
+        url: "https://github.com/BurntSushi/ripgrep"
+        meta: "Search"
+        description: "A recursive grep that’s fast and sensible."

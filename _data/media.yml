@@ -1,0 +1,40 @@
+sections:
+  - label: Music
+    context: Some albums I’ve enjoyed recently, fetched via last.fm
+    type: music                                # live data from Last.fm (stored in music.json)
+
+  - label: Podcasts
+    context: Long-form conversations on policy, economics, and ideas
+    type: media-list
+    items:
+      - title: "The Seen and the Unseen"
+        url: "https://seenunseen.in/"
+        meta: "Interview, Public Policy"
+        description: "A fortnightly podcast hosted by Amit Varma, looking at the unintended consequences of public policies."
+      - title: "Puliyabaazi"
+        url: "https://www.puliyabaazi.in/podcast"
+        meta: "Economics"
+        description: "This Hindi Podcast brings to you in-depth conversations on politics, public policy, technology, philosophy and pretty much everything interesting."
+      - title: "The Pragati Podcast"
+        url: "https://ivmpodcasts.com/the-pragati-podcast"
+        meta: ""
+        description: "A weekly talkshow on public policy, economics and international relations."
+
+  - label: Films
+    context: Cinema that stays with you
+    type: media-list
+    items:
+      - title: "Andrei Rublev"
+        meta: "1966 · Andrei Tarkovsky"
+        description: "Epic meditation on art, faith, and suffering in medieval Russia."
+      # Add more films here
+
+  - label: Videos
+    context: Talks, essays, and explainers worth your time
+    type: media-list
+    items:
+      - title: "How to Draw S‑Curves"
+        url: "https://www.youtube.com/watch?v=..."
+        meta: "3Blue1Brown"
+        description: "Beautiful visual explanation of mathematical curves."
+      # Add more videos here

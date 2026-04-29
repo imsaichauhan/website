@@ -1,7 +1,7 @@
 ---
 title: ""
 pagetitle: "Curiosities · Bookmarks"
-description: "Strange, fascinating, and mind-bending corners of the internet."
+description: "Strange, fascinating, and mind‑bending corners of the internet."
 format:
   html:
     css:
@@ -14,21 +14,6 @@ format:
 <h1 class="bookmark-page-title">Curiosities</h1>
 <p class="bookmark-intro">Strange, fascinating, and mind‑bending corners of the internet.</p>
 
-### INFORMATION & COMPLEXITY
-
-- [The Library of Babel Made Real](https://libraryofbabel.info) *(Library)*  
-  Every possible page of text already exists in this algorithmic library. Your thoughts, written exactly as you're thinking them right now, are already there—you just need to find the right address.
-- [The Voynich Manuscript's Statistical Signature](https://example.com/voynich) *(Manuscript)*  
-  Follows Zipf's law like natural language but resists decipherment; a statistical mystery.
-- [The Longest Poem in the World](https://example.com/longest-poem) *(Art)*  
-  A generative poem built from every tweet; an extreme example of algorithmic literature.
-
-### PHYSICS & DECISION THEORY
-
-- [Quantum Immortality and the Anthropic Shadow](https://example.com/quantum-immortality) *(Physics)*  
-  If many‑worlds is true, observers experience only branches where they survive — with interesting anthropic implications.
-- [Roko's Basilisk and Decision Theory](https://example.com/rokos-basilisk) *(Decision Theory)*  
-  An information hazard thought experiment mixing acausal trade and Pascal‑like reasoning.
-
+{{< include _sections.qmd >}}
 
 :::
