@@ -191,6 +191,43 @@ input {
   max-width: 80vw;
   word-wrap: break-word;
 }
+#autocomplete-menu {
+  position: absolute;
+  background: #0a0a0a;
+  border: 1px solid #22c55e;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  z-index: 101;
+  display: none;
+  min-width: 120px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a2a #0a0a0a;
+}
+#autocomplete-menu::-webkit-scrollbar {
+  width: 6px;
+}
+#autocomplete-menu::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+#autocomplete-menu::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border-radius: 3px;
+}
+.autocomplete-item {
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #d1d5db;
+  user-select: none;
+  transition: background 0.1s;
+}
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+  background: #22c55e;
+  color: #000;
+}
 #loading {
   position: fixed;
   top: 10px;
@@ -293,6 +330,14 @@ input {
     font-size: 14px;
     padding: 10px 14px;
   }
+  #autocomplete-menu {
+    max-height: 150px;
+    font-size: 13px;
+  }
+  .autocomplete-item {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
 }
 </style>
 </head>
@@ -325,7 +370,10 @@ input {
   <div id="log"></div>
   <div id="line">
     <span id="prompt">(guest)</span><span id="offline-indicator"></span><span>></span>
-    <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
+    <div style="position: relative; flex: 1;">
+      <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
+      <div id="autocomplete-menu"></div>
+    </div>
   </div>
 </div>
 <div id="tooltip" class="tooltip" style="display:none"></div>
@@ -383,6 +431,7 @@ const offlineSpan = document.getElementById('offline-indicator');
 const todayStatsDiv = document.getElementById('today-stats');
 const weightStatsDiv = document.getElementById('weight-stats');
 const dashboardDateSpan = document.getElementById('dashboard-date');
+const autocompleteMenu = document.getElementById('autocomplete-menu');
 
 // history
 let history = [];
@@ -765,23 +814,56 @@ function hideTooltip() {
 }
 
 function showTooltipForCell(cell, content, event) {
+  tooltip.textContent = content;
+  tooltip.style.display = 'block';
+  
+  // Get bounds for constraint checking
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  const dashboard = document.querySelector('.dashboard');
+  const dashboardRect = dashboard ? dashboard.getBoundingClientRect() : null;
+  const cellRect = cell.getBoundingClientRect();
+  const tooltipRect = tooltip.getBoundingClientRect();
+  const tooltipWidth = tooltipRect.width || 150;
+  const tooltipHeight = tooltipRect.height || 80;
+  
   let left, top;
+  
   if (event && event.touches) {
+    // Touch event - position near touch point but constrained
     const touch = event.touches[0];
     left = touch.clientX + 10;
     top = touch.clientY + 10;
-  } else if (event && (event.clientX || event.clientY)) {
+  } else if (event && (event.clientX !== undefined || event.clientY !== undefined)) {
+    // Mouse event - position near cursor but constrained
     left = event.clientX + 10;
     top = event.clientY + 10;
   } else {
-    const rect = cell.getBoundingClientRect();
-    left = rect.right + 10;
-    top = rect.top;
+    // Fallback - position to the right of cell
+    left = cellRect.right + 10;
+    top = cellRect.top;
   }
-  tooltip.textContent = content;
+  
+  // Constrain tooltip within viewport
+  const scrollY = window.scrollY || 0;
+  const scrollX = window.scrollX || 0;
+  
+  // Check right boundary
+  if (left + tooltipWidth > viewport.width - 10) {
+    left = Math.max(5, viewport.width - tooltipWidth - 10);
+  }
+  
+  // Check bottom boundary
+  if (top + scrollY + tooltipHeight > viewport.height * 0.85) {
+    // Try to position above
+    top = Math.max(5, cellRect.top - tooltipHeight - 10);
+  }
+  
+  // Ensure minimum position
+  left = Math.max(5, left);
+  top = Math.max(5, top);
+  
   tooltip.style.left = left + 'px';
   tooltip.style.top = top + 'px';
-  tooltip.style.display = 'block';
   currentTooltipCell = cell;
 }
 
@@ -824,6 +906,11 @@ function generateHeatmap(workouts, weights) {
     };
     cell.onmouseenter = (e) => { showTooltipForCell(cell, getTooltipContent(), e); };
     cell.onmouseleave = () => { hideTooltip(); };
+    cell.ontouchstart = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showTooltipForCell(cell, getTooltipContent(), e);
+    };
     cell.onclick = (e) => {
       e.stopPropagation();
       if (currentTooltipCell === cell && tooltip.style.display === 'block') {
@@ -1240,6 +1327,8 @@ async function listPending() {
 }
 
 // --- Autocomplete ---
+let currentAutocompleteIndex = -1;
+
 function updateAutocompleteSuggestions(input) {
   const words = input.split(' ');
   const lastWord = words[words.length-1];
@@ -1256,25 +1345,98 @@ function updateAutocompleteSuggestions(input) {
   return suggestions;
 }
 
+function showAutocompleteSuggestions(input) {
+  const suggestions = updateAutocompleteSuggestions(input);
+  currentAutocompleteIndex = -1;
+  
+  if (suggestions.length === 0) {
+    autocompleteMenu.style.display = 'none';
+    autocompleteMenu.innerHTML = '';
+    return;
+  }
+  
+  autocompleteMenu.innerHTML = suggestions.map((s, idx) => 
+    `<div class="autocomplete-item" data-index="${idx}">${s}</div>`
+  ).join('');
+  autocompleteMenu.style.display = 'block';
+  
+  autocompleteMenu.querySelectorAll('.autocomplete-item').forEach(item => {
+    item.addEventListener('click', () => {
+      selectAutocomplete(item.textContent);
+    });
+    item.addEventListener('mouseover', () => {
+      document.querySelectorAll('.autocomplete-item').forEach(i => i.classList.remove('selected'));
+      item.classList.add('selected');
+      currentAutocompleteIndex = parseInt(item.dataset.index);
+    });
+  });
+}
+
+function hideAutocompleteSuggestions() {
+  autocompleteMenu.style.display = 'none';
+  autocompleteMenu.innerHTML = '';
+  currentAutocompleteIndex = -1;
+}
+
+function selectAutocomplete(suggestion) {
+  const input = cmd.value;
+  const words = input.split(' ');
+  words[words.length-1] = suggestion;
+  cmd.value = words.join(' ') + ' ';
+  cmd.focus();
+  hideAutocompleteSuggestions();
+}
+
 // --- Keyboard handling ---
 cmd.addEventListener('keydown', async (e) => {
   if (e.key === 'Tab') {
     e.preventDefault();
-    const input = cmd.value;
-    const suggestions = updateAutocompleteSuggestions(input);
+    const suggestions = updateAutocompleteSuggestions(cmd.value);
     if (suggestions.length === 1) {
-      const words = input.split(' ');
-      words[words.length-1] = suggestions[0];
-      cmd.value = words.join(' ');
+      selectAutocomplete(suggestions[0]);
     } else if (suggestions.length > 1) {
-      print(`Possible: ${suggestions.join(', ')}`, 'info');
+      showAutocompleteSuggestions(cmd.value);
+      if (autocompleteMenu.children.length > 0) {
+        autocompleteMenu.children[0].classList.add('selected');
+        currentAutocompleteIndex = 0;
+      }
     }
     return;
   }
+  if (e.key === 'ArrowUp') {
+    const suggestions = updateAutocompleteSuggestions(cmd.value);
+    if (suggestions.length > 0 && autocompleteMenu.style.display === 'block') {
+      e.preventDefault();
+      currentAutocompleteIndex = Math.max(-1, currentAutocompleteIndex - 1);
+      document.querySelectorAll('.autocomplete-item').forEach(i => i.classList.remove('selected'));
+      if (currentAutocompleteIndex >= 0) {
+        autocompleteMenu.children[currentAutocompleteIndex]?.classList.add('selected');
+        autocompleteMenu.children[currentAutocompleteIndex]?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+  }
+  if (e.key === 'ArrowDown') {
+    const suggestions = updateAutocompleteSuggestions(cmd.value);
+    if (suggestions.length > 0) {
+      e.preventDefault();
+      if (autocompleteMenu.style.display !== 'block') {
+        showAutocompleteSuggestions(cmd.value);
+      }
+      currentAutocompleteIndex = Math.min(suggestions.length - 1, currentAutocompleteIndex + 1);
+      document.querySelectorAll('.autocomplete-item').forEach(i => i.classList.remove('selected'));
+      if (currentAutocompleteIndex >= 0) {
+        autocompleteMenu.children[currentAutocompleteIndex]?.classList.add('selected');
+        autocompleteMenu.children[currentAutocompleteIndex]?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+  }
   if (e.key === 'Enter') {
+    e.preventDefault();
+    hideAutocompleteSuggestions();
     const v = cmd.value;
     if (v.trim()) {
-      // Don't add to history if we're waiting for a password
       if (!awaitingPassword) {
         history.push(v);
         localStorage.setItem('cmdHistory', JSON.stringify(history.slice(-100)));
@@ -1285,14 +1447,14 @@ cmd.addEventListener('keydown', async (e) => {
     cmd.value = '';
     return;
   }
-  if (e.key === 'ArrowUp') {
+  if (e.key === 'ArrowUp' && autocompleteMenu.style.display !== 'block') {
     if (history.length) {
       hIndex = Math.max(0, hIndex-1);
       cmd.value = history[hIndex] || '';
       e.preventDefault();
     }
   }
-  if (e.key === 'ArrowDown') {
+  if (e.key === 'ArrowDown' && autocompleteMenu.style.display !== 'block') {
     hIndex = Math.min(history.length, hIndex+1);
     cmd.value = history[hIndex] || '';
     e.preventDefault();
@@ -1302,11 +1464,33 @@ cmd.addEventListener('keydown', async (e) => {
     e.preventDefault();
   }
   if (e.ctrlKey && e.key === 'c') {
+    hideAutocompleteSuggestions();
     if (currentAbortController) {
       currentAbortController.abort();
       print('Operation cancelled', 'info');
       currentAbortController = null;
     }
+    e.preventDefault();
+  }
+});
+
+cmd.addEventListener('input', () => {
+  if (cmd.value.trim()) {
+    showAutocompleteSuggestions(cmd.value);
+  } else {
+    hideAutocompleteSuggestions();
+  }
+});
+
+cmd.addEventListener('blur', () => {
+  setTimeout(() => {
+    hideAutocompleteSuggestions();
+  }, 100);
+});
+
+cmd.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    hideAutocompleteSuggestions();
     e.preventDefault();
   }
 });
