@@ -743,3 +743,127 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
     text-align: right;
   }
 }
+
+/* ===== IMPROVEMENTS: EMPTY STATE, FOCUS, RESPONSIVE, & POLISH ===== */
+
+/* 2) EMPTY STATE DESIGN - show message when no images exist */
+.photo-grid:empty::before {
+  content: "No photos yet";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1 / -1;
+  min-height: 160px;
+  text-align: center;
+  color: #999;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.9rem;
+}
+
+/* 5) PREVIEW THUMBNAIL POLISH - enhanced shadows and transitions */
+.preview-thumb {
+  transition: box-shadow 0.15s ease;
+}
+
+.preview-thumbnails:hover .preview-thumb {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* 6) CLOSE BUTTON UX - larger hit area, better feedback */
+.close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.close-btn:hover {
+  background-color: rgba(0,0,0,0.06);
+}
+
+/* 7) METADATA TYPOGRAPHY - improved visual hierarchy */
+.collection-header p {
+  color: rgba(0,0,0,0.65);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+.collection-month {
+  color: rgba(0,0,0,0.6);
+}
+
+#caption-text {
+  color: #1a2535;
+  font-family: 'Gelasio', Georgia, serif;
+  line-height: 1.6;
+}
+
+/* 3) PHOTOS-SPECIFIC KEYBOARD FOCUS STATES */
+.collections-table tbody tr:focus-visible {
+  outline: 2px solid rgba(0,0,0,0.6);
+  outline-offset: -2px;
+  border-radius: 2px;
+}
+
+.viewer-nav-left:focus-visible,
+.viewer-nav-right:focus-visible {
+  outline: 2px solid rgba(0,0,0,0.6);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.photo-grid-item:focus-visible {
+  outline: 2px solid rgba(0,0,0,0.6);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* 4) GRID RESPONSIVENESS - tablet breakpoint (768px) for 3 columns */
+@media (min-width: 768px) {
+  /* Add tablet layout between mobile (auto-fit 220px) and desktop (4 col fixed) */
+  .photo-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+}
+
+/* Maintain existing desktop 4-column layout at 980px */
+@media (min-width: 980px) {
+  .photo-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+  }
+}
+
+/* ===== DARK MODE ENHANCEMENTS FOR NEW STYLES ===== */
+[data-theme="dark"] .close-btn:hover {
+  background-color: rgba(212, 207, 196, 0.1);
+}
+
+[data-theme="dark"] .photo-grid:empty::before {
+  color: rgba(212, 207, 196, 0.6);
+}
+
+[data-theme="dark"] .collection-header p {
+  color: rgba(212, 207, 196, 0.75);
+}
+
+[data-theme="dark"] .collection-month {
+  color: rgba(212, 207, 196, 0.6);
+}
+
+[data-theme="dark"] .collections-table tbody tr:focus-visible {
+  outline-color: rgba(212, 207, 196, 0.6);
+}
+
+[data-theme="dark"] .viewer-nav-left:focus-visible,
+[data-theme="dark"] .viewer-nav-right:focus-visible {
+  outline-color: rgba(212, 207, 196, 0.6);
+}
+
+[data-theme="dark"] .photo-grid-item:focus-visible {
+  outline-color: rgba(212, 207, 196, 0.6);
+}

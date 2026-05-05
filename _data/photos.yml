@@ -1,6 +1,5 @@
 collections:
 - title: Banaras
-  date: November 2025
   location: Varanasi
   description: Auto-generated placeholder collection from workspace
   preview_images: []
@@ -8,18 +7,31 @@ collections:
   month_year: November 2025
   images: []
 - title: Chennai
-  date: November 2025
   location: Chennai
   description: Auto-generated placeholder collection from workspace
   preview_images: []
   slug: chennai
   month_year: November 2025
   images: []
-- title: Patna
-  date: November 2025
-  location: Patna
-  description: Some fun photos from Patna.
-  preview_images: []
-  slug: patna
-  month_year: November 2025
-  images: []
+- title: Nokia
+  location: Chennai
+  description: Some fun photos from Nokia.
+  preview_images:
+  - 01.jpg
+  - 02.jpg
+  - 03.jpg
+  slug: nokia
+  month_year: July 2025
+  images:
+  - file: 01.jpg
+    caption: Nokia — Photo 1
+    alt: Nokia — Photo 1
+  - file: 02.jpg
+    caption: Nokia — Photo 2
+    alt: Nokia — Photo 2
+  - file: 03.jpg
+    caption: Nokia — Photo 3
+    alt: Nokia — Photo 3
+  - file: 04.jpg
+    caption: Nokia — Photo 4
+    alt: Nokia — Photo 4

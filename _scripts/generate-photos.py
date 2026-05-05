@@ -82,7 +82,7 @@ listing: false
             logging.warning("Skipping collection with missing required fields: %s", slug)
             continue
 
-        date_raw = c.get("date", "")
+        date_raw = c.get("month_year", "")
         count = len(images)
         count_number = str(count) if count else ""
 

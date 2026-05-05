@@ -48,6 +48,7 @@ format:
       - _assets/favicon
       - resume/*.html
       - resume/*.pdf
+      - workout/index.html
       - rss.xml
       - rss.xsl
     toc: false
