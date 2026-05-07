@@ -21,21 +21,6 @@
             --font-nav-home: 12pt;
             --font-nav-download: 11pt;
         }
-        @media (max-width: 768px) {
-            :root {
-                --font-name: 24pt;
-                --font-contact: 10pt;
-                --font-section-title: 13pt;
-                --font-entry-title: 11pt;
-                --font-degree-name: 11pt;
-                --font-location: 9pt;
-                --font-date-range: 10pt;
-                --font-body: 11pt;
-                --font-list: 11pt;
-                --font-nav-home: 11pt;
-                --font-nav-download: 10pt;
-            }
-        }
 
         /* ---------- Site integration colours ---------- */
         :root {
@@ -131,7 +116,7 @@
             color: var(--bg);
         }
 
-        /* Dark‑mode toggle – same bracket notation as footer */
+        /* Dark‑mode toggle */
         .dark-mode-toggle {
             background: none;
             border: none;
@@ -157,7 +142,6 @@
         [data-theme="dark"] .dark-mode-toggle .mode-dark {
             color: inherit;
         }
-        /* Active bracket emphasis */
         .dark-mode-toggle .mode-light::before { content: '['; }
         .dark-mode-toggle .mode-light::after { content: ']'; }
         .dark-mode-toggle .mode-dark::before { content: ''; }
@@ -166,24 +150,6 @@
         [data-theme="dark"] .dark-mode-toggle .mode-light::after { content: ''; }
         [data-theme="dark"] .dark-mode-toggle .mode-dark::before { content: '['; }
         [data-theme="dark"] .dark-mode-toggle .mode-dark::after { content: ']'; }
-
-        @media (max-width: 768px) {
-            .nav-header {
-                flex-direction: column;
-                gap: 0.5em;
-                text-align: center;
-            }
-            .nav-header .nav-group {
-                flex-direction: column;
-                gap: 0.5em;
-            }
-            .page-wrapper {
-                padding: 0.1in;          /* slightly less than 0.125in */
-            }
-            .content {
-                padding: 0.35in;         /* reduced from 0.5in */
-            }
-        }
 
         a {
             color: var(--link);
@@ -264,6 +230,55 @@
             font-weight: normal;
         }
 
+        /* ========================================
+           MOBILE: uniform scale — document feel
+           ======================================== */
+
+        /*
+         * CRITICAL: force the document to its natural desktop width
+         * so it never reflows on mobile. Without this, the browser
+         * shrinks content to viewport width and the scale JS measures
+         * the wrong (already-reflowed) width.
+         */
+        .content-scaler {
+            min-width: 816px; /* 8.5in at 96dpi */
+        }
+
+        @media (max-width: 768px) {
+            .nav-header {
+                padding: 0.6em 0.8em;
+                flex-wrap: wrap;
+                gap: 0.4em;
+            }
+            .nav-header .nav-group {
+                gap: 0.8rem;
+            }
+
+            /*
+             * Wrapper must clip the oversized pre-scale content.
+             * Without overflow:hidden the 816px min-width div causes
+             * horizontal scroll before JS applies the transform.
+             */
+            .page-wrapper {
+                padding: 0.1in 0;
+                overflow: hidden;
+            }
+
+            html, body {
+                overflow-x: hidden;
+            }
+
+            /*
+             * CSS fallback scale if JS hasn't run yet.
+             * Scales from top-left and adds a 12px left margin
+             * to match the exact JS behavior.
+             */
+            .content-scaler {
+                transform-origin: top left;
+                transform: translateX(12px) scale(0.478);
+            }
+        }
+
         @media print {
             .nav-header {
                 display: none;
@@ -278,10 +293,14 @@
                 border: none;
                 padding: 0.5in;
             }
+            .content-scaler {
+                transform: none !important;
+                margin-bottom: 0 !important;
+                margin-left: 0 !important;
+            }
         }
     </style>
 
-    <!-- Favicon links -->
     <link rel="apple-touch-icon" sizes="180x180" href="/_assets/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/_assets/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/_assets/favicon/favicon-16x16.png">
@@ -301,159 +320,204 @@
             </div>
         </div>
 
-        <div class="content">
-            <div class="header">
-                <h1>Sai Prakash</h1>
-                <div class="contact">
-                    <a href="mailto:imsaichauhan@gmail.com">imsaichauhan@gmail.com</a> | 
-                    <a href="https://linkedin.com/in/imsaichauhan">linkedin.com/in/imsaichauhan</a>
+        <!-- content-scaler is the element that gets scaled on mobile -->
+        <div class="content-scaler">
+            <div class="content">
+                <div class="header">
+                    <h1>Sai Prakash</h1>
+                    <div class="contact">
+                        <a href="mailto:imsaichauhan@gmail.com">imsaichauhan@gmail.com</a> | 
+                        <a href="https://linkedin.com/in/imsaichauhan">linkedin.com/in/imsaichauhan</a>
+                    </div>
                 </div>
-            </div>
 
-            <div class="section-title">Education</div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">Madras School of Economics</span>
-                    <span class="entry-date">Chennai</span>
+                <div class="section-title">Education</div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">Madras School of Economics</span>
+                        <span class="entry-date">Chennai</span>
+                    </div>
+                    <div class="entry-subtitle">
+                        <span>Master of Arts in Applied Quantitative Finance</span>
+                        <span>2023 – 2025</span>
+                    </div>
                 </div>
-                <div class="entry-subtitle">
-                    <span>Master of Arts in Applied Quantitative Finance</span>
-                    <span>2023 – 2025</span>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">Indian Institute of Technology Madras</span>
+                        <span class="entry-date">Online</span>
+                    </div>
+                    <div class="entry-subtitle">
+                        <span>BS in Data Science and Applications</span>
+                        <span>2024 – Present</span>
+                    </div>
                 </div>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">Indian Institute of Technology Madras</span>
-                    <span class="entry-date">Online</span>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">Central University of Tamil Nadu</span>
+                        <span class="entry-date">Thiruvarur</span>
+                    </div>
+                    <div class="entry-subtitle">
+                        <span>Bachelor of Arts in Economics</span>
+                        <span>2020 – 2023</span>
+                    </div>
                 </div>
-                <div class="entry-subtitle">
-                    <span>BS in Data Science and Applications</span>
-                    <span>2024 – Present</span>
-                </div>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">Central University of Tamil Nadu</span>
-                    <span class="entry-date">Thiruvarur</span>
-                </div>
-                <div class="entry-subtitle">
-                    <span>Bachelor of Arts in Economics</span>
-                    <span>2020 – 2023</span>
-                </div>
-            </div>
 
-            <div class="section-title">Experience</div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">MicroSave Consulting (MSC) | <em>Research Intern</em></span>
-                    <span class="entry-date">Dec 2025 – March 2026</span>
+                <div class="section-title">Experience</div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">MicroSave Consulting (MSC) | <em>Research Intern</em></span>
+                        <span class="entry-date">Dec 2025 – March 2026</span>
+                    </div>
+                    <div style="margin-top: 0.5em;">
+                        <div class="entry-title">UNDP – Climate Adaptation Finance Study</div>
+                        <ul>
+                            <li>Designed a multi-criteria district prioritisation framework for a UNDP-commissioned study, scoring 50+ districts across hazard, exposure, vulnerability, and adaptive capacity indicators to guide field selection</li>
+                            <li>Mapped climate finance flows and scheme-wise expenditure across Jharkhand and Odisha; benchmarked state plans against national/global frameworks to identify adaptation financing gaps</li>
+                            <li>Built QGIS visualisations for district shortlisting and block-level outputs across districts, directly informing final site selection decisions</li>
+                        </ul>
+                        <div class="entry-title" style="margin-top: 0.5em;">Portfolio Stress Testing & Net Zero Strategy</div>
+                        <ul>
+                            <li>Fed an MFI stress-testing model with district-level risk indicators, built by OCR-digitising government PDFs and Python-scraping 200+ media reports, to simulate loan losses under multiple climate hazards</li>
+                            <li>Quantified Scope 3 GHG emissions across all applicable categories for MSC's net zero strategy, delivering findings as a client-ready presentation deck</li>
+                        </ul>
+                    </div>
                 </div>
-                <div style="margin-top: 0.5em;">
-                    <div class="entry-title">UNDP – Climate Adaptation Finance Study</div>
+
+                <div class="section-title">Projects</div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">Time Series Forecasting | <em>R, ARIMA/SARIMA, ADF Test, ggplot2</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
                     <ul>
-                        <li>Designed a multi-criteria district prioritisation framework for a UNDP-commissioned study, scoring 50+ districts across hazard, exposure, vulnerability, and adaptive capacity indicators to guide field selection</li>
-                        <li>Mapped climate finance flows and scheme-wise expenditure across Jharkhand and Odisha; benchmarked state plans against national/global frameworks to identify adaptation financing gaps</li>
-                        <li>Built QGIS visualisations for district shortlisting and block-level outputs across districts, directly informing final site selection decisions</li>
+                        <li>Built an ARIMA forecasting model on 5 years of SpiceJet price data; performed stationarity testing (ADF), differencing, and ACF/PACF-based model identification</li>
+                        <li>Evaluated model performance using RMSE and MAPE, presenting forecast diagnostics and residual analysis as part of an academic study</li>
                     </ul>
-                    <div class="entry-title" style="margin-top: 0.5em;">Portfolio Stress Testing & Net Zero Strategy</div>
+                </div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">Regional Climate Cooperation Analysis | <em>Climate Policy, Integrated Assessment Models</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
                     <ul>
-                        <li>Fed an MFI stress-testing model with district-level risk indicators, built by OCR-digitising government PDFs and Python-scraping 200+ media reports, to simulate loan losses under multiple climate hazards</li>
-                        <li>Quantified Scope 3 GHG emissions across all applicable categories for MSC's net zero strategy, delivering findings as a client-ready presentation deck</li>
+                        <li>Used the RICE-2013 model to compare cooperative vs competitive climate strategies among the US, EU, China, and India; cooperation lowers emissions and slows warming, but benefits remain uneven</li>
+                        <li>Suggested fairness measures such as technology sharing and climate finance to sustain long-term cooperation</li>
                     </ul>
                 </div>
-            </div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title">News Sentiment and Stock Direction Prediction | <em>Python, pandas, BeautifulSoup, scikit-learn</em></span>
+                        <span class="entry-date">2024</span>
+                    </div>
+                    <ul>
+                        <li>Built an end-to-end pipeline combining news sentiment with historical stock data to predict next-day price direction for Reliance Industries using multiple ML models</li>
+                        <li>Collected and processed 8,000+ financial news articles via web scraping, engineered sentiment and market features, and evaluated models using cross-validation and precision/accuracy metrics</li>
+                    </ul>
+                </div>
 
-            <div class="section-title">Projects</div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">Time Series Forecasting | <em>R, ARIMA/SARIMA, ADF Test, ggplot2</em></span>
-                    <span class="entry-date">2025</span>
+                <div class="section-title">Certifications</div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title"><a href="https://drive.google.com/file/d/1ackN0qQMTAkRQbNqLqOMADJbu5pXOUXj/view?usp=sharing">Open Course in Public Policy</a> | <em>Takshashila Institution</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
                 </div>
-                <ul>
-                    <li>Built an ARIMA forecasting model on 5 years of SpiceJet price data; performed stationarity testing (ADF), differencing, and ACF/PACF-based model identification</li>
-                    <li>Evaluated model performance using RMSE and MAPE, presenting forecast diagnostics and residual analysis as part of an academic study</li>
-                </ul>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">Regional Climate Cooperation Analysis | <em>Climate Policy, Integrated Assessment Models</em></span>
-                    <span class="entry-date">2025</span>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title"><a href="https://courses.cognitiveclass.ai/certificates/0749ad855d864644b59aedaea42128d8">Python 101 for Data Science</a> | <em>Cognitive Class, IBM</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
                 </div>
-                <ul>
-                    <li>Used the RICE-2013 model to compare cooperative vs competitive climate strategies among the US, EU, China, and India; cooperation lowers emissions and slows warming, but benefits remain uneven</li>
-                    <li>Suggested fairness measures such as technology sharing and climate finance to sustain long-term cooperation</li>
-                </ul>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title">News Sentiment and Stock Direction Prediction | <em>Python, pandas, BeautifulSoup, scikit-learn</em></span>
-                    <span class="entry-date">2024</span>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title"><a href="https://courses.cognitiveclass.ai/certificates/db0fba5160f440349054dfd5c37dd755">R for Data Science</a> | <em>Cognitive Class, IBM</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
                 </div>
-                <ul>
-                    <li>Built an end-to-end pipeline combining news sentiment with historical stock data to predict next-day price direction for Reliance Industries using multiple ML models</li>
-                    <li>Collected and processed 8,000+ financial news articles via web scraping, engineered sentiment and market features, and evaluated models using cross-validation and precision/accuracy metrics</li>
-                </ul>
-            </div>
+                <div class="entry">
+                    <div class="entry-header">
+                        <span class="entry-title"><a href="https://drive.google.com/file/d/10mJbPPvulPDU-LS6XZnBmGI6pd5vKiI7/view?usp=sharing">Advanced SQL</a> | <em>Kaggle</em></span>
+                        <span class="entry-date">2025</span>
+                    </div>
+                </div>
 
-            <div class="section-title">Certifications</div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title"><a href="https://drive.google.com/file/d/1ackN0qQMTAkRQbNqLqOMADJbu5pXOUXj/view?usp=sharing">Open Course in Public Policy</a> | <em>Takshashila Institution</em></span>
-                    <span class="entry-date">2025</span>
-                </div>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title"><a href="https://courses.cognitiveclass.ai/certificates/0749ad855d864644b59aedaea42128d8">Python 101 for Data Science</a> | <em>Cognitive Class, IBM</em></span>
-                    <span class="entry-date">2025</span>
-                </div>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title"><a href="https://courses.cognitiveclass.ai/certificates/db0fba5160f440349054dfd5c37dd755">R for Data Science</a> | <em>Cognitive Class, IBM</em></span>
-                    <span class="entry-date">2025</span>
-                </div>
-            </div>
-            <div class="entry">
-                <div class="entry-header">
-                    <span class="entry-title"><a href="https://drive.google.com/file/d/10mJbPPvulPDU-LS6XZnBmGI6pd5vKiI7/view?usp=sharing">Advanced SQL</a> | <em>Kaggle</em></span>
-                    <span class="entry-date">2025</span>
-                </div>
-            </div>
-
-            <div class="section-title">Technical Skills</div>
-            <div class="skills-section">
-                <div class="skill-category">
-                    <strong>Languages:</strong> Python, R, Julia, SQL, LaTeX
-                </div>
-                <div class="skill-category">
-                    <strong>Machine Learning:</strong> Regression, Classification, Clustering, NLP algorithms
-                </div>
-                <div class="skill-category">
-                    <strong>Data Analysis & Visualization Tools:</strong> Power BI, Google Looker/Data Studio, Stata, MS Excel
+                <div class="section-title">Technical Skills</div>
+                <div class="skills-section">
+                    <div class="skill-category">
+                        <strong>Languages:</strong> Python, R, Julia, SQL, LaTeX
+                    </div>
+                    <div class="skill-category">
+                        <strong>Machine Learning:</strong> Regression, Classification, Clustering, NLP algorithms
+                    </div>
+                    <div class="skill-category">
+                        <strong>Data Analysis & Visualization Tools:</strong> Power BI, Google Looker/Data Studio, Stata, MS Excel
+                    </div>
                 </div>
             </div>
         </div>
+        <!-- end content-scaler -->
     </div>
 
-    <!-- Dark‑mode toggle script -->
     <script>
+      /* ── Dark mode toggle ── */
       (function() {
         const toggle = document.querySelector('.dark-mode-toggle');
         if (!toggle) return;
-
-        // Apply saved or system preference
         const saved = localStorage.getItem('quarto-color-scheme') || localStorage.getItem('theme');
         if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.setAttribute('data-theme', 'dark');
         }
-
         toggle.addEventListener('click', () => {
           const current = document.documentElement.getAttribute('data-theme');
           const next = current === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem('quarto-color-scheme', next);
         });
+      })();
+
+      /* ── Mobile uniform scale (fixed right‑side clipping) ── */
+      (function() {
+        const MOBILE_BREAKPOINT = 768;
+        const SIDE_MARGIN_PX = 12; // breathing room each side
+
+        function applyScale() {
+          const scaler = document.querySelector('.content-scaler');
+          if (!scaler) return;
+
+          if (window.innerWidth > MOBILE_BREAKPOINT) {
+            // Desktop: clear all mobile styles
+            scaler.style.transform = '';
+            scaler.style.transformOrigin = '';
+            scaler.style.marginBottom = '';
+            scaler.style.marginLeft = '';
+            return;
+          }
+
+          // Reset transform to measure natural size
+          scaler.style.transform = 'none';
+          scaler.style.transformOrigin = '';
+          const naturalWidth  = scaler.offsetWidth;   // 816px (min‑width)
+          const naturalHeight = scaler.offsetHeight;
+
+          const availableWidth = window.innerWidth - SIDE_MARGIN_PX * 2;
+          const scale = availableWidth / naturalWidth;
+
+          // Scale from top‑left so the content doesn't shift right
+          scaler.style.transformOrigin = 'top left';
+          // Translate to preserve the left margin
+          scaler.style.transform = `translateX(${SIDE_MARGIN_PX}px) scale(${scale})`;
+
+          // Compensate for the height freed by the scale
+          const scaledHeight = naturalHeight * scale;
+          const excess = naturalHeight - scaledHeight;
+          scaler.style.marginBottom = `-${excess}px`;
+          scaler.style.marginLeft = '0'; // reset any leftover margin
+        }
+
+        applyScale();
+        window.addEventListener('resize', applyScale);
+        window.addEventListener('load', applyScale);  // re-run after fonts settle
       })();
     </script>
 </body>
