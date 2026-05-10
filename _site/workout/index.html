@@ -42,15 +42,9 @@ body {
 .dashboard-content { white-space: pre-wrap; font-family: monospace; }
 #today-stats, #weight-stats { margin: 0; white-space: pre-wrap; }
 #heatmap { display: flex; flex-direction: column; gap: 8px; }
-.heatmap-row {
-  display: flex; align-items: center; gap: 8px;
-}
-.heatmap-row-label {
-  min-width: 80px; color: #9ca3af; font-size: 12px;
-}
-.cells {
-  display: inline-flex; gap: 4px;
-}
+.heatmap-row { display: flex; align-items: center; gap: 8px; }
+.heatmap-row-label { min-width: 80px; color: #9ca3af; font-size: 12px; }
+.cells { display: inline-flex; gap: 4px; }
 .cell {
   width: min(10px, 3vw); height: min(10px, 3vw); background: #2a2a2a;
   border: 1px solid #3a3a3a; border-radius: 1px; transition: background 0.1s, transform 0.05s;
@@ -58,6 +52,55 @@ body {
 }
 .cell.active { background: #22c55e; border-color: #22c55e; }
 .cell:active { transform: scale(0.95); }
+
+/* Quick Log Panel */
+#quick-log-panel {
+  background: #0a0a0a; border: 1px solid #2a2a2a; border-top: none; border-radius: 0 0 8px 8px;
+  padding: 0 12px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s;
+  flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+}
+#quick-log-panel.open {
+  max-height: 350px; padding: 12px;
+}
+.ql-header {
+  display: flex; gap: 12px; border-bottom: 1px dashed #2a2a2a; padding-bottom: 6px;
+}
+.ql-tab {
+  color: #9ca3af; font-weight: bold; cursor: pointer; padding: 2px 6px;
+}
+.ql-tab.active { color: #22c55e; border-bottom: 2px solid #22c55e; }
+.ql-body { display: flex; flex-direction: column; gap: 8px; }
+.ql-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.ql-row label { font-size: 13px; color: #9ca3af; min-width: 60px; }
+.ql-row input, .ql-row select {
+  background: #000; color: #d1d5db; border: 1px solid #2a2a2a; font-family: inherit;
+  padding: 6px; font-size: 13px; border-radius: 4px; flex: 1; min-width: 100px;
+}
+.ql-row select { appearance: auto; }
+.ql-date-row { display: flex; align-items: center; gap: 2px; }
+.today-link {
+  color: #22c55e; cursor: pointer; font-size: 11px; padding: 2px 4px;
+}
+.today-link:hover { text-decoration: underline; }
+.ql-actions {
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+.ql-actions button {
+  background: #000; border: 1px solid #22c55e; color: #22c55e; font-family: inherit;
+  padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer;
+}
+.ql-actions button:active { background: #22c55e; color: #000; }
+.ql-feedback {
+  font-size: 13px; color: #22c55e; margin-top: 4px;
+  transition: border-color 0.5s; border: 1px solid transparent; padding: 4px;
+}
+.ql-feedback.flash {
+  border-color: #22c55e;
+}
+
+/* Terminal */
 #terminal {
   background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;
   padding: 12px; display: flex; flex-direction: column; flex: 1; min-height: 0;
@@ -113,6 +156,13 @@ input {
 }
 .top-nav a:hover, .top-nav a:focus-visible { border-color: #22c55e; outline: none; }
 
+/* Toggle button for quick log */
+#quick-log-toggle {
+  color: #22c55e; border: 1px solid #2a2a2a; background: #0a0a0a; padding: 4px 8px;
+  font-family: monospace; font-size: 12px; cursor: pointer; border-radius: 4px; display: none;
+}
+#quick-log-toggle:hover { border-color: #22c55e; }
+
 @media (max-width: 600px) {
   body { padding: 10px; }
   .top-nav { display: none; }
@@ -121,6 +171,9 @@ input {
   .cell { width: min(12px, 4vw); height: min(12px, 4vw); }
   #terminal { margin-top: 14px; }
   input { font-size: 14px; }
+  .ql-row { flex-direction: column; align-items: stretch; }
+  .ql-row label { min-width: unset; }
+  .ql-date-row { justify-content: space-between; }
 }
 </style>
 </head>
@@ -147,14 +200,64 @@ input {
   </div>
 </div>
 
+<div id="quick-log-panel">
+  <div class="ql-header">
+    <span class="ql-tab active" id="ql-tab-workout">Workout</span>
+    <span class="ql-tab" id="ql-tab-weight">Weight</span>
+  </div>
+  <div class="ql-body" id="ql-workout-form">
+    <div class="ql-row">
+      <label>Exercise</label>
+      <select id="ql-exercise"></select>
+    </div>
+    <div class="ql-row" id="ql-reps-row">
+      <label>Reps</label>
+      <input type="number" id="ql-value" placeholder="20" min="1" inputmode="numeric">
+    </div>
+    <div class="ql-row" id="ql-dur-row" style="display:none">
+      <label>Duration</label>
+      <input type="text" id="ql-duration" placeholder="60s or 1:30" inputmode="text">
+    </div>
+    <div class="ql-row">
+      <label>Date</label>
+      <div class="ql-date-row">
+        <input type="date" id="ql-date" max="">
+        <span class="today-link" id="ql-date-today">[today]</span>
+      </div>
+    </div>
+    <div class="ql-actions">
+      <button id="ql-log-workout">Log</button>
+    </div>
+    <div class="ql-feedback" id="ql-feedback-workout"></div>
+  </div>
+  <div class="ql-body" id="ql-weight-form" style="display:none">
+    <div class="ql-row">
+      <label>Weight (kg)</label>
+      <input type="number" id="ql-weight-value" placeholder="75.5" step="0.1" min="1" inputmode="decimal">
+    </div>
+    <div class="ql-row">
+      <label>Date</label>
+      <div class="ql-date-row">
+        <input type="date" id="ql-weight-date" max="">
+        <span class="today-link" id="ql-weight-date-today">[today]</span>
+      </div>
+    </div>
+    <div class="ql-actions">
+      <button id="ql-log-weight">Log</button>
+    </div>
+    <div class="ql-feedback" id="ql-feedback-weight"></div>
+  </div>
+</div>
+
 <div id="terminal">
   <div id="log"></div>
   <div id="line">
     <span id="prompt">(guest)</span><span id="offline-indicator"></span><span>></span>
-    <div style="position: relative; flex: 1;">
+    <div style="position: relative; flex: 1; display: flex; align-items: center; gap: 4px;">
       <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
-      <div id="autocomplete-menu"></div>
+      <button id="quick-log-toggle">[log]</button>
     </div>
+    <div id="autocomplete-menu"></div>
   </div>
 </div>
 <div id="tooltip" class="tooltip" style="display:none"></div>
@@ -167,15 +270,21 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Only the exercises that appear in the plan
 const defaultMap = {
-  pu: 'Push-ups', sq: 'Squats', cr: 'Crunches', pl: 'Plank',
-  db: 'Dead Bug', lu: 'Lunges', cd: 'Chair dips', gb: 'Glute bridge',
-  lr: 'Leg Raises', st: 'Step-ups', ip: 'Incline push-ups', sm: 'Superman',
-  mc: 'Mountain climbers', curl: 'Bicep Curl', triext: 'Overhead Tricep Extension',
-  hcurl: 'Hammer Curl', kick: 'Tricep Kickback'
+  sq: 'Squats',
+  pu: 'Push-ups',
+  pl: 'Plank',
+  db: 'Dead Bug',
+  gb: 'Glute bridge',
+  ip: 'Incline push-ups',
+  br: 'Backpack rows',
+  rl: 'Reverse lunges',
+  ss: 'Split squats',
+  sh: 'Superman hold'
 };
 
-const durationExercises = new Set(['pl', 'mc']);
+const durationExercises = new Set(['pl', 'sh']);   // only plank and superman hold are timed
 
 let customExercises = {};
 try {
@@ -208,6 +317,8 @@ const todayStatsDiv = document.getElementById('today-stats');
 const weightStatsDiv = document.getElementById('weight-stats');
 const dashboardDateSpan = document.getElementById('dashboard-date');
 const autocompleteMenu = document.getElementById('autocomplete-menu');
+const quickLogToggle = document.getElementById('quick-log-toggle');
+const quickLogPanel = document.getElementById('quick-log-panel');
 
 let history = [];
 let hIndex = 0;
@@ -244,6 +355,7 @@ function updatePrompt() {
     promptSpan.textContent = `(${currentUsername || currentUser.email})`;
   }
   offlineSpan.textContent = isOnline() ? '' : ' (offline)';
+  quickLogToggle.style.display = currentUser ? 'inline-block' : 'none';
 }
 
 function setLoading(show) { loadingDiv.style.display = show ? 'block' : 'none'; }
@@ -510,8 +622,6 @@ function generatePersonalHeatmap(workouts, weights) {
     const cell = document.createElement('div');
     cell.className = 'cell' + (dayMap[key]?' active':'');
     cell.setAttribute('data-date', key);
-    cell.onmouseenter = (e) => { /* tooltip can be added */ };
-    cell.onmouseleave = () => {};
     container.appendChild(cell);
     d.setDate(d.getDate()+1);
   }
@@ -614,6 +724,153 @@ function renderGuestWeight(users) {
   });
   weightStatsDiv.innerHTML = html || 'No weight data yet.<br>';
 }
+
+// ---------- Quick Log Panel ----------
+function populateExerciseDropdown() {
+  const select = document.getElementById('ql-exercise');
+  select.innerHTML = '';
+  const all = { ...defaultMap, ...customExercises };
+  Object.keys(all).sort().forEach(key => {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = all[key];
+    select.appendChild(option);
+  });
+  if (select.options.length) select.value = 'pu';
+  updateQuickLogFields();
+}
+
+function updateQuickLogFields() {
+  const ex = document.getElementById('ql-exercise').value;
+  const repsRow = document.getElementById('ql-reps-row');
+  const durRow = document.getElementById('ql-dur-row');
+  if (durationExercises.has(ex)) {
+    repsRow.style.display = 'none';
+    durRow.style.display = 'flex';
+  } else {
+    repsRow.style.display = 'flex';
+    durRow.style.display = 'none';
+  }
+}
+
+function setQuickLogDates() {
+  const todayStr = today();
+  document.getElementById('ql-date').value = todayStr;
+  document.getElementById('ql-date').max = todayStr;
+  document.getElementById('ql-weight-date').value = todayStr;
+  document.getElementById('ql-weight-date').max = todayStr;
+}
+
+// Tab switching
+document.getElementById('ql-tab-workout').addEventListener('click', () => {
+  document.getElementById('ql-tab-workout').classList.add('active');
+  document.getElementById('ql-tab-weight').classList.remove('active');
+  document.getElementById('ql-workout-form').style.display = 'block';
+  document.getElementById('ql-weight-form').style.display = 'none';
+});
+document.getElementById('ql-tab-weight').addEventListener('click', () => {
+  document.getElementById('ql-tab-weight').classList.add('active');
+  document.getElementById('ql-tab-workout').classList.remove('active');
+  document.getElementById('ql-weight-form').style.display = 'block';
+  document.getElementById('ql-workout-form').style.display = 'none';
+});
+
+// Toggle panel
+quickLogToggle.addEventListener('click', () => {
+  quickLogPanel.classList.toggle('open');
+  if (quickLogPanel.classList.contains('open')) {
+    setQuickLogDates();
+    populateExerciseDropdown();
+  }
+});
+
+// Today buttons
+document.getElementById('ql-date-today').addEventListener('click', () => {
+  document.getElementById('ql-date').value = today();
+});
+document.getElementById('ql-weight-date-today').addEventListener('click', () => {
+  document.getElementById('ql-weight-date').value = today();
+});
+
+// Log workout via panel
+document.getElementById('ql-log-workout').addEventListener('click', async () => {
+  const ex = document.getElementById('ql-exercise').value;
+  const date = document.getElementById('ql-date').value || today();
+  let value = null, isDuration = false;
+  if (durationExercises.has(ex)) {
+    const durInput = document.getElementById('ql-duration').value.trim();
+    const dur = parseDuration(durInput);
+    if (dur === null) {
+      flashFeedback('ql-feedback-workout', 'Invalid duration (e.g. 60s or 1:30)');
+      return;
+    }
+    value = dur;
+    isDuration = true;
+  } else {
+    const reps = parseInt(document.getElementById('ql-value').value);
+    if (isNaN(reps) || reps <= 0) {
+      flashFeedback('ql-feedback-workout', 'Reps must be a positive number');
+      return;
+    }
+    value = reps;
+  }
+
+  if (!validDate(date)) {
+    flashFeedback('ql-feedback-workout', 'Invalid date format');
+    return;
+  }
+  if (isFutureDate(date)) {
+    flashFeedback('ql-feedback-workout', 'Cannot log future dates');
+    return;
+  }
+
+  try {
+    const { synced, replaced, entry } = await storeWorkout(ex, value, date, false, true, isDuration);
+    const name = map[ex] || ex;
+    const display = entry.is_duration ? formatDuration(entry.value) : entry.value;
+    const msg = `Logged ${display} ${name} for ${date}`;
+    flashFeedback('ql-feedback-workout', synced ? msg : `[queued] ${msg}`);
+    await loadDashboard();
+  } catch (err) {
+    flashFeedback('ql-feedback-workout', `Error: ${err.message}`);
+  }
+});
+
+// Log weight via panel
+document.getElementById('ql-log-weight').addEventListener('click', async () => {
+  const val = parseFloat(document.getElementById('ql-weight-value').value);
+  const date = document.getElementById('ql-weight-date').value || today();
+  if (isNaN(val) || val <= 0) {
+    flashFeedback('ql-feedback-weight', 'Weight must be a positive number');
+    return;
+  }
+  if (!validDate(date)) {
+    flashFeedback('ql-feedback-weight', 'Invalid date format');
+    return;
+  }
+  if (isFutureDate(date)) {
+    flashFeedback('ql-feedback-weight', 'Cannot log future dates');
+    return;
+  }
+
+  try {
+    const { synced, replaced } = await storeWeight(val, date, true);
+    const msg = `Logged weight ${Math.round(val*10)/10} kg for ${date}`;
+    flashFeedback('ql-feedback-weight', synced ? msg : `[queued] ${msg}`);
+    await loadDashboard();
+  } catch (err) {
+    flashFeedback('ql-feedback-weight', `Error: ${err.message}`);
+  }
+});
+
+function flashFeedback(id, message) {
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 800);
+}
+
+document.getElementById('ql-exercise').addEventListener('change', updateQuickLogFields);
 
 // ---------- Autocomplete ----------
 let currentAutocompleteIndex = -1;
@@ -791,8 +1048,7 @@ async function run(input) {
   const all = new Set(['home','login','logout','help','clear','tutorial','list','stats','export','heatmap-start','pull','push','resync','pending','delete','edit','add-ex','w','wt','plan','exercises','share']);
   if (!all.has(cmdName)) { print('Unknown command – type help','err'); return; }
 
-  // auth-free commands
-  if (cmdName==='home') { window.location.href='https://imsaichauhan.pages.dev/'; return; }
+  if (cmdName==='home') { window.location.href='/'; return; }
   if (cmdName==='login') { await handleLogin(); return; }
   if (cmdName==='logout') { if(!currentUser) { print('Not logged in','info'); return; } await handleLogout(); return; }
   if (cmdName==='help') {
@@ -816,25 +1072,23 @@ logout, help, clear, tutorial, plan, exercises, share`);
     return;
   }
   if (cmdName==='clear') { logEl.innerHTML=''; return; }
-  if (cmdName==='tutorial') { print('Tutorial...'); return; }
-  if (cmdName==='plan') { print('Plan...'); return; }
+  if (cmdName==='tutorial') { tutorial(); return; }
+  if (cmdName==='plan') { workoutPlan(); return; }
   if (cmdName==='exercises') { listExercises(); return; }
   if (cmdName==='share') { if(!currentUser) { print('Login required','err'); return; } await captureDashboard(); return; }
 
-  // commands that require login (block for guest)
   if (cmdName==='list' || cmdName==='stats' || cmdName==='export' || cmdName==='heatmap-start') {
     if (!currentUser) { print('Login required (type login)','err'); return; }
   }
-
   if (cmdName==='list') {
     const type = args[0];
-    if (type==='workout') { print('No workouts (login to see personal).'); return; }
-    else if (type==='weight') { print('No weight entries (login to see personal).'); return; }
-    else print('Usage: list workout|weight','err');
+    if (type==='workout') await listWorkout(args.slice(1));
+    else if (type==='weight') await listWeight(args.slice(1));
+    else print('Usage: list workout|weight [--from date] [--to date]','err');
     return;
   }
-  if (cmdName==='stats') { print('Stats require login.','info'); return; }
-  if (cmdName==='export') { print('Export requires login.','info'); return; }
+  if (cmdName==='stats') { await cmdStats(); return; }
+  if (cmdName==='export') { await cmdExportCSV(); return; }
   if (cmdName==='heatmap-start') {
     if (!args[0]) { print('Usage: heatmap-start YYYY-MM-DD','err'); return; }
     heatmapStart = args[0];
@@ -843,7 +1097,6 @@ logout, help, clear, tutorial, plan, exercises, share`);
     return;
   }
 
-  // sync commands (login required)
   if (cmdName==='pull' || cmdName==='push' || cmdName==='resync' || cmdName==='pending') {
     if (!currentUser) { print('Login required','err'); return; }
   }
@@ -852,7 +1105,6 @@ logout, help, clear, tutorial, plan, exercises, share`);
   if (cmdName==='resync') { confirmResync(); return; }
   if (cmdName==='pending') { await listPending(); return; }
 
-  // All remaining commands require authentication
   if (cmdName==='delete' || cmdName==='edit' || cmdName==='add-ex' || cmdName==='w' || cmdName==='wt') {
     if (!currentUser) { print('Login required (type login)','err'); return; }
   }
@@ -1009,8 +1261,138 @@ logout, help, clear, tutorial, plan, exercises, share`);
     }
     return;
   }
+}
 
-  print('Unknown command – type help','err');
+// ---------- Command helpers ----------
+async function listWorkout(args) {
+  const { from, to } = parseDateRange(args);
+  let query = db.workouts.orderBy('date').reverse();
+  if (from) query = query.filter(w => w.date >= from);
+  if (to) query = query.filter(w => w.date <= to);
+  const results = await query.toArray();
+  if (!results.length) { print('No workouts found.'); return; }
+  const grouped = {};
+  results.forEach(w => {
+    if (!grouped[w.date]) grouped[w.date] = {};
+    if (!grouped[w.date][w.name]) grouped[w.date][w.name] = { value: 0, isDuration: false };
+    grouped[w.date][w.name].value += w.value;
+    if (w.is_duration) grouped[w.date][w.name].isDuration = true;
+  });
+  print('--- workouts ---');
+  for (const date in grouped) {
+    const entries = Object.entries(grouped[date]).map(([name, obj]) => {
+      const display = obj.isDuration ? formatDuration(obj.value) : obj.value;
+      return `${name}: ${display}`;
+    }).join(', ');
+    print(`${date} | ${entries}`);
+  }
+}
+
+async function listWeight(args) {
+  const { from, to } = parseDateRange(args);
+  let query = db.weights.orderBy('date').reverse();
+  if (from) query = query.filter(w => w.date >= from);
+  if (to) query = query.filter(w => w.date <= to);
+  const results = await query.toArray();
+  if (!results.length) { print('No weight entries.'); return; }
+  print('--- weights ---');
+  results.forEach(w => {
+    const rounded = Math.round(w.value * 10) / 10;
+    print(`${w.date}: ${rounded} kg`);
+  });
+}
+
+function parseDateRange(args) {
+  let from = null, to = null;
+  for (let i=0; i<args.length; i++) {
+    if (args[i] === '--from' && args[i+1]) { from = args[i+1]; i++; }
+    else if (args[i] === '--to' && args[i+1]) { to = args[i+1]; i++; }
+  }
+  return { from, to };
+}
+
+async function cmdStats() {
+  const workouts = await db.workouts.toArray();
+  const weights = await db.weights.toArray();
+  if (!workouts.length) { print('No workout data yet'); return; }
+
+  const todayDate = new Date();
+  const endLast = new Date(todayDate);
+  const startLast = new Date(todayDate);
+  startLast.setDate(todayDate.getDate() - 6);
+  const endPrev = new Date(startLast);
+  endPrev.setDate(endPrev.getDate() - 1);
+  const startPrev = new Date(endPrev);
+  startPrev.setDate(startPrev.getDate() - 6);
+
+  const formatDate = (d) => `${d.getMonth()+1}/${d.getDate()}`;
+  const lastRangeStr = `${formatDate(startLast)}-${formatDate(endLast)}`;
+  const prevRangeStr = `${formatDate(startPrev)}-${formatDate(endPrev)}`;
+
+  const dailyTotals = {};
+  workouts.forEach(w => {
+    if (!dailyTotals[w.name]) dailyTotals[w.name] = {};
+    if (!dailyTotals[w.name][w.date]) dailyTotals[w.name][w.date] = 0;
+    dailyTotals[w.name][w.date] += w.value;
+  });
+
+  const startLastStr = startLast.toISOString().slice(0,10);
+  const startPrevStr = startPrev.toISOString().slice(0,10);
+
+  const results = [];
+  for (const [name, dates] of Object.entries(dailyTotals)) {
+    let lastTotal = 0;
+    let prevTotal = 0;
+    for (const [date, val] of Object.entries(dates)) {
+      if (date >= startLastStr) {
+        lastTotal += val;
+      } else if (date >= startPrevStr && date < startLastStr) {
+        prevTotal += val;
+      }
+    }
+    if (lastTotal === 0 && prevTotal === 0) continue;
+    const diff = lastTotal - prevTotal;
+    let arrow = '';
+    if (prevTotal === 0) {
+      arrow = lastTotal > 0 ? '↑ (new)' : '→';
+    } else if (diff > 0) arrow = '↑';
+    else if (diff < 0) arrow = '↓';
+    else arrow = '→';
+    const diffStr = diff !== 0 ? (diff > 0 ? `+${diff}` : diff) : '';
+    results.push({ name, lastTotal, diff: diffStr, arrow });
+  }
+
+  results.sort((a,b) => a.name.localeCompare(b.name));
+
+  print(`--- STATS (${lastRangeStr} vs ${prevRangeStr}) ---`);
+  for (const r of results) {
+    const diffPart = r.diff ? ` (${r.diff})` : '';
+    print(`${r.name}: ${r.lastTotal}${diffPart} ${r.arrow}`);
+  }
+
+  if (weights.length) {
+    const lastWeight = weights[weights.length-1].value;
+    const bestWeight = Math.max(...weights.map(w=>w.value));
+    print(`\nweight: latest ${Math.round(lastWeight*10)/10} kg | best ${Math.round(bestWeight*10)/10} kg`);
+  }
+}
+
+async function cmdExportCSV() {
+  const workouts = await db.workouts.toArray();
+  const weights = await db.weights.toArray();
+  const workoutRows = workouts.map(w => `${w.date},${w.name},${w.value}`);
+  const weightRows = weights.map(w => `${w.date},weight,${w.value}`);
+  const csv = ['date,type,value', ...workoutRows, ...weightRows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tracker_${today()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  print('CSV exported successfully', 'success');
 }
 
 // ---------- Remaining helpers ----------
@@ -1122,7 +1504,78 @@ function listExercises() {
   for (const code of sorted) {
     print(`${code} → ${all[code]}`);
   }
-  print('\nUse: w <shortcode> <value> [date]');
+  print('\nUsage: w <shortcode> <value> [date]');
+}
+
+function workoutPlan() {
+  print(`
+--- 3-DAY BODYWEIGHT PLAN ---
+
+Day A
+  Squats (sq) — 3 × 10–15
+  Push-ups (pu) — 3 × 6–12
+  Backpack rows (br) — 3 × 10–20
+  Plank (pl) — 3 × 20–40 sec
+
+Day B
+  Reverse lunges (rl) — 3 × 8–12 each leg
+  Incline push-ups (ip) — 3 × 8–15
+  Glute bridges (gb) — 3 × 15–25
+  Dead bug (db) — 2 × 8–10 each side
+
+Day C
+  Split squats (ss) — 3 × 8–12 each leg
+  Push-ups (pu) — 3 × 6–12
+  Backpack rows (br) — 3 × 10–20
+  Superman hold (sh) — 3 × 20–30 sec
+
+Schedule: 3 non-consecutive days per week.
+`);
+}
+
+function tutorial() {
+  print(`
+--- TRACKER TUTORIAL ---
+
+Welcome to the terminal fitness tracker!
+
+Login:
+  login            (you will be prompted for username and password)
+
+Log workouts:
+  w pu 20          -> 20 push-ups today
+  w pu +5          -> add 5 push-ups (append)
+  w pu 30 2025-03-25 -> for a specific date
+  w pl 60s         -> 60 seconds plank
+  w pl 1:30        -> 1 minute 30 seconds plank
+
+Log weight:
+  wt 75.5          -> today's weight
+  wt 75.5 2025-03-25
+
+Management commands:
+  list workout [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+  list weight
+  delete workout YYYY-MM-DD   (deletes ALL workouts that day)
+  delete weight YYYY-MM-DD
+  edit workout <ex> <new> [date]
+  edit weight <new> [date]
+  add-ex <shortcode> <fullname>
+  pending           -> show queued offline changes
+  exercises         -> list all available exercise shortcodes
+
+Sync & maintenance:
+  push              -> send local changes to server
+  pull              -> replace local data with server data
+  resync            -> wipe local data and reload from server
+  share             -> capture dashboard as image
+  heatmap-start YYYY-MM-DD
+  stats
+  export
+  help
+  clear
+  plan              -> show workout plan
+`);
 }
 
 async function captureDashboard() {
