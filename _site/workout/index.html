@@ -179,7 +179,7 @@ input {
 .success { color: #22c55e; }
 .info { color: #facc15; }
 .tooltip {
-  position: absolute;
+  position: fixed;
   background: #000;
   border: 1px solid #22c55e;
   padding: 8px 12px;
@@ -192,12 +192,12 @@ input {
   word-wrap: break-word;
 }
 #autocomplete-menu {
-  position: absolute;
+  position: fixed;
   background: #0a0a0a;
   border: 1px solid #22c55e;
   border-top: none;
   border-radius: 0 0 4px 4px;
-  max-height: 180px;
+  max-height: 150px;
   overflow-y: auto;
   z-index: 101;
   display: none;
@@ -216,9 +216,9 @@ input {
   border-radius: 3px;
 }
 .autocomplete-item {
-  padding: 6px 12px;
+  padding: 8px 12px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   color: #d1d5db;
   user-select: none;
   transition: background 0.1s;
@@ -267,7 +267,7 @@ input {
     padding: 10px;
   }
   .top-nav {
-    margin-bottom: 12px;
+    display: none;  /* Hide Home button on mobile, only terminal command remains */
   }
   .top-nav a {
     font-size: 14px;
@@ -332,11 +332,10 @@ input {
   }
   #autocomplete-menu {
     max-height: 150px;
-    font-size: 13px;
   }
   .autocomplete-item {
-    padding: 8px 12px;
-    font-size: 13px;
+    padding: 10px 14px;
+    font-size: 14px;
   }
 }
 </style>
@@ -406,6 +405,9 @@ const defaultMap = {
   kick: 'Tricep Kickback'
 };
 
+// Exercises that are measured by time (seconds) – will be displayed as duration
+const durationExercises = new Set(['pl', 'mc']);
+
 let customExercises = {};
 try {
   const stored = localStorage.getItem('customExercises');
@@ -454,6 +456,12 @@ let currentAbortController = null;
 const db = new Dexie('TrackerDB');
 db.version(1).stores({
   workouts: '++id, name, date, value, name_raw',
+  weights: 'date, value',
+  pendingOps: '++id, type, payload, timestamp'
+});
+// v2: add is_duration column (local only, not synced to Supabase)
+db.version(2).stores({
+  workouts: '++id, name, date, value, name_raw, is_duration',
   weights: 'date, value',
   pendingOps: '++id, type, payload, timestamp'
 });
@@ -526,11 +534,12 @@ function formatDuration(seconds) {
   return secs ? `${mins}m ${secs}s` : `${mins}m`;
 }
 
-// Helper to strip local id from payload before sending to Supabase
+// Helper to strip local fields before sending to Supabase
 function sanitizePayload(payload) {
   const copy = { ...payload };
   delete copy.id;
   delete copy.timestamp;
+  delete copy.is_duration;  // Supabase table doesn't have this column
   return copy;
 }
 
@@ -547,14 +556,18 @@ async function pullFromSupabase(abortSignal) {
     if (workoutsRes.error) throw new Error(`Workouts pull: ${workoutsRes.error.message}`);
     if (weightsRes.error) throw new Error(`Weights pull: ${weightsRes.error.message}`);
     
-    // Aggregate workouts by name+date to match our local storage model (one entry per name+date)
+    // Aggregate workouts by name+date, infer is_duration from known duration exercises
     const aggregatedWorkouts = {};
     (workoutsRes.data || []).forEach(w => {
       const key = `${w.name}|${w.date}`;
       if (!aggregatedWorkouts[key]) {
-        aggregatedWorkouts[key] = { name_raw: w.name_raw, name: w.name, date: w.date, value: 0 };
+        aggregatedWorkouts[key] = { name_raw: w.name_raw, name: w.name, date: w.date, value: 0, is_duration: false };
       }
       aggregatedWorkouts[key].value += w.value;
+      // Mark as duration if shortcode is in durationExercises
+      if (durationExercises.has(w.name_raw)) {
+        aggregatedWorkouts[key].is_duration = true;
+      }
     });
     const workoutsToStore = Object.values(aggregatedWorkouts);
     
@@ -692,7 +705,7 @@ async function performPull(abortSignal) {
 }
 
 // --- Core data operations with proper upsert for append ---
-async function storeWorkout(ex, val, date, append = false, skipConfirm = false) {
+async function storeWorkout(ex, val, date, append = false, skipConfirm = false, isDuration = false) {
   if (!auth) throw new Error('Not authenticated');
   const name = map[ex] || ex;
   const existing = await db.workouts.where({ name, date }).first();
@@ -700,7 +713,7 @@ async function storeWorkout(ex, val, date, append = false, skipConfirm = false) 
   
   // For non-append operations, check if we need confirmation
   if (!append && existing && !skipConfirm) {
-    throw { needConfirm: true, message: `Overwrite ${name} on ${date} (current ${existingValue}) with ${val}? (y/n)`, type: 'overwrite', data: { ex, val, date, name, existingValue, append: false } };
+    throw { needConfirm: true, message: `Overwrite ${name} on ${date} (current ${existingValue}) with ${val}? (y/n)`, type: 'overwrite', data: { ex, val, date, name, existingValue, append: false, isDuration } };
   }
   
   // Calculate the new value
@@ -711,16 +724,19 @@ async function storeWorkout(ex, val, date, append = false, skipConfirm = false) 
     appended = true;
   }
   
+  // Preserve is_duration flag: if either the exercise is known duration or the new value was parsed as duration, set true
+  const finalIsDuration = durationExercises.has(ex) || isDuration || (existing && existing.is_duration);
+  
   // Delete existing entry if it exists
   if (existing) {
     await db.workouts.where({ name, date }).delete();
   }
   
-  // Add the new/updated entry
-  const entry = { name_raw: ex, name, value: newVal, date };
+  // Add the new/updated entry (local only, is_duration not sent to Supabase)
+  const entry = { name_raw: ex, name, value: newVal, date, is_duration: finalIsDuration };
   await db.workouts.add(entry);
   
-  // Sync to Supabase (delete old, insert new)
+  // Sync to Supabase (delete old, insert new) – sanitizePayload removes is_duration
   if (existing) {
     await syncToSupabase('delete_workout', { name, date });
   }
@@ -762,13 +778,18 @@ function updateDashboard(workouts, weights) {
   const perExToday = {};
   workouts.forEach(w => {
     if (w.date === t) {
-      if (!perExToday[w.name]) perExToday[w.name] = 0;
-      perExToday[w.name] += w.value;
+      if (!perExToday[w.name]) {
+        perExToday[w.name] = { value: 0, isDuration: false };
+      }
+      perExToday[w.name].value += w.value;
+      if (w.is_duration) perExToday[w.name].isDuration = true;
     }
   });
   let todayStr = '';
   Object.keys(perExToday).forEach(name => {
-    todayStr += `${name}: ${perExToday[name]}\n`;
+    const { value, isDuration } = perExToday[name];
+    const display = isDuration ? formatDuration(value) : value;
+    todayStr += `${name}: ${display}\n`;
   });
   if (todayStr === '') todayStr = 'No activity logged today.\n';
   // Add today's weight
@@ -817,48 +838,28 @@ function showTooltipForCell(cell, content, event) {
   tooltip.textContent = content;
   tooltip.style.display = 'block';
   
-  // Get bounds for constraint checking
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const dashboard = document.querySelector('.dashboard');
-  const dashboardRect = dashboard ? dashboard.getBoundingClientRect() : null;
   const cellRect = cell.getBoundingClientRect();
-  const tooltipRect = tooltip.getBoundingClientRect();
-  const tooltipWidth = tooltipRect.width || 150;
-  const tooltipHeight = tooltipRect.height || 80;
+  const tooltipWidth = 150;
+  const tooltipHeight = 80;
   
   let left, top;
   
   if (event && event.touches) {
-    // Touch event - position near touch point but constrained
     const touch = event.touches[0];
     left = touch.clientX + 10;
     top = touch.clientY + 10;
   } else if (event && (event.clientX !== undefined || event.clientY !== undefined)) {
-    // Mouse event - position near cursor but constrained
     left = event.clientX + 10;
     top = event.clientY + 10;
   } else {
-    // Fallback - position to the right of cell
     left = cellRect.right + 10;
     top = cellRect.top;
   }
   
-  // Constrain tooltip within viewport
-  const scrollY = window.scrollY || 0;
-  const scrollX = window.scrollX || 0;
+  if (left + tooltipWidth > viewport.width - 10) left = Math.max(5, viewport.width - tooltipWidth - 10);
+  if (top + tooltipHeight > viewport.height * 0.85) top = Math.max(5, cellRect.top - tooltipHeight - 10);
   
-  // Check right boundary
-  if (left + tooltipWidth > viewport.width - 10) {
-    left = Math.max(5, viewport.width - tooltipWidth - 10);
-  }
-  
-  // Check bottom boundary
-  if (top + scrollY + tooltipHeight > viewport.height * 0.85) {
-    // Try to position above
-    top = Math.max(5, cellRect.top - tooltipHeight - 10);
-  }
-  
-  // Ensure minimum position
   left = Math.max(5, left);
   top = Math.max(5, top);
   
@@ -895,8 +896,15 @@ function generateHeatmap(workouts, weights) {
       let txt = key;
       if (dayMap[key]) {
         const agg = {};
-        dayMap[key].forEach(x => agg[x.name] = (agg[x.name] || 0) + x.value);
-        Object.entries(agg).forEach(([k,v]) => txt += `\n${k} ${v}`);
+        dayMap[key].forEach(x => {
+          if (!agg[x.name]) agg[x.name] = { value: 0, isDuration: false };
+          agg[x.name].value += x.value;
+          if (x.is_duration) agg[x.name].isDuration = true;
+        });
+        Object.entries(agg).forEach(([k,v]) => {
+          const display = v.isDuration ? formatDuration(v.value) : v.value;
+          txt += `\n${k} ${display}`;
+        });
       }
       if (window.weightsMap && window.weightsMap[key]) {
         const rounded = Math.round(window.weightsMap[key] * 10) / 10;
@@ -937,12 +945,9 @@ async function captureDashboard() {
   const dashboard = document.querySelector('.dashboard');
   if (!dashboard) return;
   
-  // Hide tooltip if visible
   hideTooltip();
   
-  // Store original overflow style
   const originalOverflow = dashboard.style.overflow;
-  // Hide scrollbar temporarily for clean capture
   dashboard.style.overflow = 'hidden';
   
   try {
@@ -961,7 +966,6 @@ async function captureDashboard() {
   } catch (err) {
     print('Failed to capture dashboard: ' + err.message, 'err');
   } finally {
-    // Restore overflow
     dashboard.style.overflow = originalOverflow;
   }
 }
@@ -974,15 +978,20 @@ async function listWorkout(args) {
   if (to) query = query.filter(w => w.date <= to);
   const results = await query.toArray();
   if (!results.length) { print('No workouts found.'); return; }
-  // Group by date to show aggregated values
+  // Group by date and track if any entry for a name is duration
   const grouped = {};
   results.forEach(w => {
     if (!grouped[w.date]) grouped[w.date] = {};
-    grouped[w.date][w.name] = (grouped[w.date][w.name] || 0) + w.value;
+    if (!grouped[w.date][w.name]) grouped[w.date][w.name] = { value: 0, isDuration: false };
+    grouped[w.date][w.name].value += w.value;
+    if (w.is_duration) grouped[w.date][w.name].isDuration = true;
   });
   print('--- workouts ---');
   for (const date in grouped) {
-    const entries = Object.entries(grouped[date]).map(([name, val]) => `${name}: ${val}`).join(', ');
+    const entries = Object.entries(grouped[date]).map(([name, obj]) => {
+      const display = obj.isDuration ? formatDuration(obj.value) : obj.value;
+      return `${name}: ${display}`;
+    }).join(', ');
     print(`${date} | ${entries}`);
   }
 }
@@ -1006,11 +1015,10 @@ async function cmdStats() {
   const weights = await db.weights.toArray();
   if (!workouts.length) { print('No workout data yet', 'err'); return; }
 
-  // Helper to get date ranges for display
   const todayDate = new Date();
   const endLast = new Date(todayDate);
   const startLast = new Date(todayDate);
-  startLast.setDate(todayDate.getDate() - 6); // last 7 days inclusive
+  startLast.setDate(todayDate.getDate() - 6);
   const endPrev = new Date(startLast);
   endPrev.setDate(endPrev.getDate() - 1);
   const startPrev = new Date(endPrev);
@@ -1020,7 +1028,6 @@ async function cmdStats() {
   const lastRangeStr = `${formatDate(startLast)}-${formatDate(endLast)}`;
   const prevRangeStr = `${formatDate(startPrev)}-${formatDate(endPrev)}`;
 
-  // Compute daily totals per exercise
   const dailyTotals = {};
   workouts.forEach(w => {
     if (!dailyTotals[w.name]) dailyTotals[w.name] = {};
@@ -1028,7 +1035,6 @@ async function cmdStats() {
     dailyTotals[w.name][w.date] += w.value;
   });
 
-  // Convert date strings to Date objects for comparison
   const startLastStr = startLast.toISOString().slice(0,10);
   const startPrevStr = startPrev.toISOString().slice(0,10);
 
@@ -1043,12 +1049,11 @@ async function cmdStats() {
         prevTotal += val;
       }
     }
-    if (lastTotal === 0 && prevTotal === 0) continue; // skip exercises with no data in these periods
+    if (lastTotal === 0 && prevTotal === 0) continue;
     const diff = lastTotal - prevTotal;
     let arrow = '';
     if (prevTotal === 0) {
-      if (lastTotal > 0) arrow = '↑ (new)';
-      else arrow = '→';
+      arrow = lastTotal > 0 ? '↑ (new)' : '→';
     } else if (diff > 0) arrow = '↑';
     else if (diff < 0) arrow = '↓';
     else arrow = '→';
@@ -1056,14 +1061,12 @@ async function cmdStats() {
     results.push({ name, lastTotal, diff: diffStr, arrow });
   }
 
-  // Sort alphabetically
   results.sort((a,b) => a.name.localeCompare(b.name));
 
   print(`--- STATS (${lastRangeStr} vs ${prevRangeStr}) ---`);
   for (const r of results) {
     const diffPart = r.diff ? ` (${r.diff})` : '';
-    const arrowPart = r.arrow ? ` ${r.arrow}` : '';
-    print(`${r.name}: ${r.lastTotal}${diffPart}${arrowPart}`);
+    print(`${r.name}: ${r.lastTotal}${diffPart} ${r.arrow}`);
   }
 
   if (weights.length) {
@@ -1154,8 +1157,8 @@ Log workouts:
   w pu 20          -> 20 push-ups today
   w pu +5          -> add 5 push-ups (append)
   w pu 30 2025-03-25 -> for a specific date
-  w plank 60s      -> 60 seconds plank (duration auto-converted)
-  w plank 1:30     -> 1 minute 30 seconds
+  w pl 60s         -> 60 seconds plank
+  w pl 1:30        -> 1 minute 30 seconds plank
 
 Log weight:
   wt 75.5          -> today's weight
@@ -1231,9 +1234,8 @@ async function editWorkoutConfirmed(ex, newVal, date) {
   const targetDate = date || today();
   if (isFutureDate(targetDate)) { print('Cannot edit future dates', 'err'); return; }
   const name = map[ex] || ex;
-  // Delete any existing entry for this name+date
   await db.workouts.where({ name, date: targetDate }).delete();
-  const entry = { name_raw: ex, name, value: val, date: targetDate };
+  const entry = { name_raw: ex, name, value: val, date: targetDate, is_duration: durationExercises.has(ex) };
   await db.workouts.add(entry);
   await syncToSupabase('insert_workout', entry);
   print(`${name} updated to ${val} on ${targetDate}`, 'success');
@@ -1326,7 +1328,7 @@ async function listPending() {
   }
 }
 
-// --- Autocomplete ---
+// --- Autocomplete with smart positioning ---
 let currentAutocompleteIndex = -1;
 
 function updateAutocompleteSuggestions(input) {
@@ -1345,6 +1347,28 @@ function updateAutocompleteSuggestions(input) {
   return suggestions;
 }
 
+function positionAutocomplete() {
+  const inputRect = cmd.getBoundingClientRect();
+  const menuHeight = Math.min(150, autocompleteMenu.scrollHeight);
+  const spaceBelow = window.innerHeight - inputRect.bottom;
+  const spaceAbove = inputRect.top;
+  
+  autocompleteMenu.style.width = inputRect.width + 'px';
+  autocompleteMenu.style.left = inputRect.left + 'px';
+  
+  if (spaceBelow >= menuHeight || spaceBelow >= spaceAbove) {
+    // Position below
+    autocompleteMenu.style.top = inputRect.bottom + 'px';
+    autocompleteMenu.style.borderRadius = '0 0 4px 4px';
+    autocompleteMenu.style.borderTop = 'none';
+  } else {
+    // Position above
+    autocompleteMenu.style.top = (inputRect.top - menuHeight) + 'px';
+    autocompleteMenu.style.borderRadius = '4px 4px 0 0';
+    autocompleteMenu.style.borderBottom = 'none';
+  }
+}
+
 function showAutocompleteSuggestions(input) {
   const suggestions = updateAutocompleteSuggestions(input);
   currentAutocompleteIndex = -1;
@@ -1359,6 +1383,7 @@ function showAutocompleteSuggestions(input) {
     `<div class="autocomplete-item" data-index="${idx}">${s}</div>`
   ).join('');
   autocompleteMenu.style.display = 'block';
+  positionAutocomplete();
   
   autocompleteMenu.querySelectorAll('.autocomplete-item').forEach(item => {
     item.addEventListener('click', () => {
@@ -1386,6 +1411,14 @@ function selectAutocomplete(suggestion) {
   cmd.focus();
   hideAutocompleteSuggestions();
 }
+
+// Refreshes position on window resize/scroll
+window.addEventListener('resize', () => {
+  if (autocompleteMenu.style.display === 'block') positionAutocomplete();
+});
+window.addEventListener('scroll', () => {
+  if (autocompleteMenu.style.display === 'block') positionAutocomplete();
+});
 
 // --- Keyboard handling ---
 cmd.addEventListener('keydown', async (e) => {
@@ -1503,7 +1536,7 @@ async function run(input) {
       localStorage.setItem('auth', 'true');
       print('Logged in', 'success');
       updatePrompt();
-      await pushPendingOps();  // any queued changes from offline
+      await pushPendingOps();
       await pullFromSupabase();
       await loadFromLocal();
     } else {
@@ -1534,7 +1567,6 @@ async function run(input) {
   const cmdName = parts[0];
   const args = parts.slice(1);
 
-  // Set of all known commands (case-insensitive)
   const allKnownCommands = new Set([
     'home', 'login', 'logout', 'help', 'clear', 'tutorial', 
     'list', 'stats', 'export', 'heatmap-start', 'pull', 
@@ -1559,7 +1591,9 @@ async function run(input) {
       awaitingPassword = true;
       cmd.type = 'password';
       cmd.value = '';
-      setPrompt('password>');
+      updatePrompt();
+      document.getElementById('prompt').textContent = 'password>';
+      print('', 'info');
     }
     return;
   }
@@ -1680,7 +1714,7 @@ Tip: Press Tab to autocomplete commands and exercise names.
         const val = parseFloat(newVal);
         if (isNaN(val) || val <= 0) { print('Value must be a positive number', 'err'); return; }
         if (isFutureDate(targetDate)) { print('Cannot edit future dates', 'err'); return; }
-        await db.workouts.add({ name_raw: ex, name, value: val, date: targetDate });
+        await db.workouts.add({ name_raw: ex, name, value: val, date: targetDate, is_duration: durationExercises.has(ex) });
         await syncToSupabase('insert_workout', { name_raw: ex, name, value: val, date: targetDate });
         print(`Created ${name} on ${targetDate} with ${val}`, 'success');
         await loadFromLocal();
@@ -1728,11 +1762,17 @@ Tip: Press Tab to autocomplete commands and exercise names.
     if (raw === '+') { append = true; raw = args[2]; }
     else if (raw && raw.startsWith('+')) { append = true; raw = raw.slice(1); }
 
-    let val = parseInt(raw);
-    if (isNaN(val) && raw) {
-      const durationSec = parseDuration(raw);
-      if (durationSec !== null) val = durationSec;
+    // Parse duration first, fallback to integer
+    let val = null;
+    let isDuration = false;
+    const durationSec = parseDuration(raw);
+    if (durationSec !== null) {
+      val = durationSec;
+      isDuration = true;
+    } else {
+      val = parseInt(raw);
     }
+
     if (isNaN(val) || val <= 0) { print('Value must be a positive number or duration like 60s / 1:30', 'err'); return; }
 
     let dateIndex = (append && args[1]==='+') ? 3 : 2;
@@ -1741,16 +1781,17 @@ Tip: Press Tab to autocomplete commands and exercise names.
     if (isFutureDate(date)) { print('Cannot log future dates', 'err'); return; }
 
     try {
-      const { synced, replaced, existingValue, entry, appended } = await storeWorkout(ex, val, date, append);
+      const { synced, replaced, existingValue, entry, appended } = await storeWorkout(ex, val, date, append, false, isDuration);
       const name = map[ex] || ex;
-      const suffix = (ex === 'pl' || raw.includes(':') || raw.endsWith('s')) ? ` (${formatDuration(entry.value)})` : '';
+      const displayValue = entry.is_duration ? formatDuration(entry.value) : entry.value;
       let msg = '';
       if (appended) {
-        msg = `Appended ${val} ${name} to ${date} (total ${entry.value})`;
+        msg = `Appended ${displayValue} ${name} to ${date} (total ${displayValue})`;
       } else if (replaced) {
-        msg = `Replaced ${name} on ${date}: ${existingValue} → ${entry.value}${suffix}`;
+        const oldDisplay = existingValue ? (entry.is_duration ? formatDuration(existingValue) : existingValue) : '';
+        msg = `Replaced ${name} on ${date}: ${oldDisplay} → ${displayValue}`;
       } else {
-        msg = `Logged ${entry.value} ${name} for ${date}${suffix}`;
+        msg = `Logged ${displayValue} ${name} for ${date}`;
       }
       if (synced) {
         print(msg, 'success');
@@ -1765,12 +1806,13 @@ Tip: Press Tab to autocomplete commands and exercise names.
         confirmationCallback = async (confirm) => {
           if (confirm) {
             try {
-              const result = await storeWorkout(err.data.ex, err.data.val, err.data.date, err.data.append, true);
-              const suffix = (err.data.ex === 'pl' || raw.includes(':') || raw.endsWith('s')) ? ` (${formatDuration(result.entry.value)})` : '';
+              const result = await storeWorkout(err.data.ex, err.data.val, err.data.date, err.data.append, true, isDuration);
+              const displayValue = result.entry.is_duration ? formatDuration(result.entry.value) : result.entry.value;
+              const oldDisplay = result.existingValue ? (result.entry.is_duration ? formatDuration(result.existingValue) : result.existingValue) : '';
               if (result.synced) {
-                print(`Overwritten ${result.entry.name} on ${result.entry.date}: ${result.existingValue} → ${result.entry.value}${suffix}`, 'success');
+                print(`Overwritten ${result.entry.name} on ${result.entry.date}: ${oldDisplay} → ${displayValue}`, 'success');
               } else {
-                print(`[queued] Overwritten ${result.entry.name} on ${result.entry.date}: ${result.existingValue} → ${result.entry.value}${suffix} (offline, will push later)`, 'info');
+                print(`[queued] Overwritten ${result.entry.name} on ${result.entry.date}: ${oldDisplay} → ${displayValue} (offline, will push later)`, 'info');
               }
               await loadFromLocal();
             } catch(e) {
@@ -1864,17 +1906,6 @@ window.addEventListener('load', async () => {
   await loadFromLocal();
 
   if (!auth) {
-    const pre = document.createElement('pre');
-    pre.className = 'success';
-    pre.style.cssText = 'margin:0;padding:0;font-family:inherit;font-size:inherit;line-height:1.4;';
-    pre.textContent = [
-      '  ___     _     ___ ',
-      ' / __|   /_\\   |_ _|',
-      ' \\__ \\  / _ \\   | | ',
-      ' |___/ /_/ \\_\\ |___|',
-    ].join('\n');
-    logEl.appendChild(pre);
-    print('', 'info');
     print("type 'help' to see available commands.", 'info');
   }
 
