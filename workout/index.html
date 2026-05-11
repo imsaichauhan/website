@@ -184,7 +184,10 @@ input {
 <div class="dashboard">
   <div class="dashboard-header">
     <span class="dashboard-title">WORKOUT TRACKER</span>
-    <span class="dashboard-date" id="dashboard-date"></span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="dashboard-date" id="dashboard-date"></span>
+      <button id="quick-log-toggle">[log]</button>
+    </div>
   </div>
   <div class="dashboard-section">
     <div class="dashboard-label">[ HEATMAP ]</div>
@@ -255,7 +258,6 @@ input {
     <span id="prompt">(guest)</span><span id="offline-indicator"></span><span>></span>
     <div style="position: relative; flex: 1; display: flex; align-items: center; gap: 4px;">
       <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
-      <button id="quick-log-toggle">[log]</button>
     </div>
     <div id="autocomplete-menu"></div>
   </div>
@@ -365,7 +367,7 @@ function print(text, className = '') {
   if (className) div.className = className;
   div.textContent = text;
   logEl.appendChild(div);
-  div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  logEl.scrollTop = logEl.scrollHeight;
 }
 
 function today() {
@@ -615,14 +617,16 @@ function generatePersonalHeatmap(workouts, weights) {
     start = new Date(earliest);
   }
   if (!start) { start = new Date(); start.setDate(start.getDate()-90); }
-  const end = new Date();
+  const todayStr = today(); // local YYYY-MM-DD — always the correct end point
   let d = new Date(start);
-  while (d <= end) {
+  while (true) {
     const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (key > todayStr) break; // never go past local today
     const cell = document.createElement('div');
     cell.className = 'cell' + (dayMap[key]?' active':'');
     cell.setAttribute('data-date', key);
     container.appendChild(cell);
+    if (key === todayStr) break; // stop after adding today
     d.setDate(d.getDate()+1);
   }
 }
@@ -656,12 +660,21 @@ async function loadGuestDashboard() {
   dashboardDateSpan.textContent = formatDashboardDate();
 }
 
+function todayUTC() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+}
+
 function renderGuestToday(users) {
+  const localToday = today();
+  // Server RPC uses UTC dates. If local date ≠ UTC date (e.g. past midnight IST but still
+  // yesterday UTC), today_workouts belongs to local yesterday — don't show as "today".
+  const serverTodayMatchesLocal = (localToday === todayUTC());
   let html = '';
   if (!users.length) { todayStatsDiv.innerHTML = 'No users have logged activity today.<br>'; return; }
   users.forEach(u => {
     const workouts = u.today_workouts;
-    if (workouts && workouts.length) {
+    if (workouts && workouts.length && serverTodayMatchesLocal) {
       html += `<strong>${u.username}</strong><br>`;
       workouts.forEach(w => {
         const isDur = durationExercises.has(w.name_raw);
@@ -1413,8 +1426,12 @@ function confirmDeleteWorkout(date) {
   confirmationArgs = [date];
 }
 async function deleteWorkoutConfirmed(date) {
+  // Fetch entries before deleting so we can pass name to server for each
+  const entries = await db.workouts.where('date').equals(date).toArray();
   await db.workouts.where('date').equals(date).delete();
-  await syncToSupabase('delete_workout', { date });
+  for (const entry of entries) {
+    await syncToSupabase('delete_workout', { name: entry.name, date });
+  }
   print(`Deleted all workouts on ${date}`, 'success');
   await loadDashboard();
 }
@@ -1624,7 +1641,13 @@ window.addEventListener('load', async () => {
   setInterval(async () => { if (currentUser && isOnline()) await performPush(null, true); }, 30000);
   window.addEventListener('online', async () => { updatePrompt(); if(currentUser){ await performPush(null, false); print('Back online – synced','info'); } else { await loadDashboard(); } });
   window.addEventListener('offline', () => { updatePrompt(); print('You are offline – changes queued','info'); });
-  document.body.addEventListener('click', e => { if(!tooltip.contains(e.target)) cmd.focus(); });
+  // Re-scroll log when mobile keyboard opens/closes (viewport resize)
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => { logEl.scrollTop = logEl.scrollHeight; });
+  }
+  document.body.addEventListener('click', e => {
+    if (!tooltip.contains(e.target) && !quickLogPanel.contains(e.target) && !quickLogToggle.contains(e.target)) cmd.focus();
+  });
   sb.auth.onAuthStateChange((event, session) => { if(event==='SIGNED_OUT'){ currentUser=null; currentUserId=null; currentUsername=null; updatePrompt(); } });
 });
 </script>
