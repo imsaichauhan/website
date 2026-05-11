@@ -21,6 +21,7 @@ body {
   padding: 12px; font-family: monospace; font-size: 13px; flex-shrink: 0;
   overflow-y: auto; max-height: 60vh; scrollbar-width: thin;
   scrollbar-color: #2a2a2a #0a0a0a;
+  -webkit-overflow-scrolling: touch; /* iOS momentum scroll */
 }
 .dashboard::-webkit-scrollbar { width: 6px; }
 .dashboard::-webkit-scrollbar-track { background: #0a0a0a; }
@@ -109,6 +110,7 @@ body {
 #log {
   white-space: pre-wrap; overflow-y: auto; margin-bottom: 10px; font-size: 13px;
   line-height: 1.4; flex: 1; scrollbar-width: thin; scrollbar-color: #2a2a2a #0a0a0a;
+  -webkit-overflow-scrolling: touch; /* iOS momentum scroll */
 }
 #log::-webkit-scrollbar { width: 6px; }
 #log::-webkit-scrollbar-track { background: #0a0a0a; }
@@ -135,6 +137,7 @@ input {
   position: fixed; background: #0a0a0a; border: 1px solid #22c55e; border-top: none;
   border-radius: 0 0 4px 4px; max-height: 150px; overflow-y: auto; z-index: 101;
   display: none; min-width: 120px; scrollbar-width: thin; scrollbar-color: #2a2a2a #0a0a0a;
+  -webkit-overflow-scrolling: touch;
 }
 #autocomplete-menu::-webkit-scrollbar { width: 6px; }
 #autocomplete-menu::-webkit-scrollbar-track { background: #0a0a0a; }
@@ -321,6 +324,9 @@ const dashboardDateSpan = document.getElementById('dashboard-date');
 const autocompleteMenu = document.getElementById('autocomplete-menu');
 const quickLogToggle = document.getElementById('quick-log-toggle');
 const quickLogPanel = document.getElementById('quick-log-panel');
+
+// iOS autocomplete fix flag
+let autocompleteClicked = false;
 
 let history = [];
 let hIndex = 0;
@@ -617,16 +623,16 @@ function generatePersonalHeatmap(workouts, weights) {
     start = new Date(earliest);
   }
   if (!start) { start = new Date(); start.setDate(start.getDate()-90); }
-  const todayStr = today(); // local YYYY-MM-DD — always the correct end point
+  const todayStr = today();
   let d = new Date(start);
   while (true) {
     const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    if (key > todayStr) break; // never go past local today
+    if (key > todayStr) break;
     const cell = document.createElement('div');
     cell.className = 'cell' + (dayMap[key]?' active':'');
     cell.setAttribute('data-date', key);
     container.appendChild(cell);
-    if (key === todayStr) break; // stop after adding today
+    if (key === todayStr) break;
     d.setDate(d.getDate()+1);
   }
 }
@@ -667,8 +673,6 @@ function todayUTC() {
 
 function renderGuestToday(users) {
   const localToday = today();
-  // Server RPC uses UTC dates. If local date ≠ UTC date (e.g. past midnight IST but still
-  // yesterday UTC), today_workouts belongs to local yesterday — don't show as "today".
   const serverTodayMatchesLocal = (localToday === todayUTC());
   let html = '';
   if (!users.length) { todayStatsDiv.innerHTML = 'No users have logged activity today.<br>'; return; }
@@ -885,7 +889,7 @@ function flashFeedback(id, message) {
 
 document.getElementById('ql-exercise').addEventListener('change', updateQuickLogFields);
 
-// ---------- Autocomplete ----------
+// ---------- Autocomplete (iOS fix: mousedown for selection, flag to prevent blur hiding) ----------
 let currentAutocompleteIndex = -1;
 function updateAutocompleteSuggestions(input) {
   const words = input.split(' ');
@@ -910,18 +914,36 @@ function positionAutocomplete() {
   else { autocompleteMenu.style.top=(rect.top-menuH)+'px'; autocompleteMenu.style.borderRadius='4px 4px 0 0'; }
 }
 function showAutocompleteSuggestions(input) {
+  if (autocompleteClicked) return; // already selecting, don't redraw
   const suggestions = updateAutocompleteSuggestions(input);
   currentAutocompleteIndex = -1;
   if(suggestions.length===0){ autocompleteMenu.style.display='none'; return; }
   autocompleteMenu.innerHTML = suggestions.map((s,i)=>`<div class="autocomplete-item" data-index="${i}">${s}</div>`).join('');
   autocompleteMenu.style.display='block';
   positionAutocomplete();
+  // Use mousedown for iOS reliability
   autocompleteMenu.querySelectorAll('.autocomplete-item').forEach(item=>{
-    item.addEventListener('click',()=>selectAutocomplete(item.textContent));
-    item.addEventListener('mouseover',()=>{ document.querySelectorAll('.autocomplete-item').forEach(i=>i.classList.remove('selected')); item.classList.add('selected'); currentAutocompleteIndex=parseInt(item.dataset.index); });
+    item.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // prevent input blur
+      e.stopPropagation();
+      autocompleteClicked = true;
+      selectAutocomplete(item.textContent);
+      // reset flag after a tiny delay to allow blur event to see it
+      setTimeout(() => { autocompleteClicked = false; }, 50);
+    });
+    item.addEventListener('mouseover', ()=>{
+      document.querySelectorAll('.autocomplete-item').forEach(i=>i.classList.remove('selected'));
+      item.classList.add('selected');
+      currentAutocompleteIndex=parseInt(item.dataset.index);
+    });
   });
 }
-function hideAutocompleteSuggestions(){ autocompleteMenu.style.display='none'; autocompleteMenu.innerHTML=''; currentAutocompleteIndex=-1; }
+function hideAutocompleteSuggestions(){
+  if (autocompleteClicked) return; // don't hide while user selected via mousedown
+  autocompleteMenu.style.display='none';
+  autocompleteMenu.innerHTML='';
+  currentAutocompleteIndex=-1;
+}
 function selectAutocomplete(suggestion){
   const words = cmd.value.split(' ');
   words[words.length-1] = suggestion;
@@ -929,8 +951,25 @@ function selectAutocomplete(suggestion){
   cmd.focus();
   hideAutocompleteSuggestions();
 }
+
+// Modify blur handler to respect autocompleteClicked flag
+cmd.addEventListener('blur', () => {
+  if (!autocompleteClicked) {
+    setTimeout(hideAutocompleteSuggestions, 100);
+  }
+  // else do nothing – mousedown already handled selection and hide
+});
+
 window.addEventListener('resize',()=>{ if(autocompleteMenu.style.display==='block') positionAutocomplete(); });
 window.addEventListener('scroll',()=>{ if(autocompleteMenu.style.display==='block') positionAutocomplete(); });
+
+// ---------- iOS keyboard: scroll input into view ----------
+cmd.addEventListener('focus', () => {
+  // Delay to let keyboard animation finish
+  setTimeout(() => {
+    cmd.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 300);
+});
 
 // ---------- Login ----------
 async function handleLogin() {
@@ -1000,7 +1039,7 @@ cmd.addEventListener('keydown', async (e) => {
   if (e.key === 'Tab') {
     e.preventDefault();
     const suggestions = updateAutocompleteSuggestions(cmd.value);
-    if (suggestions.length === 1) selectAutocomplete(suggestions[0]);
+    if (suggestions.length === 1) { selectAutocomplete(suggestions[0]); showAutocompleteSuggestions(cmd.value); }
     else if (suggestions.length > 1) { showAutocompleteSuggestions(cmd.value); if(autocompleteMenu.children[0]){ autocompleteMenu.children[0].classList.add('selected'); currentAutocompleteIndex=0; } }
     return;
   }
@@ -1040,7 +1079,6 @@ cmd.addEventListener('input', () => {
   if (cmd.value.trim() && !awaitingPassword && !awaitingUsername) showAutocompleteSuggestions(cmd.value);
   else hideAutocompleteSuggestions();
 });
-cmd.addEventListener('blur', () => setTimeout(hideAutocompleteSuggestions, 100));
 cmd.addEventListener('keydown', e => { if(e.key==='Escape') hideAutocompleteSuggestions(); });
 
 // ---------- Command dispatcher ----------
@@ -1426,7 +1464,6 @@ function confirmDeleteWorkout(date) {
   confirmationArgs = [date];
 }
 async function deleteWorkoutConfirmed(date) {
-  // Fetch entries before deleting so we can pass name to server for each
   const entries = await db.workouts.where('date').equals(date).toArray();
   await db.workouts.where('date').equals(date).delete();
   for (const entry of entries) {
@@ -1641,7 +1678,6 @@ window.addEventListener('load', async () => {
   setInterval(async () => { if (currentUser && isOnline()) await performPush(null, true); }, 30000);
   window.addEventListener('online', async () => { updatePrompt(); if(currentUser){ await performPush(null, false); print('Back online – synced','info'); } else { await loadDashboard(); } });
   window.addEventListener('offline', () => { updatePrompt(); print('You are offline – changes queued','info'); });
-  // Re-scroll log when mobile keyboard opens/closes (viewport resize)
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => { logEl.scrollTop = logEl.scrollHeight; });
   }
