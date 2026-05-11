@@ -112,6 +112,7 @@ body.home .quarto-title-banner {
     margin-left: 0 !important;
     margin-right: auto;
     max-width: 600px;            /* same column width as hero and bio */
+    background-color: transparent;
 }
 
 .portrait-stamp img {
@@ -576,10 +577,6 @@ body.portrait-visible .portrait-stamp img {
 [data-theme="dark"] .home-dark-toggle:hover,
 [data-theme="dark"] .nav-expand-toggle:hover {
     opacity: 0.7;
-}
-
-[data-theme="dark"] .portrait-stamp {
-    background-color: #2a2520;   /* match dark body background */
 }
 
 /* ========================================

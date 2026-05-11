@@ -3,23 +3,23 @@
   "fetched_iso": "2026-05-11",
   "albums": [
     {
+      "title": "W.A.E",
+      "artist": "Begum",
+      "file": "album1.jpg"
+    },
+    {
       "title": "Sifar",
       "artist": "Lucky Ali",
-      "file": "album1.jpg"
+      "file": "album2.jpg"
     },
     {
       "title": "Haveli",
       "artist": "Mukta",
-      "file": "album2.jpg"
+      "file": "album3.jpg"
     },
     {
       "title": "Bismillah",
       "artist": "Peter Cat Recording Co.",
-      "file": "album3.jpg"
-    },
-    {
-      "title": "Grounded In Space",
-      "artist": "Advaita",
       "file": "album4.jpg"
     }
   ]

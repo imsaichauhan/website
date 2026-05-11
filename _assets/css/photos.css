@@ -148,10 +148,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   scoped :last-child selector so other headers keep their alignment. */
 .collections-table thead th:last-child { text-align: right; }
 
-/* Ensure body cells in the same columns match header alignment so
-  column titles sit directly over their content (e.g. 'Count' above
-  the numeric values). This prevents the visual offset you observed. */
-.collections-table tbody td.count-col { text-align: center; }
+/* Right-align the Count values while keeping the header centered. */
+.collections-table tbody td.count-col { text-align: right; }
 .collections-table tbody td.preview-col { text-align: right; }
 
 .collections-table tbody tr {
