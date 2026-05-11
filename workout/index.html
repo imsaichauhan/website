@@ -275,6 +275,9 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Predefined usernames for autocomplete during login
+const USERNAMES = ['theodore', 'abhishek', 'anmol'];
+
 // Only the exercises that appear in the plan
 const defaultMap = {
   sq: 'Squats',
@@ -889,11 +892,19 @@ function flashFeedback(id, message) {
 
 document.getElementById('ql-exercise').addEventListener('change', updateQuickLogFields);
 
-// ---------- Autocomplete (iOS fix: mousedown for selection, flag to prevent blur hiding) ----------
+// ---------- Autocomplete (with username support for login) ----------
 let currentAutocompleteIndex = -1;
 function updateAutocompleteSuggestions(input) {
   const words = input.split(' ');
-  const last = words[words.length-1];
+  const last = words[words.length-1].toLowerCase();
+
+  // Username autocomplete during login
+  if (awaitingUsername) {
+    if (!last) return USERNAMES; // show all if empty
+    return USERNAMES.filter(u => u.toLowerCase().startsWith(last));
+  }
+
+  // Normal command autocomplete
   if(!last) return [];
   const allCmds = ['home','w','wt','list','delete','edit','add-ex','heatmap-start','stats','export','clear','help','tutorial','login','logout','push','pull','resync','pending','plan','exercises','share'];
   const types = ['workout','weight'];
@@ -1075,10 +1086,16 @@ cmd.addEventListener('keydown', async (e) => {
   if (e.ctrlKey && e.key === 'l') { logEl.innerHTML=''; e.preventDefault(); }
   if (e.ctrlKey && e.key === 'c') { hideAutocompleteSuggestions(); if(currentAbortController){ currentAbortController.abort(); print('Cancelled','info'); currentAbortController=null; } e.preventDefault(); }
 });
+
+// Modified input handler: allow autocomplete even when awaitingUsername (but not password)
 cmd.addEventListener('input', () => {
-  if (cmd.value.trim() && !awaitingPassword && !awaitingUsername) showAutocompleteSuggestions(cmd.value);
-  else hideAutocompleteSuggestions();
+  if (cmd.value.trim() && !awaitingPassword) {
+    showAutocompleteSuggestions(cmd.value);
+  } else {
+    hideAutocompleteSuggestions();
+  }
 });
+
 cmd.addEventListener('keydown', e => { if(e.key==='Escape') hideAutocompleteSuggestions(); });
 
 // ---------- Command dispatcher ----------
