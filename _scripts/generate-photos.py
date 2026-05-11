@@ -119,7 +119,7 @@ listing: false
             f"      <td class=\"px-4 py-3\">\n"
             f"        <div class=\"collection-name font-semibold\">{title}</div>\n"
             f"      </td>\n"
-            f"      <td class=\"px-4 py-3 hidden md:table-cell text-center\"><span class=\"count-number\">{count_number}</span></td>\n"
+            f"      <td class=\"px-4 py-3 hidden md:table-cell text-center count-col\"><span class=\"count-number\">{count_number}</span></td>\n"
             f"      <td class=\"px-4 py-3 hidden md:table-cell text-left\">{date_raw}</td>\n"
             f"      <td class=\"px-4 py-3 text-right\">\n"
             f"        {preview_block}\n"

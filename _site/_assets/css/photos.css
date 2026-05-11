@@ -148,8 +148,20 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   scoped :last-child selector so other headers keep their alignment. */
 .collections-table thead th:last-child { text-align: right; }
 
-/* Right-align the Count values while keeping the header centered. */
-.collections-table tbody td.count-col { text-align: right; }
+/* Count column visual offset: move values left of center (about 25/100). */
+.collections-table tbody td.count-col,
+.collections-table tbody td:nth-child(2) {
+  text-align: left !important;
+  padding-left: 0 !important;
+}
+.collections-table tbody td.count-col .count-number,
+.collections-table tbody td:nth-child(2) .count-number {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 25%;
+  text-align: left;
+}
 .collections-table tbody td.preview-col { text-align: right; }
 
 .collections-table tbody tr {

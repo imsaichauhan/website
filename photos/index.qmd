@@ -32,7 +32,7 @@ listing: false
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Banaras</div>
       </td>
-      <td class="px-4 py-3 hidden md:table-cell text-center"><span class="count-number"></span></td>
+      <td class="px-4 py-3 hidden md:table-cell text-center count-col"><span class="count-number"></span></td>
       <td class="px-4 py-3 hidden md:table-cell text-left">November 2025</td>
       <td class="px-4 py-3 text-right">
         <div class="preview-thumbnails inline-flex gap-2">
@@ -44,7 +44,7 @@ listing: false
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Chennai</div>
       </td>
-      <td class="px-4 py-3 hidden md:table-cell text-center"><span class="count-number"></span></td>
+      <td class="px-4 py-3 hidden md:table-cell text-center count-col"><span class="count-number"></span></td>
       <td class="px-4 py-3 hidden md:table-cell text-left">November 2025</td>
       <td class="px-4 py-3 text-right">
         <div class="preview-thumbnails inline-flex gap-2">
@@ -56,7 +56,7 @@ listing: false
       <td class="px-4 py-3">
         <div class="collection-name font-semibold">Nokia</div>
       </td>
-      <td class="px-4 py-3 hidden md:table-cell text-center"><span class="count-number">4</span></td>
+      <td class="px-4 py-3 hidden md:table-cell text-center count-col"><span class="count-number">4</span></td>
       <td class="px-4 py-3 hidden md:table-cell text-left">July 2025</td>
       <td class="px-4 py-3 text-right">
         <div class="preview-thumbnails inline-flex gap-2">
