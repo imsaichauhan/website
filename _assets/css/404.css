@@ -91,6 +91,11 @@
 }
 
 @media (max-width: 768px) {
+  .error-page {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
   .error-code {
     font-size: 100px;
   }

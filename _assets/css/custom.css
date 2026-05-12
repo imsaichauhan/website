@@ -706,7 +706,7 @@ header nav a:hover {
     }
     
     body {
-        padding: 0 2.5rem;
+        padding: 0 0.25rem;
     }
     
     /* Remove negative margins for projects-layout on mobile to prevent horizontal scroll
@@ -714,14 +714,14 @@ header nav a:hover {
     .projects-layout {
         margin-left: 0;
         margin-right: 0;
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
         max-width: 100%;
     }
     
     body > *:not(.projects-layout) {
-        padding-left: 2.5rem;
-        padding-right: 2.5rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
     
     body > header {
@@ -730,7 +730,7 @@ header nav a:hover {
     }
     
     #quarto-content {
-        padding: 2rem 2.5rem;
+        padding: 2rem 0.25rem;
         max-width: 100%;
     }
     
@@ -764,7 +764,7 @@ header nav a:hover {
     }
     
     body {
-        padding: 0 2rem;
+        padding: 0 0.25rem;
     }
     
     /* Remove negative margins for projects-layout on small mobile to prevent horizontal scroll
@@ -772,14 +772,14 @@ header nav a:hover {
     .projects-layout {
         margin-left: 0;
         margin-right: 0;
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
         max-width: 100%;
     }
     
     body > *:not(.projects-layout) {
-        padding-left: 2rem;
-        padding-right: 2rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
     
     body > header {
@@ -788,7 +788,7 @@ header nav a:hover {
     }
     
     #quarto-content {
-        padding: 1.5rem 2rem;
+        padding: 1.5rem 0.25rem;
         max-width: 100%;
     }
     
@@ -1133,8 +1133,8 @@ table th[colspan] {
     .quarto-float-tbl {
         margin-left: -2.5rem;
         margin-right: -2.5rem;
-        padding-left: 2.5rem;
-        padding-right: 2.5rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 }
 
@@ -1144,8 +1144,8 @@ table th[colspan] {
         font-size: 0.8rem;
     }
     
-    th {
-        padding: 0.5rem 0.4rem;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
         font-size: 0.7rem;
     }
     
@@ -1874,8 +1874,8 @@ nav#TOC * {
         max-width: 100% !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
         box-sizing: border-box !important;
     }
 
@@ -1886,7 +1886,7 @@ nav#TOC * {
        don't touch the viewport edge on small screens. */
     #refs .csl-entry,
     .references .csl-entry {
-        padding-right: 1rem !important;
+        padding-right: 0.25rem !important;
     }
 }
 
@@ -1903,15 +1903,15 @@ nav#TOC * {
 @media (max-width: 768px) {
     .narrow-center {
         max-width: 100%;
-        padding-left: 1rem;
-        padding-right: 1rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 }
 
 @media (max-width: 480px) {
     .narrow-center {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 }
 

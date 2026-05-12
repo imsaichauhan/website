@@ -215,8 +215,8 @@
     .projects-layout {
         margin-top: 1.5rem !important;
         gap: 1.25rem !important;
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
     }
     
     .featured-project {
