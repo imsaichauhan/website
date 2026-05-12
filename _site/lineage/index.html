@@ -2,37 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Chauhan Kul – Lineage of Basant Singh</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gelasio:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
 
   <style>
     :root {
-      --bg:           #f9f5ef;
-      --bg-deep:      #efe4d6;
-      --ink:          #1e1a17;
-      --ink-muted:    #6b5c4e;
-      --accent:       #5f3b23;
-      --accent-light: #8a5c3a;
-      --soft:         #f1e6d8;
-      --card:         #fffaf3;
-      --border:       #d8c8b3;
-      --border-dark:  #b09a82;
-      --highlight:    #e8d5b7;
+      --bg:           #f8f3ec;
+      --bg-deep:      #ede3d5;
+      --ink:          #1c1814;
+      --ink-muted:    #6a5a4a;
+      --accent:       #5c3820;
+      --accent-light: #8a5a38;
+      --soft:         #f0e6d6;
+      --card:         #fffcf7;
+      --border:       #d6c4ac;
+      --border-dark:  #ac9478;
+      --highlight:    #e8d4b4;
+      --node-self:    #5c3820;
+      --node-anc:     #fffcf7;
+      --node-desc:    #f0e6d6;
 
-      --font-serif:   'Gelasio', Georgia, 'Times New Roman', serif;
+      --font-serif:   'Cormorant Garamond', Georgia, serif;
       --font-mono:    'IBM Plex Mono', 'Courier New', monospace;
+      --font-dev:     'Noto Serif Devanagari', serif;
 
       --radius:       3px;
-      --transition:   180ms ease;
+      --ease:         cubic-bezier(0.32, 0.72, 0, 1);
+      --t:            180ms ease;
+      --focus-ring:   2px solid var(--accent);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -40,353 +47,365 @@
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
-      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      overflow: hidden;
     }
 
+    /* ── Header ─────────────────────────────────────── */
     .page-header {
-      border-bottom: 1px solid var(--border-dark);
-      padding: 2.5rem 1.5rem 1.5rem;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    .page-header-inner {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 50;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.65rem 1.25rem;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
     }
 
     .page-title {
+      display: flex;
+      flex-direction: column;
+      gap: 0.08rem;
+      min-width: 0;
       font-family: var(--font-serif);
-      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
       line-height: 1.1;
-      color: var(--ink);
+      white-space: nowrap;
     }
 
-    .page-title span {
+    .page-title small {
       display: block;
       font-family: var(--font-mono);
-      font-size: 0.65em;
+      font-size: 0.58em;
       font-weight: 400;
       color: var(--ink-muted);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 0.3em;
+    }
+
+    .page-title span {
+      font-size: 0.95rem;
+      line-height: 1.05;
+    }
+
+    .page-title span,
+    .page-title small {
+      overflow-wrap: anywhere;
     }
 
     .header-meta {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.65rem;
       color: var(--ink-muted);
-      text-align: right;
-      line-height: 1.8;
+      line-height: 1.7;
+      display: none;
     }
 
+    @media (min-width: 600px) { .header-meta { display: block; } }
+
+    /* ── Mobile optimizations (phones & tablets) ────── */
+    @media (max-width: 768px) {
+      .page-header { padding: 0.5rem 1rem; gap: 0.5rem; }
+      .controls-inner { padding: 0.5rem 1rem; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-start; }
+      .search-wrap { flex: 1 1 100%; width: 100%; }
+      .modal-input { font-size: 0.75rem; min-height: 40px; }
+      #rel-modal { padding: 1.5rem 1.25rem; max-width: 95vw; }
+      .drawer-body { padding: 0.85rem 1.25rem 1.5rem; }
+      .drawer-header { padding: 0.75rem 1.25rem 0.55rem; }
+      .ctrl-btn { padding: 0.5rem 0.85rem; font-size: 0.72rem; min-height: 42px; }
+    }
+
+    @media (max-width: 600px) {
+      .controls-inner { gap: 0.3rem; padding: 0.45rem 0.8rem; flex-wrap: wrap; overflow-x: visible; }
+      .ctrl-btn { padding: 0.45rem 0.75rem; font-size: 0.68rem; min-height: 40px; white-space: normal; word-break: break-word; }
+    }
+
+    @media (max-width: 480px) {
+      .controls-bar { padding-top: 5.2rem; }
+      .page-title small { font-size: 0.55em; }
+      .page-header { padding: 0.45rem 0.75rem; gap: 0.35rem; }
+      .controls-inner { padding: 0.4rem 0.65rem; gap: 0.25rem; flex-wrap: wrap !important; overflow-x: visible !important; justify-content: flex-start; align-items: center; }
+      .search-wrap { width: 100%; flex: 0 0 100%; order: 1; margin-bottom: 0.45rem; }
+      #search-input { padding: 0.45rem 0.5rem 0.45rem 1.8rem; font-size: 0.65rem; min-height: 40px; }
+      .ctrl-btn { padding: 0.32rem 0.48rem; font-size: 0.54rem; min-height: 32px; line-height: 1; flex: 0 1 auto; }
+      #lang-toggle { order: 2; flex: 0 0 auto; }
+      #desc-open-btn { order: 3; flex: 0 0 auto; }
+      #rel-open-btn { order: 4; flex: 0 0 auto; }
+      #pdf-link { order: 5; flex: 0 0 auto; }
+      .float-btns { bottom: 1rem; right: 1rem; }
+      .float-btn { width: 40px; height: 40px; }
+      .float-btn svg { width: 12px; height: 12px; }
+      .drawer-header { padding: 0.65rem 1rem 0.5rem; }
+      .drawer-name { font-size: 1.25rem; }
+      .drawer-body { padding: 0.75rem 1rem 1.25rem; }
+      .drawer-section { margin-bottom: 0.9rem; }
+      .drawer-label { font-size: 0.58rem; margin-bottom: 0.3rem; }
+      .drawer-content { font-size: 0.85rem; }
+      .modal-header { margin-bottom: 0.3rem; }
+      .modal-title { font-size: 0.58rem; }
+      .modal-desc { font-size: 0.65rem; margin-bottom: 1rem; }
+      .modal-field { margin-bottom: 0.6rem; }
+      .modal-input { padding: 0.45rem 0.65rem; font-size: 0.7rem; min-height: 40px; }
+      .modal-find-btn { padding: 0.55rem 1rem; font-size: 0.68rem; min-height: 40px; }
+      #rel-modal { padding: 1.25rem 1rem; max-height: 85vh; margin: 0.75rem; }
+      .rel-result { margin-top: 1rem; padding-top: 1rem; }
+    }
+
+    @media (max-width: 360px) {
+      .controls-bar { padding-top: 5.2rem; }
+      .page-header { padding: 0.35rem 0.6rem; gap: 0.25rem; }
+      .controls-inner { padding: 0.35rem 0.55rem; gap: 0.15rem; flex-wrap: wrap !important; overflow-x: visible !important; }
+      .search-wrap { flex: 1 1 100%; width: 100%; }
+      #search-input { padding: 0.4rem 0.45rem 0.4rem 1.6rem; font-size: 0.6rem; }
+      .ctrl-btn { padding: 0.35rem 0.55rem; font-size: 0.55rem; min-height: 38px; line-height: 1; }
+      .float-btn { width: 36px; height: 36px; }
+      .float-btn svg { width: 10px; height: 10px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .page-header { padding: 0.35rem 0.75rem; }
+      .controls-inner { padding: 0.35rem 0.75rem; }
+      .float-btns { bottom: 0.8rem; right: 0.8rem; gap: 0.25rem; }
+      .float-btn { width: 36px; height: 36px; }
+      #drawer { max-height: 90vh; }
+      #rel-modal { max-height: 90vh; }
+    }
+
+    /* ── Controls bar ───────────────────────────────── */
     .controls-bar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.5rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 49;
+      padding-top: 3.2rem;
+      pointer-events: none;
     }
 
     .controls-inner {
-      max-width: 900px;
-      margin: 0 auto;
       display: flex;
-      gap: 0.75rem;
+      gap: 0.5rem;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      padding: 0.6rem 1.25rem;
+      pointer-events: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
+    .controls-inner::-webkit-scrollbar { display: none; }
+
+    /* ── Shared button style ───────────────────────── */
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.5rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--card);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all var(--t);
+      white-space: nowrap;
+      min-height: 44px;
+      min-width: fit-content;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover, .ctrl-btn:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+
+    :where(.ctrl-btn, .float-btn, .drawer-close, .drawer-action-btn, .modal-close, .modal-find-btn, .search-result-item, .child-pill, .chain-btn, .rel-node, .ac-item, .desc-link, #search-input):focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .lang-group, .view-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .lang-group .ctrl-btn,
+    .view-group .ctrl-btn {
+      border: none;
+      border-radius: 0;
+    }
+
+    .lang-group .ctrl-btn + .ctrl-btn,
+    .view-group .ctrl-btn + .ctrl-btn {
+      border-left: 1px solid var(--border);
+    }
+
+    /* ── Search ─────────────────────────────────────── */
     .search-wrap {
       position: relative;
-      flex: 1;
-      min-width: 180px;
+      flex-shrink: 0;
+      width: clamp(140px, 30vw, 220px);
     }
 
     .search-wrap svg {
       position: absolute;
-      left: 0.75rem;
+      left: 0.65rem;
       top: 50%;
       transform: translateY(-50%);
       color: var(--ink-muted);
       pointer-events: none;
     }
 
+    .search-wrap label {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+    }
+
     #search-input {
       width: 100%;
-      padding: 0.55rem 0.75rem 0.55rem 2.2rem;
+      padding: 0.5rem 0.65rem 0.5rem 2rem;
       font-family: var(--font-mono);
-      font-size: 0.78rem;
+      font-size: 0.7rem;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--card);
       color: var(--ink);
       outline: none;
-      transition: border-color var(--transition);
+      transition: border-color var(--t);
+      min-height: 44px;
     }
 
     #search-input:focus { border-color: var(--accent); }
     #search-input::placeholder { color: var(--ink-muted); opacity: 0.7; }
 
-    .lang-toggle {
-      display: flex;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .lang-btn {
-      padding: 0.55rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      background: var(--card);
-      color: var(--ink-muted);
-      border: none;
-      cursor: pointer;
-      transition: background var(--transition), color var(--transition);
-      min-width: 44px;
-      text-align: center;
-    }
-
-    .lang-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .view-toggle {
-      display: flex;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .view-btn {
-      padding: 0.55rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      background: var(--card);
-      color: var(--ink-muted);
-      border: none;
-      cursor: pointer;
-      transition: background var(--transition), color var(--transition);
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-      min-height: 44px;
-    }
-
-    .view-btn.active {
-      background: var(--soft);
-      color: var(--accent);
-    }
-
-    .rel-btn {
-      padding: 0.55rem 0.9rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      background: var(--card);
-      color: var(--ink-muted);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: all var(--transition);
-      white-space: nowrap;
-      min-height: 44px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-
-    .rel-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .main {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 1.5rem 1.5rem 6rem;
-    }
-
-    .ancestor-path {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      flex-wrap: wrap;
-      padding: 0.75rem 0;
-      margin-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border);
-      min-height: 2.5rem;
-    }
-
-    .ancestor-path:empty { display: none; }
-
-    .anc-chip {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--ink-muted);
-      cursor: pointer;
-      padding: 0.2rem 0.4rem;
-      border-radius: 2px;
-      transition: color var(--transition), background var(--transition);
-      white-space: nowrap;
-    }
-
-    .anc-chip:hover { color: var(--accent); background: var(--soft); }
-    .anc-chip.current { color: var(--accent); font-weight: 500; cursor: default; }
-    .anc-chip.current:hover { background: transparent; }
-
-    .anc-sep {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      color: var(--border-dark);
-      padding: 0 0.1rem;
-      user-select: none;
-    }
-
-    .search-banner {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--ink-muted);
-      padding: 0.5rem 0;
-      margin-bottom: 0.5rem;
-    }
-
-    .search-banner strong { color: var(--accent); }
-
-    #tree-view { display: block; }
-    #graph-view { display: none; }
-
-    .tree-root { list-style: none; }
-
-    .tree-node {
-      list-style: none;
-      position: relative;
-    }
-
-    .node-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.3rem 0.4rem;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background var(--transition);
-      min-height: 44px;
-      position: relative;
-    }
-
-    .node-row:hover { background: var(--soft); }
-    .node-row.highlighted { background: var(--highlight); }
-    .node-row.search-match { background: #f0e0c8; }
-    .node-row.search-match .node-name { color: var(--accent); font-weight: 600; }
-
-    .tree-children {
-      list-style: none;
-      padding-left: 1.4rem;
-      border-left: 1px dotted var(--border-dark);
-      margin-left: 0.9rem;
-      overflow: hidden;
-      max-height: 0;
-      transition: max-height 400ms ease;
-    }
-
-    .tree-children.open { max-height: 99999px; }
-
-    .node-chevron {
-      flex-shrink: 0;
-      width: 16px;
-      height: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--border-dark);
-      transition: transform 200ms ease, color var(--transition);
-    }
-
-    .node-chevron.open { transform: rotate(90deg); color: var(--accent); }
-    .node-chevron.leaf { opacity: 0.3; cursor: default; }
-
-    .node-name {
-      font-family: var(--font-serif);
-      font-size: 0.92rem;
-      color: var(--ink);
-      flex: 1;
-      transition: color var(--transition);
-    }
-
-    .node-name.devanagari {
-      font-family: 'Noto Serif Devanagari', var(--font-serif);
-      font-size: 0.9rem;
-    }
-
-    .node-meta {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      color: var(--border-dark);
-      letter-spacing: 0.03em;
-      flex-shrink: 0;
-    }
-
-    .node-share-btn {
-      flex-shrink: 0;
-      opacity: 0;
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--border-dark);
-      padding: 0.2rem;
-      border-radius: 2px;
-      transition: opacity var(--transition), color var(--transition);
-      display: flex;
-      align-items: center;
-    }
-
-    .node-row:hover .node-share-btn { opacity: 1; }
-    .node-share-btn:hover { color: var(--accent); }
-
-    #graph-view {
-      width: 100%;
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--card);
-      position: relative;
-      min-height: 400px;
-    }
-
+    /* ── Canvas ─────────────────────────────────────── */
     #graph-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
       display: block;
-      margin: 0 auto;
       cursor: grab;
+      touch-action: none;
     }
 
     #graph-canvas:active { cursor: grabbing; }
 
-    .graph-notice {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--ink-muted);
-      text-align: center;
-      margin-bottom: 1rem;
-      padding: 0.5rem;
-      background: var(--soft);
-      border-radius: var(--radius);
+    /* ── Fit / Home btn floating ───────────────────── */
+    .float-btns {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.25rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
     }
 
+    .float-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(30,24,20,0.12);
+    }
+
+    .float-btn:hover, .float-btn:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+
+    /* ── Search results panel ──────────────────────── */
+    #search-results {
+      position: fixed;
+      top: 6.5rem;
+      left: 1.25rem;
+      z-index: 60;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 280px;
+      width: calc(100vw - 2.5rem);
+      max-height: 50vh;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 4px 20px rgba(30,24,20,0.12);
+      scrollbar-width: thin;
+    }
+
+    #search-results.show { display: block; }
+
+    .search-result-header {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--ink-muted);
+      padding: 0.5rem 0.75rem 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-result-item {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      font-family: var(--font-serif);
+      font-size: 0.88rem;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      transition: background var(--t);
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-item:hover, .search-result-item:focus, .search-result-item.focused { background: var(--highlight); outline: none; }
+    .search-result-item.focused { border-left: 3px solid var(--accent); padding-left: calc(0.75rem - 3px); }
+    .search-result-item::-moz-focus-inner { border: 0; padding: 0; }
+
+    .search-result-sub {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--ink-muted);
+    }
+
+    /* ── Drawer ─────────────────────────────────────── */
     #drawer-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(30,26,23,0.35);
+      background: rgba(28,24,20,0.3);
       z-index: 200;
       opacity: 0;
       pointer-events: none;
@@ -395,191 +414,269 @@
 
     #drawer-overlay.open {
       opacity: 1;
-      pointer-events: all;
+      pointer-events: auto;
     }
 
     #drawer {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 0; left: 0; right: 0;
       z-index: 201;
       background: var(--card);
       border-top: 2px solid var(--accent);
-      border-radius: 8px 8px 0 0;
-      padding: 0;
+      border-radius: 10px 10px 0 0;
       max-height: 80vh;
       transform: translateY(100%);
-      transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
-      overflow: hidden;
+      transition: transform 300ms var(--ease);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+      will-change: transform;
     }
 
     #drawer.open { transform: translateY(0); }
 
     .drawer-handle {
-      width: 40px;
-      height: 4px;
+      width: 40px; height: 4px;
       background: var(--border);
       border-radius: 2px;
       margin: 0.75rem auto 0;
       flex-shrink: 0;
+      cursor: grab;
     }
 
     .drawer-header {
-      padding: 1rem 1.5rem 0.75rem;
+      padding: 0.6rem 1rem 0.45rem;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 1rem;
     }
 
     .drawer-name {
       font-family: var(--font-serif);
-      font-size: 1.4rem;
+      font-size: 1.45rem;
       font-weight: 600;
       color: var(--ink);
-      line-height: 1.2;
+      line-height: 1.05;
     }
 
-    .drawer-name.devanagari {
-      font-family: 'Noto Serif Devanagari', var(--font-serif);
-    }
+    .drawer-name.dev { font-family: var(--font-dev); }
 
     .drawer-close {
       background: none;
       border: none;
       cursor: pointer;
       color: var(--ink-muted);
-      padding: 0.25rem;
+      padding: 0.5rem;
+      border-radius: 50%;
+      width: 44px; height: 44px;
+      display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      margin-top: 0.2rem;
+      transition: all var(--t);
+    }
+
+    .drawer-close:hover, .drawer-close:focus-visible {
+      background: var(--soft);
+      color: var(--accent);
+      outline: none;
     }
 
     .drawer-body {
-      padding: 1rem 1.5rem 1.5rem;
+      padding: 0.75rem 1rem 1.25rem;
       overflow-y: auto;
       flex: 1;
+      scrollbar-width: thin;
     }
 
-    .drawer-section {
-      margin-bottom: 1.25rem;
-    }
+    .drawer-section { margin-bottom: 1.25rem; }
 
     .drawer-label {
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       color: var(--ink-muted);
-      margin-bottom: 0.4rem;
+      margin-bottom: 0.25rem;
     }
 
     .drawer-content {
       font-family: var(--font-serif);
-      font-size: 0.88rem;
+      font-size: 1.06rem;
       color: var(--ink);
-      line-height: 1.7;
+      line-height: 1.6;
+    }
+
+    /* Minimal action row */
+    .drawer-action-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .drawer-action-btn {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      min-height: 44px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .drawer-action-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
     }
 
     .drawer-chain {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.25rem 0;
+      gap: 0.45rem 0.6rem;
       align-items: center;
     }
 
-    .chain-name {
+    .chain-btn {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.8rem;
       color: var(--ink-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.15rem 0.25rem;
+      transition: color var(--t);
+      flex-shrink: 0;
     }
+
+    .chain-btn:hover, .chain-btn:focus-visible { color: var(--accent); outline: none; }
+    .chain-btn.current { color: var(--accent); font-weight: 500; cursor: default; }
 
     .chain-sep {
-      font-size: 0.65rem;
+      font-size: 0.6rem;
       color: var(--border-dark);
-      margin: 0 0.15rem;
+      margin: 0 0.4rem;
+      user-select: none;
     }
 
-    .chain-name.current-node {
-      color: var(--accent);
-      font-weight: 500;
+    .stat-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .drawer-stat {
       display: inline-flex;
       align-items: baseline;
-      gap: 0.4rem;
-      padding: 0.4rem 0.75rem;
+      gap: 0.35rem;
+      padding: 0.35rem 0.7rem;
       background: var(--soft);
       border-radius: var(--radius);
-      margin-right: 0.5rem;
-      margin-bottom: 0.5rem;
     }
 
     .stat-number {
       font-family: var(--font-mono);
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 500;
       color: var(--accent);
     }
 
     .stat-label {
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.66rem;
       color: var(--ink-muted);
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
 
-    .drawer-children-list {
+    .children-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.35rem;
+      gap: 0.3rem;
     }
 
     .child-pill {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.76rem;
       padding: 0.25rem 0.6rem;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 20px;
       color: var(--ink-muted);
       cursor: pointer;
-      transition: all var(--transition);
+      transition: all var(--t);
     }
 
-    .child-pill:hover {
+    .child-pill:hover, .child-pill:focus-visible {
       border-color: var(--accent);
       color: var(--accent);
+      outline: none;
       background: var(--soft);
     }
 
-    .drawer-share-btn {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 0.5rem 1rem;
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--accent);
-      cursor: pointer;
-      transition: all var(--transition);
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+    .drawer-action-btn:hover, .drawer-action-btn:focus-visible {
+      background: var(--highlight);
+      outline: none;
     }
 
-    .drawer-share-btn:hover { background: var(--highlight); }
+    /* UI-only Hindi legibility tuning (tree/canvas is untouched) */
+    body[data-lang='hi'] .page-title,
+    body[data-lang='hi'] .header-meta,
+    body[data-lang='hi'] .ctrl-btn,
+    body[data-lang='hi'] #search-input,
+    body[data-lang='hi'] .search-result-item,
+    body[data-lang='hi'] .search-result-sub,
+    body[data-lang='hi'] .modal-title,
+    body[data-lang='hi'] .modal-desc,
+    body[data-lang='hi'] .modal-field label,
+    body[data-lang='hi'] .modal-input,
+    body[data-lang='hi'] .ac-item,
+    body[data-lang='hi'] .modal-find-btn,
+    body[data-lang='hi'] .drawer-label,
+    body[data-lang='hi'] .drawer-content,
+    body[data-lang='hi'] .chain-btn,
+    body[data-lang='hi'] .child-pill,
+    body[data-lang='hi'] .drawer-action-btn,
+    body[data-lang='hi'] .rel-result-label,
+    body[data-lang='hi'] .rel-node,
+    body[data-lang='hi'] .rel-summary,
+    body[data-lang='hi'] .loading-sub,
+    body[data-lang='hi'] .error-title,
+    body[data-lang='hi'] .error-msg,
+    body[data-lang='hi'] .retry-btn,
+    body[data-lang='hi'] .lang-switching {
+      font-family: var(--font-dev);
+    }
 
+    body[data-lang='hi'] .drawer-name {
+      font-family: var(--font-dev);
+      font-size: 1.56rem;
+      line-height: 1.12;
+    }
+
+    body[data-lang='hi'] .drawer-label {
+      font-size: 0.74rem;
+      letter-spacing: 0.03em;
+    }
+
+    body[data-lang='hi'] .drawer-content { font-size: 1.12rem; }
+    body[data-lang='hi'] .chain-btn { font-size: 0.86rem; }
+    body[data-lang='hi'] .rel-summary { font-size: 0.9rem; }
+    body[data-lang='hi'] .child-pill { font-size: 0.82rem; }
+    body[data-lang='hi'] .drawer-action-btn { font-size: 0.9rem; }
+    body[data-lang='hi'] .ctrl-btn { font-size: 0.78rem; }
+    body[data-lang='hi'] .modal-title { font-size: 0.71rem; }
+    body[data-lang='hi'] .modal-desc { font-size: 0.82rem; }
+
+    /* ── Relation modal ─────────────────────────────── */
     #rel-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(30,26,23,0.4);
+      background: rgba(28,24,20,0.45);
       z-index: 300;
       opacity: 0;
       pointer-events: none;
@@ -590,58 +687,192 @@
       padding: 1.5rem;
     }
 
-    #rel-overlay.open { opacity: 1; pointer-events: all; }
+    #rel-overlay.open { opacity: 1; pointer-events: auto; }
 
     #rel-modal {
+      background: var(--card);
+      border: 1px solid var(--border-dark);
+      border-top: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 1.5rem 1.5rem 1.35rem;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      transform: scale(0.96) translateY(8px);
+      transition: transform 280ms var(--ease);
+      scrollbar-width: thin;
+    }
+
+    #rel-overlay.open #rel-modal { transform: scale(1) translateY(0); }
+
+    #desc-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28,24,20,0.45);
+      z-index: 300;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 250ms ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    #desc-overlay.open { opacity: 1; pointer-events: auto; }
+
+    #desc-modal {
       background: var(--card);
       border: 1px solid var(--border-dark);
       border-top: 3px solid var(--accent);
       border-radius: 4px;
       padding: 1.75rem;
-      max-width: 480px;
+      max-width: 560px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 88vh;
       overflow-y: auto;
       transform: scale(0.96) translateY(8px);
-      transition: transform 250ms cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 280ms var(--ease);
+      scrollbar-width: thin;
     }
 
-    #rel-overlay.open #rel-modal { transform: scale(1) translateY(0); }
+    #desc-overlay.open #desc-modal { transform: scale(1) translateY(0); }
+
+    .desc-content {
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      color: var(--ink);
+      line-height: 1.7;
+    }
+
+    .desc-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .desc-meta strong { color: var(--accent); font-weight: 500; }
+
+    .desc-link {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(92, 56, 32, 0.35);
+      padding-bottom: 0.05rem;
+      transition: border-color var(--t), color var(--t);
+    }
+
+    .desc-link:hover,
+    .desc-link:focus-visible {
+      color: var(--accent-light);
+      border-bottom-color: var(--accent-light);
+      outline: none;
+    }
+
+    .desc-heading {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 1rem 0 0.65rem;
+    }
+
+    .desc-list {
+      padding-left: 1.1rem;
+      margin: 0;
+    }
+
+    .desc-list li {
+      margin-bottom: 0.6rem;
+    }
+
+    body[data-lang='hi'] .desc-content,
+    body[data-lang='hi'] .desc-meta,
+    body[data-lang='hi'] .desc-heading,
+    body[data-lang='hi'] .desc-list,
+    body[data-lang='hi'] .desc-list li {
+      font-family: var(--font-dev);
+    }
+
+    body[data-lang='hi'] .desc-content { font-size: 1rem; }
+    body[data-lang='hi'] .desc-meta { font-size: 0.77rem; }
+    body[data-lang='hi'] .desc-heading { font-size: 1.1rem; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.55rem;
+    }
 
     .modal-title {
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       color: var(--ink-muted);
-      margin-bottom: 1.25rem;
     }
 
-    .modal-form {
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-muted);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--t);
+      margin-right: -0.5rem;
+    }
+
+    .modal-close:hover, .modal-close:focus-visible {
+      background: var(--soft);
+      color: var(--accent);
+      outline: none;
+    }
+
+    .modal-desc {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 1rem;
+      line-height: 1.7;
+    }
+
+    .modal-field {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
+      gap: 0.3rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .modal-field label {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
     }
 
     .modal-input-wrap { position: relative; }
 
     .modal-input {
       width: 100%;
-      padding: 0.65rem 0.85rem;
+      padding: 0.65rem 0.8rem;
       font-family: var(--font-mono);
       font-size: 0.78rem;
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      background: var(--bg);
+      background: #fff;
       color: var(--ink);
       outline: none;
-      transition: border-color var(--transition);
+      transition: border-color var(--t);
     }
 
     .modal-input:focus { border-color: var(--accent); }
 
-    .autocomplete-list {
+    .ac-list {
       position: absolute;
       top: calc(100% + 2px);
       left: 0; right: 0;
@@ -649,110 +880,120 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       z-index: 10;
-      max-height: 180px;
+      max-height: 160px;
       overflow-y: auto;
       display: none;
-      box-shadow: 0 4px 16px rgba(30,26,23,0.1);
+      box-shadow: 0 4px 16px rgba(28,24,20,0.1);
+      scrollbar-width: thin;
     }
 
-    .autocomplete-list.show { display: block; }
+    .ac-list.show { display: block; }
 
-    .autocomplete-item {
-      padding: 0.5rem 0.85rem;
+    .ac-item {
+      padding: 0.45rem 0.8rem;
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       cursor: pointer;
       color: var(--ink);
-      transition: background var(--transition);
       border-bottom: 1px solid var(--border);
+      transition: background var(--t);
     }
 
-    .autocomplete-item:last-child { border-bottom: none; }
-    .autocomplete-item:hover { background: var(--soft); }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item:focus, .ac-item.focused { background: var(--highlight); outline: none; }
+    .ac-item.focused { border-left: 3px solid var(--accent); padding-left: calc(0.8rem - 3px); }
 
     .modal-find-btn {
-      padding: 0.65rem 1.25rem;
+      width: 100%;
+      padding: 0.7rem 1.25rem;
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       background: var(--accent);
       color: #fff;
       border: none;
       border-radius: var(--radius);
       cursor: pointer;
-      transition: background var(--transition);
+      transition: background var(--t);
       letter-spacing: 0.04em;
+      margin-top: 0.25rem;
     }
 
-    .modal-find-btn:hover { background: var(--accent-light); }
-
-    .modal-close {
-      float: right;
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--ink-muted);
-      font-size: 1.2rem;
-      line-height: 1;
-      margin-top: -0.2rem;
+    .modal-find-btn:hover, .modal-find-btn:focus-visible {
+      background: var(--accent-light);
+      outline: none;
     }
 
+    /* rel result */
     .rel-result {
-      margin-top: 1.25rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+      padding: 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--soft);
     }
 
     .rel-result-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       text-transform: uppercase;
       letter-spacing: 0.1em;
       color: var(--ink-muted);
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.7rem;
     }
 
-    .rel-path-display {
+    .rel-result-label svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      opacity: 0.75;
+    }
+
+    .rel-path {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.2rem;
+      gap: 0.28rem 0.45rem;
       align-items: center;
-      margin-bottom: 1rem;
+      margin-bottom: 0.8rem;
     }
 
-    .rel-path-node {
+    .rel-node {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 0.2rem 0.5rem;
-      border-radius: 2px;
-      color: var(--ink-muted);
-      background: var(--bg);
+      font-size: 0.7rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      background: #fff;
       border: 1px solid var(--border);
       cursor: pointer;
-      transition: all var(--transition);
+      transition: all var(--t);
+      color: var(--ink-muted);
     }
 
-    .rel-path-node:hover { border-color: var(--accent); color: var(--accent); }
-    .rel-path-node.node-a { border-color: var(--accent); color: var(--accent); }
-    .rel-path-node.node-b { border-color: var(--accent); color: var(--accent); }
-    .rel-path-node.lca    { background: var(--soft); border-color: var(--accent-light); font-weight: 500; }
+    .rel-node:hover, .rel-node:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; background: var(--soft); }
+    .rel-node.start { background: var(--highlight); border-color: var(--accent); color: var(--accent); font-weight: 500; flex-shrink: 0; }
+    .rel-node.end { background: #fff; border-color: var(--accent); color: var(--accent); font-weight: 500; flex-shrink: 0; }
+    .rel-node.lca { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 2px 6px rgba(92, 56, 32, 0.2); flex-shrink: 0; }
 
-    .rel-path-arrow {
-      font-size: 0.6rem;
-      color: var(--border-dark);
-    }
+    .rel-arrow { width: 14px; height: 1px; background: var(--border-dark); flex-shrink: 0; }
+    .rel-arrow-text { font-size: 0.6rem; font-family: var(--font-mono); color: var(--ink-muted); }
 
     .rel-summary {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--ink-muted);
       line-height: 1.7;
-      padding: 0.75rem;
-      background: var(--soft);
+      padding: 0.8rem;
+      background: #fff;
       border-radius: var(--radius);
+      border: 1px solid var(--border);
     }
 
-    .rel-summary strong { color: var(--accent); }
+    .rel-summary strong { color: var(--accent); font-weight: 500; }
 
+    /* ── Toast ──────────────────────────────────────── */
     #toast {
       position: fixed;
       bottom: 2rem;
@@ -761,8 +1002,8 @@
       background: var(--ink);
       color: #fff;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 0.5rem 1rem;
+      font-size: 0.7rem;
+      padding: 0.5rem 1.1rem;
       border-radius: 20px;
       opacity: 0;
       pointer-events: none;
@@ -771,857 +1012,1970 @@
       white-space: nowrap;
     }
 
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Loading ─────────────────────────────────────── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      transition: opacity 400ms ease;
     }
 
-    .state-msg {
+    #loading-screen.fade-out { opacity: 0; pointer-events: none; }
+
+    .loading-title {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .loading-sub {
       font-family: var(--font-mono);
-      font-size: 0.78rem;
+      font-size: 0.68rem;
       color: var(--ink-muted);
-      padding: 3rem 1rem;
+    }
+
+    .loading-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ── Error screen ───────────────────────────────── */
+    #error-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 2rem;
       text-align: center;
     }
 
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    .error-title {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      color: var(--ink);
+    }
+
+    .error-msg {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      max-width: 400px;
+      line-height: 1.7;
+    }
+
+    .retry-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.6rem 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background var(--t);
+    }
+
+    .retry-btn:hover { background: var(--accent-light); }
+
+    /* ── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--border-dark); }
 
+    /* ── Print ───────────────────────────────────────── */
     @media print {
-      .controls-bar, #drawer-overlay, #drawer, #rel-overlay, #toast, .graph-notice,
-      .node-share-btn, .node-chevron, .ancestor-path { display: none !important; }
-      .tree-children { max-height: none !important; border-left: none !important; }
-      .node-row { cursor: default; }
-      .page-header { padding: 1rem; }
-      .main { padding: 1rem; }
+      .controls-bar, .page-header, .float-btns,
+      #drawer-overlay, #drawer, #rel-overlay, #toast,
+      #loading-screen, #error-screen { display: none !important; }
+      #graph-canvas { position: static; width: 100%; height: auto; }
     }
 
-    @media (max-width: 600px) {
-      .page-header { padding: 1.5rem 1rem 1rem; }
-      .controls-bar { padding: 0.6rem 1rem; }
-      .controls-inner { gap: 0.5rem; }
-      .main { padding: 1rem 1rem 5rem; }
-      .header-meta { display: none; }
-      .rel-btn span { display: none; }
-      #rel-modal { padding: 1.25rem; }
+    /* ── Language switching indicator ──────────────── */
+    .lang-switching {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.5rem;
+      z-index: 450;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms;
+      box-shadow: 0 4px 20px rgba(30,24,20,0.15);
+    }
+
+    .lang-switching.show {
+      opacity: 1;
     }
   </style>
 </head>
 <body>
-  <header class="page-header">
-    <div class="page-header-inner">
-      <div class="page-title">
-        <span>Chauhan Kul</span>
-        Lineage of Basant Singh
-      </div>
-      <div class="header-meta" id="header-meta">Loading…</div>
+
+  <!-- Loading screen -->
+  <div id="loading-screen">
+    <div class="loading-title" data-en="Chauhan Kul" data-hi="चौहान कुल">Chauhan Kul</div>
+    <div class="loading-dot"></div>
+    <div class="loading-sub" data-en="Loading lineage…" data-hi="वंशावली लोड हो रही है…">Loading lineage…</div>
+  </div>
+
+  <!-- Error screen -->
+  <div id="error-screen">
+    <div class="error-title" data-en="Could not load lineage data" data-hi="वंशावली डेटा लोड नहीं हो सका">Could not load lineage data</div>
+    <div class="error-msg" id="error-msg" data-en="Ensure lineage-en.yaml and lineage-hi.yaml are present." data-hi="सुनिश्चित करें कि lineage-en.yaml और lineage-hi.yaml मौजूद हैं।">
+      Ensure <code>lineage-en.yaml</code> and <code>lineage-hi.yaml</code> are present.
     </div>
+    <button class="retry-btn" id="retry-btn" data-en="Retry" data-hi="पुनः प्रयास करें">Retry</button>
+  </div>
+
+  <!-- Header -->
+  <header class="page-header">
+    <div class="page-title">
+      <small data-en="Chauhan Kul" data-hi="चौहान कुल">Chauhan Kul</small>
+    </div>
+    <div class="header-meta" id="header-meta"></div>
   </header>
 
-  <div class="controls-bar">
+  <!-- Controls -->
+  <div class="controls-bar" aria-label="Controls">
     <div class="controls-inner">
       <div class="search-wrap">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.35-4.35"></path>
+        <label for="search-input" data-en="Search family members" data-hi="परिवार के सदस्यों को खोजें">Search family members</label>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
         </svg>
-        <input type="search" id="search-input" placeholder="Search name…" autocomplete="off" spellcheck="false">
+        <input type="search" id="search-input" placeholder="Search name…" autocomplete="off" spellcheck="false" data-placeholder-en="Search name…" data-placeholder-hi="नाम खोजें…">
       </div>
 
-      <div class="lang-toggle">
-        <button class="lang-btn active" data-lang="en">EN</button>
-        <button class="lang-btn" data-lang="hi">हिं</button>
-      </div>
+      <button class="ctrl-btn" id="lang-toggle" aria-label="Toggle language">हिं</button>
 
-      <div class="view-toggle">
-        <button class="view-btn active" data-view="tree" title="Accordion tree">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-          Tree
-        </button>
-        <button class="view-btn" data-view="graph" title="Zoomable graph">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="2"></circle>
-            <circle cx="4" cy="6" r="2"></circle>
-            <circle cx="20" cy="6" r="2"></circle>
-            <circle cx="4" cy="18" r="2"></circle>
-            <circle cx="20" cy="18" r="2"></circle>
-            <path d="M12 10V6m0 8v4M6 6h4M14 6h4M6 18h4M14 18h4"></path>
-          </svg>
-          Graph
-        </button>
-      </div>
-
-      <button class="rel-btn" id="rel-open-btn">Find Relation ↗</button>
-
-      <a class="rel-btn" href="chauhan_lineage.pdf" target="_blank" download>📄 PDF</a>
+      <button class="ctrl-btn" id="desc-open-btn" aria-haspopup="dialog" aria-keyshortcuts="D" data-en="Description" data-hi="विवरण">Description</button>
+      <button class="ctrl-btn" id="rel-open-btn" aria-haspopup="dialog" aria-keyshortcuts="R" data-en="Find Relation" data-hi="संबंध खोजें">Find Relation</button>
+      <a class="ctrl-btn" href="lineage-en.pdf" target="_blank" id="pdf-link" data-href-en="lineage-en.pdf" data-href-hi="lineage-hi.pdf">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span data-en="PDF" data-hi="पीडीएफ">PDF</span>
+      </a>
     </div>
   </div>
 
-  <main class="main">
-    <div class="ancestor-path" id="ancestor-path"></div>
-    <div class="search-banner" id="search-banner" style="display:none"></div>
+  <!-- Search results -->
+  <div id="search-results" role="listbox" aria-label="Search results"></div>
 
-    <div id="tree-view">
-      <div class="state-msg" id="tree-loading">Loading lineage data…</div>
-      <ul class="tree-root" id="tree-root" style="display:none"></ul>
-    </div>
+  <!-- Canvas -->
+  <canvas id="graph-canvas" role="img" aria-label="Family graph. Tap or click a person to see details."></canvas>
 
-    <div id="graph-view">
-      <div class="graph-notice">Drag to pan, scroll to zoom. Click a node to see details.</div>
-      <canvas id="graph-canvas"></canvas>
-    </div>
-  </main>
+  <!-- Floating buttons -->
+  <div class="float-btns">
+    <button class="float-btn" id="fit-btn" aria-label="Fit to screen" aria-keyshortcuts="F" data-title-en="Fit to screen" data-title-hi="स्क्रीन पर फ़िट करें">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+        <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+      </svg>
+    </button>
+  </div>
 
-  <div id="drawer-overlay"></div>
-  <div id="drawer" role="dialog" aria-modal="true">
-    <div class="drawer-handle"></div>
+  <!-- Drawer -->
+  <div id="drawer-overlay" aria-hidden="true"></div>
+  <div id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-name">
+    <div class="drawer-handle" id="drawer-handle" aria-hidden="true"></div>
     <div class="drawer-header">
-      <div class="drawer-name" id="drawer-name"></div>
-      <button class="drawer-close" id="drawer-close">✕</button>
+      <div class="drawer-name" id="drawer-name" tabindex="-1"></div>
+      <button class="drawer-close" id="drawer-close" data-label-en="Close details" data-label-hi="विवरण बंद करें">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
-    <div class="drawer-body">
+    <div class="drawer-body" id="drawer-body">
       <div class="drawer-section">
-        <div class="drawer-label">Generation</div>
-        <div class="drawer-content" id="drawer-gen"></div>
-      </div>
-      <div class="drawer-section">
-        <div class="drawer-label">Ancestor Chain</div>
-        <div class="drawer-chain drawer-content" id="drawer-chain"></div>
-      </div>
-      <div class="drawer-section" id="drawer-stats-section">
-        <div class="drawer-label">Statistics</div>
-        <div id="drawer-stats"></div>
-      </div>
-      <div class="drawer-section" id="drawer-children-section">
-        <div class="drawer-label">Children</div>
-        <div class="drawer-children-list" id="drawer-children"></div>
+        <div class="drawer-label" data-en="Generation" data-hi="पीढ़ी">Generation</div>
+        <div class="drawer-content" id="d-gen"></div>
       </div>
       <div class="drawer-section">
-        <button class="drawer-share-btn" id="drawer-share">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-            <polyline points="16 6 12 2 8 6"></polyline>
-            <line x1="12" y1="2" x2="12" y2="15"></line>
-          </svg>
-          Copy link to this person
+        <div class="drawer-label" data-en="Ancestor Chain" data-hi="पूर्वज श्रृंखला">Ancestor Chain</div>
+        <div class="drawer-chain" id="d-chain"></div>
+      </div>
+      <div class="drawer-section" id="d-stats-sec">
+        <div class="drawer-label" data-en="Statistics" data-hi="आंकड़े">Statistics</div>
+        <div class="stat-row" id="d-stats"></div>
+      </div>
+      <div class="drawer-section" id="d-children-sec">
+        <div class="drawer-label" data-en="Children" data-hi="बच्चे">Children</div>
+        <div class="children-pills" id="d-children"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-action-row">
+          <button class="drawer-action-btn primary" id="d-focus-btn" aria-label="View on tree" data-en="View on tree" data-hi="ट्री पर देखें">View on tree</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relation modal -->
+  <div id="rel-overlay" role="dialog" aria-modal="true" aria-labelledby="rel-title">
+    <div id="rel-modal">
+      <div class="modal-header">
+        <div class="modal-title" id="rel-title" data-en="Find Relationship" data-hi="संबंध खोजें">Find Relationship</div>
+        <button class="modal-close" id="rel-close" data-label-en="Close" data-label-hi="बंद करें">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
+      <p class="modal-desc" data-en="Enter two names to find their common ancestor and how they are related." data-hi="उनके सामान्य पूर्वज और वे कैसे संबंधित हैं, यह जानने के लिए दो नाम दर्ज करें।">Enter two names to find their common ancestor and how they are related.</p>
+      <div class="modal-field">
+        <label for="rel-a" data-en="First person" data-hi="पहला व्यक्ति">First person</label>
+        <div class="modal-input-wrap">
+          <input class="modal-input" id="rel-a" placeholder="Type a name…" autocomplete="off" aria-autocomplete="list" aria-controls="ac-a" data-placeholder-en="Type a name…" data-placeholder-hi="नाम लिखें…">
+          <div class="ac-list" id="ac-a" role="listbox" aria-label="Suggestions"></div>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label for="rel-b" data-en="Second person" data-hi="दूसरा व्यक्ति">Second person</label>
+        <div class="modal-input-wrap">
+          <input class="modal-input" id="rel-b" placeholder="Type a name…" autocomplete="off" aria-autocomplete="list" aria-controls="ac-b" data-placeholder-en="Type a name…" data-placeholder-hi="नाम लिखें…">
+          <div class="ac-list" id="ac-b" role="listbox" aria-label="Suggestions"></div>
+        </div>
+      </div>
+      <button class="modal-find-btn" id="rel-find-btn" data-en="Find Relationship" data-hi="संबंध खोजें">Find Relationship</button>
+      <div id="rel-result" aria-live="polite"></div>
     </div>
   </div>
 
-  <div id="rel-overlay">
-    <div id="rel-modal">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.1rem;">
-        <div class="modal-title">Find Relationship</div>
-        <button class="modal-close" id="rel-close">✕</button>
+  <!-- Description modal -->
+  <div id="desc-overlay" role="dialog" aria-modal="true" aria-labelledby="desc-title">
+    <div id="desc-modal">
+      <div class="modal-header">
+        <div class="modal-title" id="desc-title" data-en="Description" data-hi="विवरण">Description</div>
+        <button class="modal-close" id="desc-close" data-label-en="Close" data-label-hi="बंद करें">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <p style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-muted);margin-bottom:1.25rem;line-height:1.6;">
-        Enter two names to find their common ancestor and how they are related.
-      </p>
-      <div class="modal-form">
-        <div class="modal-input-wrap">
-          <input class="modal-input" id="rel-input-a" placeholder="First person…" autocomplete="off">
-          <div class="autocomplete-list" id="ac-a"></div>
-        </div>
-        <div class="modal-input-wrap">
-          <input class="modal-input" id="rel-input-b" placeholder="Second person…" autocomplete="off">
-          <div class="autocomplete-list" id="ac-b"></div>
-        </div>
-        <button class="modal-find-btn" id="rel-find-btn">Find Relationship</button>
+      <div class="desc-content">
+        <p class="desc-meta"><strong data-en="Compiled by:" data-hi="संकलनकर्ता:">Compiled by:</strong> <a class="desc-link" id="desc-compiled-by-link" href="" data-en="Sant Shri Yogendra Chauhan" data-hi="संत श्री योगेंद्र चौहान">Sant Shri Yogendra Chauhan</a></p>
+        <p class="desc-meta"><strong data-en="Compilation Date:" data-hi="संकलन तिथि:">Compilation Date:</strong> <span data-en="May 2026" data-hi="मई 2026">May 2026</span></p>
+
+        <h3 class="desc-heading" data-en="Historical Description" data-hi="ऐतिहासिक विवरण">Historical Description</h3>
+        <ul class="desc-list">
+          <li data-en="Basant Singh first came from Mainpuri (Uttar Pradesh) to Mirzapur in Saran district, now called Basant village." data-hi="श्री बसंत सिंह सबसे पहले मैनपुरी (उत्तर प्रदेश) से सारण जिले के मिर्जापुर आए, जिसे आज बसंत गाँव कहा जाता है।">Basant Singh first came from Mainpuri (Uttar Pradesh) to Mirzapur in Saran district, now called Basant village.</li>
+          <li data-en="Agin Singh settled in Manohar Basant of Mirzapur Basant village." data-hi="श्री अगीन सिंह मिर्जापुर बसंत गाँव के मनोहर बसंत में बस गए।">Agin Singh settled in Manohar Basant of Mirzapur Basant village.</li>
+          <li data-en="Mahipati Singh came to Madhaul village, which was then in Muzaffarpur district and is now in Vaishali district." data-hi="श्री महिपति सिंह मधौल गाँव आए, जो उस समय मुजफ्फरपुर जिले में था और आज वैशाली जिले में है।">Mahipati Singh came to Madhaul village, which was then in Muzaffarpur district and is now in Vaishali district.</li>
+          <li data-en="Pratap Singh’s descendants live in the northern hamlet of Madhaul village." data-hi="श्री प्रताप सिंह के वंशज मधौल गाँव के उत्तरी टोला में रहते हैं।">Pratap Singh’s descendants live in the northern hamlet of Madhaul village.</li>
+          <li data-en="Mahtap Singh’s descendants live in the western hamlet of Rampur Madhaul village." data-hi="श्री महताप सिंह के वंशज रामपुर मधौल गाँव के पछियारी टोला में रहते हैं।">Mahtap Singh’s descendants live in the western hamlet of Rampur Madhaul village.</li>
+          <li data-en="Bhagwat Singh’s descendants live across the Pachkhutti area of Madhaul village." data-hi="श्री भागवत सिंह के वंशज मधौल गाँव के पचखुट्टी क्षेत्र में बसे हुए हैं।">Bhagwat Singh’s descendants live across the Pachkhutti area of Madhaul village.</li>
+        </ul>
       </div>
-      <div class="rel-result" id="rel-result" style="display:none"></div>
     </div>
   </div>
 
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div class="lang-switching" id="lang-switching" data-en="Switching language…" data-hi="भाषा बदली जा रही है…">Switching language…</div>
 
   <script>
-    (async function() {
+  (function () {
+    'use strict';
+
+    // ── Translations ──────────────────────────────────
+    const i18n = {
+      en: {
+        members: 'members',
+        gen: 'Gen',
+        descendants: 'descendants',
+        children: 'children',
+        generation: 'Generation',
+        notFound: 'not found',
+        bothNotFound: 'Both names not found',
+        noCommonAncestor: 'No common ancestor found',
+        relationship: 'Relationship',
+        linkCopied: 'Link copied',
+        copyManually: 'Copy the URL manually',
+        pdfNotAvailable: 'PDF not available',
+        results: 'Results',
+        samePerson: 'Same person',
+        isParentOf: 'is the father of',
+        isGrandparentOf: 'is the grandfather of',
+        isGreatGrandparentOf: 'is the great-grandfather of',
+        isAncestorOf: 'is a {n}-generation ancestor of',
+        areSiblings: 'are siblings',
+        commonParent: 'father',
+        isUncleAuntOf: 'is the uncle of',
+        isGreatUncleAuntOf: 'is the great-uncle of',
+        areFirstCousins: 'are first cousins',
+        areSecondCousins: 'are second cousins',
+        areThirdCousins: 'are third cousins',
+        areNthCousins: 'are {n}th cousins',
+        firstCousinRemoved: 'first cousin {times} removed',
+        relatedApart: 'are related {n} generation{s} apart via',
+        via: 'via',
+        once: 'once',
+        twice: 'twice',
+        times: 'times'
+      },
+      hi: {
+        members: 'सदस्य',
+        gen: 'पीढ़ी',
+        descendants: 'वंशज',
+        children: 'बच्चे',
+        generation: 'पीढ़ी',
+        notFound: 'नहीं मिला',
+        bothNotFound: 'दोनों नाम नहीं मिले',
+        noCommonAncestor: 'कोई सामान्य पूर्वज नहीं मिला',
+        relationship: 'संबंध',
+        linkCopied: 'लिंक कॉपी हो गया',
+        copyManually: 'URL को मैन्युअल रूप से कॉपी करें',
+        pdfNotAvailable: 'पीडीएफ उपलब्ध नहीं है',
+        results: 'परिणाम',
+        samePerson: 'एक ही व्यक्ति',
+        isParentOf: 'के पिता हैं',
+        isGrandparentOf: 'के दादा हैं',
+        isGreatGrandparentOf: 'के परदादा हैं',
+        isAncestorOf: 'के {n}-पीढ़ी पूर्वज हैं',
+        areSiblings: 'भाई हैं',
+        commonParent: 'पिता',
+        isUncleAuntOf: 'के चाचा हैं',
+        isGreatUncleAuntOf: 'के चाचा की पिछली पीढ़ी के हैं',
+        areFirstCousins: 'चचेरे भाई हैं',
+        areSecondCousins: 'दूसरी पीढ़ी के चचेरे भाई हैं',
+        areThirdCousins: 'तीसरी पीढ़ी के चचेरे भाई हैं',
+        areNthCousins: '{n}वीं पीढ़ी के चचेरे भाई हैं',
+        firstCousinRemoved: 'चचेरे भाई {times} पीढ़ी दूर',
+        relatedApart: '{n} पीढ़ी{s} के अंतर से संबंधित हैं,',
+        via: 'के वंश में',
+        once: 'एक बार',
+        twice: 'दो बार',
+        times: 'बार'
+      }
+    };
+
+    function t(key, replacements = {}) {
+      let str = i18n[lang][key] || i18n.en[key] || key;
+      Object.keys(replacements).forEach(k => {
+        str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), replacements[k]);
+      });
+      return str;
+    }
+
+    // ── roundRect polyfill ────────────────────────────
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        const R = typeof r === 'number' ? r : 4;
+        this.moveTo(x + R, y);
+        this.lineTo(x + w - R, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + R);
+        this.lineTo(x + w, y + h - R);
+        this.quadraticCurveTo(x + w, y + h, x + w - R, y + h);
+        this.lineTo(x + R, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - R);
+        this.lineTo(x, y + R);
+        this.quadraticCurveTo(x, y, x + R, y);
+        this.closePath();
+      };
+    }
+
+    // ── DOM refs ──────────────────────────────────────
+    const canvas        = document.getElementById('graph-canvas');
+    const ctx           = canvas.getContext('2d');
+    const loadingScreen = document.getElementById('loading-screen');
+    const errorScreen   = document.getElementById('error-screen');
+    const errorMsg      = document.getElementById('error-msg');
+    const retryBtn      = document.getElementById('retry-btn');
+    const headerMeta    = document.getElementById('header-meta');
+    const searchInput   = document.getElementById('search-input');
+    const searchResults = document.getElementById('search-results');
+    const fitBtn        = document.getElementById('fit-btn');
+    const pdfLink       = document.getElementById('pdf-link');
+    const langSwitching = document.getElementById('lang-switching');
+
+    const drawer        = document.getElementById('drawer');
+    const drawerOverlay = document.getElementById('drawer-overlay');
+    const drawerClose   = document.getElementById('drawer-close');
+    const drawerHandle  = document.getElementById('drawer-handle');
+    const drawerName    = document.getElementById('drawer-name');
+    const dGen          = document.getElementById('d-gen');
+    const dChain        = document.getElementById('d-chain');
+    const dStats        = document.getElementById('d-stats');
+    const dStatsSec     = document.getElementById('d-stats-sec');
+    const dChildren     = document.getElementById('d-children');
+    const dChildrenSec  = document.getElementById('d-children-sec');
+    const dFocusBtn     = document.getElementById('d-focus-btn');
+
+    const relOverlay  = document.getElementById('rel-overlay');
+    const relOpenBtn  = document.getElementById('rel-open-btn');
+    const relClose    = document.getElementById('rel-close');
+    const relFindBtn  = document.getElementById('rel-find-btn');
+    const relA        = document.getElementById('rel-a');
+    const relB        = document.getElementById('rel-b');
+    const acA         = document.getElementById('ac-a');
+    const acB         = document.getElementById('ac-b');
+    const relResult   = document.getElementById('rel-result');
+    const descOverlay = document.getElementById('desc-overlay');
+    const descOpenBtn = document.getElementById('desc-open-btn');
+    const descClose   = document.getElementById('desc-close');
+    const descCompiledByLink = document.getElementById('desc-compiled-by-link');
+    const toastEl     = document.getElementById('toast');
+
+    // ── State ─────────────────────────────────────────
+    let lang           = 'en';
+    let selectedId     = null;
+    let nodeMap        = new Map();
+    let layoutCache    = new Map();
+    let layoutDirty    = true;
+    let panX = 0, panY = 0, scale = 1;
+    let isPanning      = false;
+    let lastPointer    = null;
+    let pinchDist      = null;
+    let searchDebounce = null;
+    let drawerSwipeStartY = null;
+    let drawerCurrentY    = 0;
+    let drawerOpen     = false;
+
+    function dname(id) {
+      const n = nodeMap.get(id);
+      if (!n) return '';
+      return lang === 'en' ? n.nameEn : n.nameHi;
+    }
+
+    function descCount(id) {
+      const n = nodeMap.get(id);
+      if (!n) return 0;
+      if (n._descCount !== null) return n._descCount;
+      let count = n.childIds.length;
+      n.childIds.forEach(cid => { count += descCount(cid); });
+      n._descCount = count;
+      return count;
+    }
+
+    // ── Update UI text for language ───────────────────
+    function updateUIText() {
+      document.documentElement.lang = lang;
+      document.body.setAttribute('data-lang', lang);
+
+      document.querySelectorAll('[data-en]').forEach(el => {
+        const text = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-hi');
+        if (text) {
+          if (el.tagName === 'INPUT') {
+            el.placeholder = text;
+          } else {
+            el.textContent = text;
+          }
+        }
+      });
+
+      document.querySelectorAll('[data-placeholder-en]').forEach(el => {
+        const placeholder = lang === 'en' ? el.getAttribute('data-placeholder-en') : el.getAttribute('data-placeholder-hi');
+        if (placeholder) el.placeholder = placeholder;
+      });
+
+      document.querySelectorAll('[data-title-en]').forEach(el => {
+        const title = lang === 'en' ? el.getAttribute('data-title-en') : el.getAttribute('data-title-hi');
+        if (title) el.title = title;
+      });
+
+      document.querySelectorAll('[data-label-en]').forEach(el => {
+        const label = lang === 'en' ? el.getAttribute('data-label-en') : el.getAttribute('data-label-hi');
+        if (label) el.setAttribute('aria-label', label);
+      });
+
+      document.querySelectorAll('[data-href-en]').forEach(el => {
+        const href = lang === 'en' ? el.getAttribute('data-href-en') : el.getAttribute('data-href-hi');
+        if (href) el.href = href;
+      });
+
+      if (descCompiledByLink) {
+        descCompiledByLink.textContent = lang === 'en' ? 'Sant Shri Yogendra Chauhan' : 'संत श्री योगेंद्र चौहान';
+        descCompiledByLink.href = `?member=${encodeURIComponent('0-1-0-1-3-0-0-0-0')}&lang=${lang}`;
+      }
+
+      const maxDepth = [...nodeMap.values()].reduce((m, n) => Math.max(m, n.depth), 0);
+      headerMeta.innerHTML = nodeMap.size + ' ' + t('members') + ' &nbsp;·&nbsp; ' + t('gen') + ' 1–' + (maxDepth + 1);
+    }
+
+    // ── Adaptive node sizing ──────────────────────────
+    const MIN_NODE_W = 100;
+    const MAX_NODE_W = 280;
+    const NODE_H = 36;
+    const H_GAP  = 28;
+    const V_GAP  = 110;
+    const NODE_PADDING = 16;
+
+    function getNodeWidth(id) {
+      const name = dname(id);
+      const font = nodeFont();
+      ctx.font = font;
+      const textWidth = ctx.measureText(name).width;
+      const nodeWidth = Math.max(MIN_NODE_W, Math.min(MAX_NODE_W, textWidth + NODE_PADDING * 2));
+      return nodeWidth;
+    }
+
+    // ── Buchheim–Walker O(n) tree layout with adaptive widths ─────
+    const _w = new Map();
+
+    function _wInit(id) {
+      _w.set(id, { prelim: 0, mod: 0, ancestor: id, thread: null, change: 0, shift: 0, number: 0 });
+    }
+
+    function _leftmost(id) {
+      const n = nodeMap.get(id);
+      if (!n) return null;
+      return n.childIds.length ? n.childIds[0] : _w.get(id).thread;
+    }
+
+    function _rightmost(id) {
+      const n = nodeMap.get(id);
+      if (!n) return null;
+      return n.childIds.length ? n.childIds[n.childIds.length - 1] : _w.get(id).thread;
+    }
+
+    function getSeparation(idA, idB) {
+      const wA = getNodeWidth(idA);
+      const wB = getNodeWidth(idB);
+      return (wA + wB) / 2 + H_GAP;
+    }
+
+    function _moveSubtree(wm, wp, shift) {
+      const rm = _w.get(wm), rp = _w.get(wp);
+      if (!rm || !rp) return;
+      const subtrees = rp.number - rm.number;
+      if (subtrees <= 0) return;
+      rp.change -= shift / subtrees;
+      rp.shift  += shift;
+      rm.change += shift / subtrees;
+      rp.prelim += shift;
+      rp.mod    += shift;
+    }
+
+    function _ancestor(vim, v, defaultAnc) {
+      const rVim = _w.get(vim);
+      if (!rVim) return defaultAnc;
+      const n = nodeMap.get(v);
+      if (!n || !n.parentId) return defaultAnc;
+      const pChildren = nodeMap.get(n.parentId).childIds;
+      return pChildren.includes(rVim.ancestor) ? rVim.ancestor : defaultAnc;
+    }
+
+    function _apportion(v, defaultAnc) {
+      const n = nodeMap.get(v);
+      if (!n || !n.parentId) return defaultAnc;
+
+      const siblings  = nodeMap.get(n.parentId).childIds;
+      const myIdx     = _w.get(v).number;
+      if (myIdx === 0) return defaultAnc;
+
+      let vip = v;
+      let vim = siblings[myIdx - 1];
+      let vop = v;
+      let vom = siblings[0];
+
+      let sip = _w.get(vip).mod;
+      let sim = _w.get(vim).mod;
+      let sop = _w.get(vop).mod;
+      let som = _w.get(vom).mod;
+
+      let nextR = _rightmost(vim);
+      let nextL = _leftmost(vip);
+
+      while (nextR && nextL) {
+        vim = nextR; vip = nextL;
+        vom = _leftmost(vom);
+        vop = _rightmost(vop);
+
+        const rvop = _w.get(vop);
+        if (rvop) rvop.ancestor = v;
+
+        const rVim = _w.get(vim);
+        const rVip = _w.get(vip);
+        if (!rVim || !rVip) break;
+
+        const sep = getSeparation(vim, vip);
+        const shift = (rVim.prelim + sim) - (rVip.prelim + sip) + sep;
+        if (shift > 0) {
+          _moveSubtree(_ancestor(vim, v, defaultAnc), v, shift);
+          sip += shift;
+          sop += shift;
+        }
+        sim += rVim.mod;
+        sip += rVip.mod;
+        const rVom = _w.get(vom);
+        const rVop = _w.get(vop);
+        if (rVom) som += rVom.mod;
+        if (rVop) sop += rVop.mod;
+
+        nextR = _rightmost(vim);
+        nextL = _leftmost(vip);
+      }
+
+      if (nextR && !_rightmost(vop)) {
+        const rvop = _w.get(vop);
+        if (rvop) {
+          rvop.thread = nextR;
+          rvop.mod   += sim - sop;
+        }
+      }
+      if (nextL && !_leftmost(vom)) {
+        const rvom = _w.get(vom);
+        if (rvom) {
+          rvom.thread = nextL;
+          rvom.mod   += sip - som;
+        }
+      }
+
+      return v;
+    }
+
+    function _executeShifts(v) {
+      const n = nodeMap.get(v);
+      if (!n) return;
+      let shift = 0, change = 0;
+      for (let i = n.childIds.length - 1; i >= 0; i--) {
+        const c = n.childIds[i];
+        const rc = _w.get(c);
+        if (!rc) continue;
+        rc.prelim += shift;
+        rc.mod    += shift;
+        change    += rc.change;
+        shift     += rc.shift + change;
+      }
+    }
+
+    function _firstWalk(v) {
+      const n = nodeMap.get(v);
+      if (!n) return v;
+
+      if (!n.childIds.length) {
+        const sibs = n.parentId ? nodeMap.get(n.parentId).childIds : [];
+        const myIdx = _w.get(v).number;
+        if (myIdx > 0) {
+          const leftSib = sibs[myIdx - 1];
+          const rV = _w.get(v);
+          const rLS = _w.get(leftSib);
+          if (rV && rLS) {
+            const sep = getSeparation(leftSib, v);
+            rV.prelim = rLS.prelim + sep;
+          }
+        } else {
+          _w.get(v).prelim = 0;
+        }
+        return v;
+      }
+
+      let defaultAncestor = n.childIds[0];
+      n.childIds.forEach(c => {
+        _firstWalk(c);
+        defaultAncestor = _apportion(c, defaultAncestor);
+      });
+      _executeShifts(v);
+
+      const leftC  = n.childIds[0];
+      const rightC = n.childIds[n.childIds.length - 1];
+      const mid = (_w.get(leftC).prelim + _w.get(rightC).prelim) / 2;
+
+      const sibs = n.parentId ? nodeMap.get(n.parentId).childIds : [];
+      const myIdx = _w.get(v).number;
+      const rV = _w.get(v);
+      if (myIdx > 0) {
+        const leftSib = sibs[myIdx - 1];
+        const rLS = _w.get(leftSib);
+        const sep = getSeparation(leftSib, v);
+        rV.prelim = rLS.prelim + sep;
+        rV.mod    = rV.prelim - mid;
+      } else {
+        rV.prelim = mid;
+      }
+
+      return v;
+    }
+
+    function _secondWalk(v, m) {
+      const n = nodeMap.get(v);
+      if (!n) return;
+      const rV = _w.get(v);
+      if (!rV) return;
+
+      const x = rV.prelim + m;
+      const y = n.depth * V_GAP;
+      const w = getNodeWidth(v);
+      const h = NODE_H;
+
+      layoutCache.set(v, { x: x - w / 2, y, w, h });
+
+      n.childIds.forEach(c => _secondWalk(c, m + rV.mod));
+    }
+
+    function _overlapSweep() {
+      const depthGroups = new Map();
+      layoutCache.forEach((pos, id) => {
+        const depth = nodeMap.get(id).depth;
+        if (!depthGroups.has(depth)) depthGroups.set(depth, []);
+        depthGroups.get(depth).push({ id, pos });
+      });
+
+      depthGroups.forEach(group => {
+        group.sort((a, b) => a.pos.x - b.pos.x);
+        for (let i = 1; i < group.length; i++) {
+          const prev = group[i - 1];
+          const curr = group[i];
+          const gap = curr.pos.x - (prev.pos.x + prev.pos.w);
+          if (gap < H_GAP) {
+            const shift = H_GAP - gap;
+            curr.pos.x += shift;
+            layoutCache.set(curr.id, curr.pos);
+          }
+        }
+      });
+    }
+
+    const depthBuckets = new Map();
+
+    function buildLayout() {
+      if (!layoutDirty) return;
+      layoutDirty = false;
+      layoutCache.clear();
+      _w.clear();
+
+      nodeMap.forEach((node, id) => {
+        _wInit(id);
+        const sibs = node.parentId ? nodeMap.get(node.parentId).childIds : [];
+        _w.get(id).number = sibs.indexOf(id);
+      });
+
+      const roots = [...nodeMap.values()].filter(n => !n.parentId);
+      if (!roots.length) return;
+
+      const rootId = roots[0].id;
+      _firstWalk(rootId);
+      _secondWalk(rootId, 0);
+      _overlapSweep();
+
+      depthBuckets.clear();
+      layoutCache.forEach((pos, id) => {
+        const depth = nodeMap.get(id).depth;
+        if (!depthBuckets.has(depth)) depthBuckets.set(depth, []);
+        depthBuckets.get(depth).push(id);
+      });
+    }
+
+    function getBounds() {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      layoutCache.forEach(({ x, y, w, h }) => {
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x + w);
+        maxY = Math.max(maxY, y + h);
+      });
+      return { minX, minY, maxX, maxY };
+    }
+
+    // ── Viewport ──────────────────────────────────────
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width  = window.innerWidth  * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width  = window.innerWidth  + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    function uiTopOffset() {
+      const header   = document.querySelector('.page-header');
+      const controls = document.querySelector('.controls-bar');
+      const hH = header   ? header.offsetHeight   : 52;
+      const cH = controls ? controls.offsetHeight  : 48;
+      return hH + cH;
+    }
+
+    function fitToScreen(padding = 60) {
+      buildLayout();
+      const bounds = getBounds();
+      if (!isFinite(bounds.minX)) return;
+      const topOff = uiTopOffset() + padding;
+      const tw = window.innerWidth  - padding * 2;
+      const th = window.innerHeight - topOff - padding;
+      const dw = bounds.maxX - bounds.minX;
+      const dh = bounds.maxY - bounds.minY;
+      scale = Math.min(tw / dw, th / dh, 1.6);
+      panX  = window.innerWidth  / 2 - ((bounds.minX + dw / 2) * scale);
+      panY  = topOff + (th / 2) - ((bounds.minY + dh / 2) * scale);
+      render();
+    }
+
+    function centreOnNode(id) {
+      const pos = layoutCache.get(id);
+      if (!pos) return;
+      const cx = pos.x + pos.w / 2;
+      const cy = pos.y + pos.h / 2;
+      const topOff = uiTopOffset();
+      const visH   = window.innerHeight - topOff;
+      panX = window.innerWidth  / 2 - cx * scale;
+      panY = topOff + visH / 2 - cy * scale;
+      render();
+    }
+
+    // ── CSS colour cache ──────────────────────────────
+    let cssCache = null;
+    function getCss() {
+      if (cssCache) return cssCache;
+      const s = getComputedStyle(document.documentElement);
+      const g = (v) => s.getPropertyValue(v).trim();
+      cssCache = {
+        borderDark:   g('--border-dark')   || '#ac9478',
+        nodeSelf:     g('--node-self')      || '#5c3820',
+        highlight:    g('--highlight')      || '#e8d4b4',
+        card:         g('--card')           || '#fffcf7',
+        accent:       g('--accent')         || '#5c3820',
+        accentLight:  g('--accent-light')   || '#8a5a38',
+        border:       g('--border')         || '#d6c4ac',
+        ink:          g('--ink')            || '#1c1814',
+      };
+      return cssCache;
+    }
+    function invalidateCssCache() { cssCache = null; }
+
+    // ── Rendering ─────────────────────────────────────
+    const textWidthCache = new Map();
+
+    function measureText(text, font) {
+      const key = font + '|' + text;
+      if (textWidthCache.has(key)) return textWidthCache.get(key);
+      ctx.font = font;
+      const w = ctx.measureText(text).width;
+      textWidthCache.set(key, w);
+      return w;
+    }
+
+    function nodeFont() {
+      return lang === 'hi'
+        ? '500 13px "Noto Serif Devanagari", serif'
+        : '500 14px "Cormorant Garamond", serif';
+    }
+
+    let highlightIds = new Set();
+
+    function render() {
+      buildLayout();
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(panX, panY);
+      ctx.scale(scale, scale);
+
+      const font = nodeFont();
+      const css  = getCss();
+
+      // Draw edges first
+      ctx.strokeStyle = css.borderDark;
+      ctx.lineWidth   = 1.5 / scale;
+
+      layoutCache.forEach((pos, id) => {
+        const n = nodeMap.get(id);
+        if (!n || !n.childIds.length) return;
+
+        const px1 = pos.x + pos.w / 2;
+        const py1 = pos.y + pos.h;
+        n.childIds.forEach(cid => {
+          const cpos = layoutCache.get(cid);
+          if (!cpos) return;
+          const cx2 = cpos.x + cpos.w / 2;
+          const cy2 = cpos.y;
+          const my  = (py1 + cy2) / 2;
+          ctx.beginPath();
+          ctx.moveTo(px1, py1);
+          ctx.bezierCurveTo(px1, my, cx2, my, cx2, cy2);
+          ctx.stroke();
+        });
+      });
+
+      // Draw ALL nodes (no viewport culling) - FIXED ISSUE #1
+      layoutCache.forEach((pos, id) => {
+        const n = nodeMap.get(id);
+        if (!n) return;
+        const { x, y, w, h } = pos;
+
+        const isSel = id === selectedId;
+        const isHL  = highlightIds.has(id);
+
+        ctx.fillStyle   = isSel ? css.nodeSelf : isHL ? css.highlight : css.card;
+        ctx.strokeStyle = isSel ? css.accent   : isHL ? css.accentLight : css.border;
+        ctx.lineWidth   = (isSel ? 2 : 1) / scale;
+
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font         = font;
+        ctx.fillStyle    = isSel ? '#fff' : isHL ? css.accent : css.ink;
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'middle';
+
+        let label = dname(id);
+        const maxTw = w - 16;
+        ctx.font = font;
+        if (ctx.measureText(label).width > maxTw) {
+          let lo = 0, hi = label.length;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (ctx.measureText(label.slice(0, mid) + '…').width <= maxTw) lo = mid;
+            else hi = mid - 1;
+          }
+          label = label.slice(0, lo) + '…';
+        }
+        ctx.fillText(label, x + w / 2, y + h / 2);
+
+        // Child-count badge
+        if (n.childIds.length && !isSel) {
+          const badge     = String(n.childIds.length);
+          const badgeFont = '400 9px "IBM Plex Mono", monospace';
+          ctx.font = badgeFont;
+          const bw = ctx.measureText(badge).width + 8;
+          const bh = 14;
+          const bx = x + w - bw / 2 - 4;
+          const by = y - bh / 2;
+          ctx.fillStyle = css.accentLight;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 7);
+          ctx.fill();
+          ctx.fillStyle    = '#fff';
+          ctx.textAlign    = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badge, bx + bw / 2, by + bh / 2);
+        }
+      });
+
+      ctx.restore();
+    }
+
+    // ── Interaction ───────────────────────────────────
+    function screenToWorld(sx, sy) {
+      return { x: (sx - panX) / scale, y: (sy - panY) / scale };
+    }
+
+    function hitTest(wx, wy) {
+      for (const [id, pos] of layoutCache) {
+        if (wx >= pos.x && wx <= pos.x + pos.w && wy >= pos.y && wy <= pos.y + pos.h) {
+          return id;
+        }
+      }
+      return null;
+    }
+
+    function selectNode(id) {
+      selectedId = id;
+      const n = nodeMap.get(id);
+      if (!n) return;
+
+      const chain = [];
+      let curr = id;
+      while (curr) {
+        chain.unshift(curr);
+        const cNode = nodeMap.get(curr);
+        curr = cNode ? cNode.parentId : null;
+      }
+
+      highlightIds.clear();
+      chain.forEach(cid => highlightIds.add(cid));
+      n.childIds.forEach(cid => highlightIds.add(cid));
+
+      render();
+      openDrawer(id);
+      updateURL(id);
+    }
+
+    function openDrawer(id) {
+      const n = nodeMap.get(id);
+      if (!n) return;
+
+      drawerName.textContent = dname(id);
+      drawerName.className = lang === 'hi' ? 'drawer-name dev' : 'drawer-name';
+
+      dGen.textContent = t('generation') + ' ' + (n.depth + 1);
+
+      dChain.innerHTML = '';
+      let curr = id;
+      const chain = [];
+      while (curr) {
+        chain.unshift(curr);
+        const cNode = nodeMap.get(curr);
+        curr = cNode ? cNode.parentId : null;
+      }
+      chain.forEach((cid, i) => {
+        if (i > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'chain-sep';
+          sep.textContent = '›';
+          sep.setAttribute('aria-hidden', 'true');
+          dChain.appendChild(sep);
+        }
+        const btn = document.createElement('button');
+        btn.className = 'chain-btn' + (cid === id ? ' current' : '');
+        btn.textContent = dname(cid);
+        if (cid !== id) {
+          btn.addEventListener('click', () => {
+            selectNode(cid);
+            centreOnNode(cid);
+          });
+        }
+        dChain.appendChild(btn);
+      });
+
+      dStats.innerHTML = '';
+      const dc = descCount(id);
+      if (dc > 0) {
+        const dStat = document.createElement('div');
+        dStat.className = 'drawer-stat';
+        dStat.innerHTML = '<span class="stat-number">' + dc + '</span><span class="stat-label">' + t('descendants') + '</span>';
+        dStats.appendChild(dStat);
+      }
+      if (n.childIds.length > 0) {
+        const cStat = document.createElement('div');
+        cStat.className = 'drawer-stat';
+        cStat.innerHTML = '<span class="stat-number">' + n.childIds.length + '</span><span class="stat-label">' + t('children') + '</span>';
+        dStats.appendChild(cStat);
+      }
+      dStatsSec.style.display = (dc > 0 || n.childIds.length > 0) ? '' : 'none';
+
+      dChildren.innerHTML = '';
+      if (n.childIds.length > 0) {
+        n.childIds.forEach(cid => {
+          const pill = document.createElement('button');
+          pill.className = 'child-pill';
+          pill.textContent = dname(cid);
+          pill.addEventListener('click', () => {
+            selectNode(cid);
+            centreOnNode(cid);
+          });
+          dChildren.appendChild(pill);
+        });
+        dChildrenSec.style.display = '';
+      } else {
+        dChildrenSec.style.display = 'none';
+      }
+
+      drawer.classList.add('open');
+      drawerOverlay.classList.add('open');
+      drawerOpen = true;
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      drawerOverlay.classList.remove('open');
+      drawerOpen = false;
+    }
+
+    drawerClose.addEventListener('click', closeDrawer);
+    drawerOverlay.addEventListener('click', closeDrawer);
+
+    if (dFocusBtn) {
+      dFocusBtn.addEventListener('click', () => {
+        if (selectedId) {
+          // Zoom in comfortably then centre on node
+          const desired = Math.min(1.6, Math.max(1.25, scale));
+          scale = desired;
+          centreOnNode(selectedId);
+          closeDrawer();
+        }
+      });
+    }
+
+    // Drawer swipe
+    let drawerSwipeStart = null;
+    drawerHandle.addEventListener('pointerdown', e => {
+      drawerSwipeStart = { y: e.clientY, startY: drawerCurrentY };
+      drawerHandle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    drawerHandle.addEventListener('pointermove', e => {
+      if (!drawerSwipeStart) return;
+      const dy = e.clientY - drawerSwipeStart.y;
+      if (dy > 0) {
+        drawer.style.transform = `translateY(${dy}px)`;
+      }
+    });
+    drawerHandle.addEventListener('pointerup', e => {
+      if (!drawerSwipeStart) return;
+      const dy = e.clientY - drawerSwipeStart.y;
+      if (dy > 100) {
+        closeDrawer();
+      }
+      drawer.style.transform = '';
+      drawerSwipeStart = null;
+      drawerHandle.releasePointerCapture(e.pointerId);
+    });
+
+    // ── Canvas interaction ────────────────────────────
+    canvas.addEventListener('pointerdown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const world = screenToWorld(sx, sy);
+      const hitId = hitTest(world.x, world.y);
+
+      if (hitId) {
+        selectNode(hitId);
+        centreOnNode(hitId);
+      } else {
+        isPanning = true;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!isPanning || !lastPointer) return;
+      const dx = e.clientX - lastPointer.x;
+      const dy = e.clientY - lastPointer.y;
+      panX += dx;
+      panY += dy;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      render();
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      if (isPanning) {
+        isPanning = false;
+        lastPointer = null;
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const delta = e.deltaY;
+      const factor = delta < 0 ? 1.1 : 0.9;
+      const oldScale = scale;
+      scale = Math.max(0.1, Math.min(3, scale * factor));
+      const ratio = scale / oldScale;
+      panX = mx - (mx - panX) * ratio;
+      panY = my - (my - panY) * ratio;
+      render();
+    }, { passive: false });
+
+    // Touch pinch zoom
+    let touches = [];
+    canvas.addEventListener('touchstart', e => {
+      touches = Array.from(e.touches);
+      if (touches.length === 2) {
+        e.preventDefault();
+        const dx = touches[1].clientX - touches[0].clientX;
+        const dy = touches[1].clientY - touches[0].clientY;
+        pinchDist = Math.sqrt(dx * dx + dy * dy);
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchDist) {
+        e.preventDefault();
+        const newTouches = Array.from(e.touches);
+        const dx = newTouches[1].clientX - newTouches[0].clientX;
+        const dy = newTouches[1].clientY - newTouches[0].clientY;
+        const newDist = Math.sqrt(dx * dx + dy * dy);
+        const factor = newDist / pinchDist;
+        const oldScale = scale;
+        scale = Math.max(0.1, Math.min(3, scale * factor));
+        const rect = canvas.getBoundingClientRect();
+        const mx = (newTouches[0].clientX + newTouches[1].clientX) / 2 - rect.left;
+        const my = (newTouches[0].clientY + newTouches[1].clientY) / 2 - rect.top;
+        const ratio = scale / oldScale;
+        panX = mx - (mx - panX) * ratio;
+        panY = my - (my - panY) * ratio;
+        pinchDist = newDist;
+        render();
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      if (touches.length === 2) pinchDist = null;
+      touches = [];
+    });
+
+    // ── Controls ──────────────────────────────────────
+    fitBtn.addEventListener('click', () => fitToScreen(60));
+
+    function isTypingTarget(target) {
+      if (!target || !(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    }
+
+    document.addEventListener('keydown', e => {
+      const key = e.key.toLowerCase();
+
+      if (e.key === 'Escape') {
+        if (descOverlay.classList.contains('open')) {
+          closeDesc();
+          e.preventDefault();
+          return;
+        }
+        if (relOverlay.classList.contains('open')) {
+          closeRel();
+          e.preventDefault();
+          return;
+        }
+        if (drawerOpen) {
+          closeDrawer();
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (isTypingTarget(e.target)) return;
+
+      if ((e.ctrlKey || e.metaKey) && key === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
+
+      if (key === 'd') {
+        e.preventDefault();
+        openDesc();
+        return;
+      }
+
+      if (key === 'r') {
+        e.preventDefault();
+        openRel();
+        return;
+      }
+
+      if (key === 'f') {
+        e.preventDefault();
+        fitToScreen(60);
+      }
+    });
+
+    // Language toggle
+    const langToggle = document.getElementById('lang-toggle');
+    langToggle.addEventListener('click', () => {
+      const newLang = lang === 'en' ? 'hi' : 'en';
+      
+      langSwitching.classList.add('show');
+      setTimeout(() => {
+        lang = newLang;
+        langToggle.textContent = lang === 'en' ? 'हिं' : 'EN';
+        
+        textWidthCache.clear();
+        layoutDirty = true;
+        
+        updateUIText();
+        
+        render();
+        if (selectedId) {
+          centreOnNode(selectedId);
+        }
+        updateURL(selectedId);
+        
+        setTimeout(() => {
+          langSwitching.classList.remove('show');
+        }, 500);
+      }, 100);
+    });
+
+    // ── Search ────────────────────────────────────────
+    searchInput.addEventListener('input', e => {
+      const query = e.target.value.trim().toLowerCase();
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        if (!query) {
+          searchResults.classList.remove('show');
+          return;
+        }
+        const matches = [];
+        nodeMap.forEach((n, id) => {
+          const nameEn = n.nameEn.toLowerCase();
+          const nameHi = n.nameHi.toLowerCase();
+          if (nameEn.includes(query) || nameHi.includes(query)) {
+            matches.push({ id, score: nameEn.startsWith(query) || nameHi.startsWith(query) ? 0 : 1 });
+          }
+        });
+        matches.sort((a, b) => a.score - b.score);
+
+        searchResults.innerHTML = '';
+        if (matches.length) {
+          const header = document.createElement('div');
+          header.className = 'search-result-header';
+          header.textContent = matches.length + ' ' + t('results');
+          searchResults.appendChild(header);
+
+          matches.slice(0, 10).forEach(({ id }) => {
+            const item = document.createElement('button');
+            item.className = 'search-result-item';
+            item.role = 'option';
+            const name = document.createElement('div');
+            name.textContent = dname(id);
+            item.appendChild(name);
+            const sub = document.createElement('div');
+            sub.className = 'search-result-sub';
+            sub.textContent = t('generation') + ' ' + (nodeMap.get(id).depth + 1);
+            item.appendChild(sub);
+            item.addEventListener('click', () => {
+              selectNode(id);
+              centreOnNode(id);
+              searchResults.classList.remove('show');
+              searchInput.value = '';
+            });
+            searchResults.appendChild(item);
+          });
+          searchResults.classList.add('show');
+        } else {
+          searchResults.classList.remove('show');
+        }
+      }, 200);
+    });
+
+    searchInput.addEventListener('blur', () => {
+      setTimeout(() => searchResults.classList.remove('show'), 200);
+    });
+
+    // ── Search dropdown keyboard navigation ──────────────
+    let searchCurrentIndex = -1;
+    searchInput.addEventListener('keydown', e => {
+      const items = searchResults.querySelectorAll('.search-result-item');
+      if (items.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        searchCurrentIndex = Math.min(searchCurrentIndex + 1, items.length - 1);
+        updateSearchFocus(items);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        searchCurrentIndex = Math.max(searchCurrentIndex - 1, -1);
+        if (searchCurrentIndex === -1) {
+          clearSearchFocus(items);
+          searchInput.focus();
+        } else {
+          updateSearchFocus(items);
+        }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        if (searchCurrentIndex === -1) {
+          searchCurrentIndex = 0;
+          updateSearchFocus(items);
+        } else if (searchCurrentIndex >= 0 && searchCurrentIndex < items.length) {
+          const item = items[searchCurrentIndex];
+          const firstDiv = item.querySelector('div');
+          const id = Array.from(nodeMap.keys()).find(id => dname(id) === firstDiv.textContent);
+          if (id) {
+            selectNode(id);
+            centreOnNode(id);
+            searchResults.classList.remove('show');
+            searchInput.value = '';
+            searchCurrentIndex = -1;
+          }
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (searchCurrentIndex >= 0 && searchCurrentIndex < items.length) {
+          const item = items[searchCurrentIndex];
+          const firstDiv = item.querySelector('div');
+          const id = Array.from(nodeMap.keys()).find(id => dname(id) === firstDiv.textContent);
+          if (id) {
+            selectNode(id);
+            centreOnNode(id);
+            searchResults.classList.remove('show');
+            searchInput.value = '';
+            searchCurrentIndex = -1;
+          }
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        searchResults.classList.remove('show');
+        searchCurrentIndex = -1;
+        clearSearchFocus(items);
+      }
+    });
+
+    function updateSearchFocus(items) {
+      items.forEach((item, i) => {
+        if (i === searchCurrentIndex) {
+          item.setAttribute('aria-selected', 'true');
+          item.classList.add('focused');
+          item.focus();
+        } else {
+          item.setAttribute('aria-selected', 'false');
+          item.classList.remove('focused');
+        }
+      });
+      searchInput.setAttribute('aria-activedescendant', items[searchCurrentIndex].id || `search-item-${searchCurrentIndex}`);
+    }
+
+    function clearSearchFocus(items) {
+      items.forEach(item => {
+        item.setAttribute('aria-selected', 'false');
+        item.classList.remove('focused');
+      });
+      searchInput.removeAttribute('aria-activedescendant');
+    }
+
+    // Add IDs to search result items for aria-activedescendant
+    const origSearchInputListener = searchInput.addEventListener;
+    const setupSearchResultIds = () => {
+      searchResults.querySelectorAll('.search-result-item').forEach((item, i) => {
+        if (!item.id) item.id = `search-item-${i}`;
+      });
+    };
+    const observer = new MutationObserver(setupSearchResultIds);
+    observer.observe(searchResults, { childList: true });
+
+    // ── Relation finder ───────────────────────────────
+    function openRel() {
+      relOverlay.classList.add('open');
+      setTimeout(() => relA.focus(), 50);
+    }
+
+    function closeRel() {
+      relOverlay.classList.remove('open');
+      relResult.innerHTML = '';
+    }
+
+    relOpenBtn.addEventListener('click', openRel);
+    relClose.addEventListener('click', closeRel);
+    relOverlay.addEventListener('click', e => {
+      if (e.target === relOverlay) closeRel();
+    });
+
+    function openDesc() {
+      descOverlay.classList.add('open');
+      const firstFocusable = descClose || descOverlay.querySelector('button');
+      setTimeout(() => firstFocusable && firstFocusable.focus(), 50);
+    }
+
+    function closeDesc() {
+      descOverlay.classList.remove('open');
+    }
+
+    descOpenBtn.addEventListener('click', openDesc);
+    descClose.addEventListener('click', closeDesc);
+    descOverlay.addEventListener('click', e => {
+      if (e.target === descOverlay) closeDesc();
+    });
+
+    function autocomplete(input, list) {
+      let isSelectingFromDropdown = false;
+      let currentIndex = -1;
+      const listId = `list-${Math.random().toString(36).substr(2, 9)}`;
+      list.id = listId;
+      list.setAttribute('role', 'listbox');
+      input.setAttribute('aria-owns', listId);
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('autocomplete', 'off');
+
+      input.addEventListener('input', () => {
+        currentIndex = -1;
+        const q = input.value.trim().toLowerCase();
+        list.innerHTML = '';
+        if (!q) { list.classList.remove('show'); return; }
+        const matches = [];
+        nodeMap.forEach((n, id) => {
+          const nameEn = n.nameEn.toLowerCase();
+          const nameHi = n.nameHi.toLowerCase();
+          if (nameEn.includes(q) || nameHi.includes(q)) {
+            matches.push(id);
+          }
+        });
+        if (matches.length) {
+          matches.slice(0, 8).forEach((id, i) => {
+            const item = document.createElement('div');
+            item.className = 'ac-item';
+            item.id = `ac-item-${listId}-${i}`;
+            item.textContent = dname(id);
+            item.tabIndex = -1;
+            item.setAttribute('role', 'option');
+            item.setAttribute('data-id', id);
+            item.addEventListener('mousedown', (e) => {
+              e.preventDefault();
+              isSelectingFromDropdown = true;
+              input.value = dname(id);
+              list.classList.remove('show');
+              input.focus();
+              isSelectingFromDropdown = false;
+              currentIndex = -1;
+            });
+            list.appendChild(item);
+          });
+          list.classList.add('show');
+        } else {
+          list.classList.remove('show');
+        }
+      });
+
+      input.addEventListener('keydown', e => {
+        const items = list.querySelectorAll('.ac-item');
+        if (items.length === 0) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          currentIndex = Math.min(currentIndex + 1, items.length - 1);
+          updateAcFocus(items, input);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          currentIndex = Math.max(currentIndex - 1, -1);
+          if (currentIndex === -1) {
+            clearAcFocus(items, input);
+          } else {
+            updateAcFocus(items, input);
+          }
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          if (currentIndex >= 0 && currentIndex < items.length) {
+            const item = items[currentIndex];
+            const id = item.getAttribute('data-id');
+            isSelectingFromDropdown = true;
+            input.value = dname(id);
+            list.classList.remove('show');
+            currentIndex = -1;
+            isSelectingFromDropdown = false;
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          list.classList.remove('show');
+          currentIndex = -1;
+          clearAcFocus(items, input);
+        }
+      });
+
+      input.addEventListener('blur', () => {
+        if (!isSelectingFromDropdown) {
+          setTimeout(() => {
+            list.classList.remove('show');
+            currentIndex = -1;
+            clearAcFocus(list.querySelectorAll('.ac-item'), input);
+          }, 150);
+        }
+      });
+
+      function updateAcFocus(items, inp) {
+        items.forEach((item, i) => {
+          if (i === currentIndex) {
+            item.setAttribute('aria-selected', 'true');
+            item.classList.add('focused');
+          } else {
+            item.setAttribute('aria-selected', 'false');
+            item.classList.remove('focused');
+          }
+        });
+        inp.setAttribute('aria-activedescendant', items[currentIndex].id);
+      }
+
+      function clearAcFocus(items, inp) {
+        items.forEach(item => {
+          item.setAttribute('aria-selected', 'false');
+          item.classList.remove('focused');
+        });
+        inp.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    autocomplete(relA, acA);
+    autocomplete(relB, acB);
+
+    function resolveInputId(input) {
+      const name = input.value.trim().toLowerCase();
+      for (const [id, n] of nodeMap) {
+        if (n.nameEn.toLowerCase() === name || n.nameHi.toLowerCase() === name) return id;
+      }
+      return null;
+    }
+
+    function pathFromTo(from, to) {
+      const path = [];
+      let curr = from;
+      while (curr) {
+        path.push(curr);
+        if (curr === to) return path;
+        const n = nodeMap.get(curr);
+        curr = n ? n.parentId : null;
+      }
+      return [];
+    }
+
+    function findLCA(idA, idB) {
+      const pathA = [];
+      let curr = idA;
+      while (curr) {
+        pathA.push(curr);
+        const n = nodeMap.get(curr);
+        curr = n ? n.parentId : null;
+      }
+      curr = idB;
+      while (curr) {
+        if (pathA.includes(curr)) return curr;
+        const n = nodeMap.get(curr);
+        curr = n ? n.parentId : null;
+      }
+      return null;
+    }
+
+    function describeRelation(idA, idB, lcaId) {
+      if (idA === idB) return t('samePerson') + '.';
+      
+      const lcaDepth = nodeMap.get(lcaId).depth;
+      const genA = nodeMap.get(idA).depth - lcaDepth;
+      const genB = nodeMap.get(idB).depth - lcaDepth;
+      const nameA = dname(idA), nameB = dname(idB), nameLCA = dname(lcaId);
+
+      if (lang === 'hi') {
+        // Natural Hindi relationship descriptions
+        if (genA === 0) {
+          return genB === 1 ? `<strong>${nameA}</strong> ${nameB} ${t('isParentOf')}।`
+               : genB === 2 ? `<strong>${nameA}</strong> ${nameB} ${t('isGrandparentOf')}।`
+               : genB === 3 ? `<strong>${nameA}</strong> ${nameB} ${t('isGreatGrandparentOf')}।`
+               : `<strong>${nameA}</strong> ${nameB} ${t('isAncestorOf', { n: genB })}।`;
+        }
+        if (genB === 0) {
+          return genA === 1 ? `<strong>${nameB}</strong> ${nameA} ${t('isParentOf')}।`
+               : genA === 2 ? `<strong>${nameB}</strong> ${nameA} ${t('isGrandparentOf')}।`
+               : genA === 3 ? `<strong>${nameB}</strong> ${nameA} ${t('isGreatGrandparentOf')}।`
+               : `<strong>${nameB}</strong> ${nameA} ${t('isAncestorOf', { n: genA })}।`;
+        }
+        if (genA === 1 && genB === 1) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areSiblings')} (${t('commonParent')}: ${nameLCA})।`;
+        if (genA === 1 && genB === 2) return `<strong>${nameA}</strong> ${nameB} ${t('isUncleAuntOf')} (${nameLCA} ${t('via')})।`;
+        if (genA === 2 && genB === 1) return `<strong>${nameB}</strong> ${nameA} ${t('isUncleAuntOf')} (${nameLCA} ${t('via')})।`;
+        if (genA === 1 && genB === 3) return `<strong>${nameA}</strong> ${nameB} ${t('isGreatUncleAuntOf')} (${nameLCA} ${t('via')})।`;
+        if (genA === 3 && genB === 1) return `<strong>${nameB}</strong> ${nameA} ${t('isGreatUncleAuntOf')} (${nameLCA} ${t('via')})।`;
+        if (genA === 2 && genB === 2) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areFirstCousins')} (${nameLCA} ${t('via')})।`;
+        if (genA === 3 && genB === 3) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areSecondCousins')} (${nameLCA} ${t('via')})।`;
+        if (genA === 4 && genB === 4) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areThirdCousins')} (${nameLCA} ${t('via')})।`;
+        if (genA === genB) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areNthCousins', { n: genA - 1 })} (${nameLCA} ${t('via')})।`;
+        const [hiG, loG, hiName, loName] = genA > genB ? [genA, genB, nameA, nameB] : [genB, genA, nameB, nameA];
+        const remove = hiG - loG;
+        const cousinBase = Math.min(hiG, loG) - 1;
+        if (cousinBase === 1) {
+          const times = remove === 1 ? t('once') : remove === 2 ? t('twice') : remove + ' ' + t('times');
+          return `<strong>${hiName}</strong> ${loName} के ${t('firstCousinRemoved', { times })} (${nameLCA} ${t('via')})।`;
+        }
+        return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('relatedApart', { n: remove, s: remove > 1 ? 'ों' : '' })} ${nameLCA} ${t('via')}।`;
+      } else {
+        // English relationship descriptions
+        if (genA === 0) {
+          return genB === 1 ? `<strong>${nameA}</strong> is the father of <strong>${nameB}</strong>.`
+               : genB === 2 ? `<strong>${nameA}</strong> is the grandfather of <strong>${nameB}</strong>.`
+               : genB === 3 ? `<strong>${nameA}</strong> is the great-grandfather of <strong>${nameB}</strong>.`
+               : `<strong>${nameA}</strong> is a ${genB}-generation ancestor of <strong>${nameB}</strong>.`;
+        }
+        if (genB === 0) {
+          return genA === 1 ? `<strong>${nameB}</strong> is the father of <strong>${nameA}</strong>.`
+               : genA === 2 ? `<strong>${nameB}</strong> is the grandfather of <strong>${nameA}</strong>.`
+               : genA === 3 ? `<strong>${nameB}</strong> is the great-grandfather of <strong>${nameA}</strong>.`
+               : `<strong>${nameB}</strong> is a ${genA}-generation ancestor of <strong>${nameA}</strong>.`;
+        }
+        if (genA === 1 && genB === 1) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are siblings (father: ${nameLCA}).`;
+        if (genA === 1 && genB === 2) return `<strong>${nameA}</strong> is the uncle of <strong>${nameB}</strong> (via ${nameLCA}).`;
+        if (genA === 2 && genB === 1) return `<strong>${nameB}</strong> is the uncle of <strong>${nameA}</strong> (via ${nameLCA}).`;
+        if (genA === 1 && genB === 3) return `<strong>${nameA}</strong> is the great-uncle of <strong>${nameB}</strong> (via ${nameLCA}).`;
+        if (genA === 3 && genB === 1) return `<strong>${nameB}</strong> is the great-uncle of <strong>${nameA}</strong> (via ${nameLCA}).`;
+        if (genA === 2 && genB === 2) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are first cousins (via ${nameLCA}).`;
+        if (genA === 3 && genB === 3) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are second cousins (via ${nameLCA}).`;
+        if (genA === 4 && genB === 4) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are third cousins (via ${nameLCA}).`;
+        if (genA === genB) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are ${genA - 1}th cousins (via ${nameLCA}).`;
+        const [hiG, loG, hiName, loName] = genA > genB ? [genA, genB, nameA, nameB] : [genB, genA, nameB, nameA];
+        const remove = hiG - loG;
+        const cousinBase = Math.min(hiG, loG) - 1;
+        if (cousinBase === 1) {
+          const times = remove === 1 ? 'once' : remove === 2 ? 'twice' : remove + ' times';
+          return `<strong>${hiName}</strong> is <strong>${loName}</strong>'s first cousin ${times} removed (via ${nameLCA}).`;
+        }
+        return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are related ${remove} generation${remove > 1 ? 's' : ''} apart via ${nameLCA}.`;
+      }
+    }
+
+    relFindBtn.addEventListener('click', () => {
+      const idA = resolveInputId(relA);
+      const idB = resolveInputId(relB);
+
+      relResult.innerHTML = '';
+
+      if (!idA || !idB) {
+        const p = document.createElement('p');
+        p.style.cssText = 'font-family:var(--font-mono);font-size:0.7rem;color:#a03030;margin-top:0.5rem';
+        p.textContent = !idA && !idB ? t('bothNotFound') + '.'
+          : !idA ? `"${relA.value}" ${t('notFound')}.`
+          : `"${relB.value}" ${t('notFound')}.`;
+        relResult.appendChild(p);
+        return;
+      }
+
+      const lcaId = findLCA(idA, idB);
+      if (!lcaId) {
+        const p = document.createElement('p');
+        p.style.cssText = 'font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-muted);margin-top:0.5rem';
+        p.textContent = t('noCommonAncestor') + '.';
+        relResult.appendChild(p);
+        return;
+      }
+
+      const pathA = pathFromTo(idA, lcaId);
+      const pathBFull = pathFromTo(idB, lcaId);
+      const pathB = pathBFull.slice(1, -1);
+      const idBLast = pathBFull[0];
+
+      const wrap = document.createElement('div');
+      wrap.className = 'rel-result';
+
+      const lbl = document.createElement('div');
+      lbl.className   = 'rel-result-label';
+      const icon = document.createElement('svg');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke-width', '2');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<circle cx="7" cy="11" r="3"/><circle cx="17" cy="11" r="3"/><line x1="10" y1="11" x2="14" y2="11"/>';
+      lbl.appendChild(icon);
+      const txt = document.createElement('span');
+      txt.textContent = t('relationship');
+      lbl.appendChild(txt);
+      wrap.appendChild(lbl);
+
+      const pathRow = document.createElement('div');
+      pathRow.className = 'rel-path';
+
+      const addPathNode = (id, cls) => {
+        const span = document.createElement('button');
+        span.className   = 'rel-node ' + cls;
+        span.textContent = dname(id);
+        span.addEventListener('click', () => {
+          closeRel();
+          selectNode(id);
+          centreOnNode(id);
+        });
+        pathRow.appendChild(span);
+      };
+
+      const addArrow = (label) => {
+        const arr = document.createElement('span');
+        arr.className = 'rel-arrow';
+        arr.setAttribute('aria-hidden', 'true');
+        if (label) {
+          arr.style.display = 'flex';
+          arr.style.alignItems = 'center';
+          arr.style.gap = '0.15rem';
+          arr.style.flex = '0 0 auto';
+          arr.style.height = 'auto';
+          arr.style.background = 'none';
+          const txt = document.createElement('span');
+          txt.className = 'rel-arrow-text';
+          txt.textContent = label;
+          arr.appendChild(txt);
+        }
+        pathRow.appendChild(arr);
+      };
+
+      pathA.forEach((id, i) => {
+        if (i === 0) {
+          addPathNode(id, 'start');
+        } else if (id === lcaId) {
+          addArrow();
+          addPathNode(id, 'lca');
+        } else {
+          addArrow();
+          addPathNode(id, 'end');
+        }
+      });
+
+      if (idBLast && idBLast !== lcaId) {
+        pathB.slice().reverse().forEach((id) => {
+          addArrow();
+          addPathNode(id, 'end');
+        });
+
+        addArrow();
+        addPathNode(idBLast, 'start');
+      }
+
+      wrap.appendChild(pathRow);
+
+      const summary = document.createElement('div');
+      summary.className = 'rel-summary';
+      summary.innerHTML = describeRelation(idA, idB, lcaId);
+      wrap.appendChild(summary);
+
+      relResult.appendChild(wrap);
+    });
+
+    // ── URL handling (true links instead of hash) ─────
+    function updateURL(id) {
+      if (!id) return;
+      const url = new URL(window.location);
+      url.searchParams.set('member', encodeURIComponent(id));
+      url.searchParams.set('lang', lang);
+      window.history.replaceState({}, '', url);
+    }
+
+    function restoreFromURL() {
+      const url = new URL(window.location);
+      const memberId = url.searchParams.get('member');
+      const urlLang = url.searchParams.get('lang');
+
+      if (urlLang && (urlLang === 'en' || urlLang === 'hi')) {
+        lang = urlLang;
+        langToggle.textContent = lang === 'en' ? 'हिं' : 'EN';
+      }
+
+      if (memberId && nodeMap.has(memberId)) {
+        selectedId = memberId;
+        updateUIText();
+        render();
+        centreOnNode(memberId);
+        openDrawer(memberId);
+      }
+    }
+
+    // ── Share link ────────────────────────────────────
+    function copyShareLink(id) {
+      const url = new URL(window.location);
+      url.searchParams.set('member', encodeURIComponent(id));
+      url.searchParams.set('lang', lang);
+      
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString())
+          .then(() => showToast(t('linkCopied')))
+          .catch(() => fallbackCopy(url.toString()));
+      } else {
+        fallbackCopy(url.toString());
+      }
+    }
+
+    function fallbackCopy(text) {
+      const inp = document.createElement('input');
+      inp.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      inp.value = text;
+      document.body.appendChild(inp);
+      inp.select();
+      inp.setSelectionRange(0, 99999);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(inp);
+      showToast(ok ? t('linkCopied') : t('copyManually'));
+    }
+
+    // ── Toast ─────────────────────────────────────────
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    // ── PDF link guard ────────────────────────────────
+    pdfLink.addEventListener('click', async e => {
+      try {
+        const r = await fetch(pdfLink.href, { method: 'HEAD' });
+        if (!r.ok) { e.preventDefault(); showToast(t('pdfNotAvailable')); }
+      } catch (_) {
+        e.preventDefault(); showToast(t('pdfNotAvailable'));
+      }
+    });
+
+    // ── Resize ────────────────────────────────────────
+    window.addEventListener('resize', resizeCanvas);
+
+    // ── Load data from lineage-en.yaml + lineage-hi.yaml ─────
+    async function loadData() {
       const [yamlEnText, yamlHiText] = await Promise.all([
         fetch('lineage-en.yaml').then(r => r.text()),
-        fetch('lineage-hi.yaml').then(r => r.text())
+        fetch('lineage-hi.yaml').then(r => r.text()),
       ]);
 
       const treeEn = jsyaml.load(yamlEnText);
       const treeHi = jsyaml.load(yamlHiText);
 
-      let currentLang = 'en';
-      let selectedNodeId = null;
-      let searchTerm = '';
+      function walk(enNode, hiNode, parentId, depth, pathPrefix) {
+        const id = parentId === null ? 'root' : pathPrefix;
+        const childrenEn  = enNode.children || [];
+        const childrenIds = childrenEn.map((_, i) =>
+          parentId === null ? String(i) : `${pathPrefix}-${i}`
+        );
 
-      const nodeMap = new Map();
-      const idMap = new Map();
-      const allNames = [];
-
-      function walk(enNode, hiNode, parentEnName = null, depth = 0) {
-        const nameEn = enNode.name;
-        const nameHi = hiNode.name;
-        const entry = {
-          nameEn,
-          nameHi,
-          parentEnName,
-          children: enNode.children || [],
-          depth
-        };
-        nodeMap.set(nameEn, entry);
-        idMap.set(nameEn, entry);
-        allNames.push({ nameEn, nameHi });
-
-        if (enNode.children) {
-          enNode.children.forEach((childEn, i) => {
-            const childHi = hiNode.children[i];
-            walk(childEn, childHi, nameEn, depth + 1);
-          });
-        }
-      }
-
-      walk(treeEn, treeHi);
-
-      const hindiToEn = new Map();
-      allNames.forEach(({ nameEn, nameHi }) => hindiToEn.set(nameHi, nameEn));
-
-      const treeRoot = document.getElementById('tree-root');
-      const treeView = document.getElementById('tree-view');
-      const graphView = document.getElementById('graph-view');
-      const graphCanvas = document.getElementById('graph-canvas');
-      const ctx = graphCanvas.getContext('2d');
-      const loadingEl = document.getElementById('tree-loading');
-      const headerMeta = document.getElementById('header-meta');
-      const searchBanner = document.getElementById('search-banner');
-      const searchInput = document.getElementById('search-input');
-      const ancestorPath = document.getElementById('ancestor-path');
-
-      function displayName(entry) {
-        return currentLang === 'en' ? entry.nameEn : entry.nameHi;
-      }
-
-      function buildTreeDOM(entry, expandedSet) {
-        const ul = document.createElement('ul');
-        ul.className = 'tree-children' + (expandedSet.has(entry.nameEn) ? ' open' : '');
-
-        (entry.children || []).forEach(childEn => {
-          const childEntry = nodeMap.get(childEn.name);
-          const li = document.createElement('li');
-          li.className = 'tree-node';
-          li.dataset.id = childEntry.nameEn;
-
-          const row = document.createElement('div');
-          row.className = 'node-row';
-          li.appendChild(row);
-
-          const chevron = document.createElement('span');
-          chevron.className = 'node-chevron' + ((childEntry.children && childEntry.children.length) ? '' : ' leaf');
-          if (expandedSet.has(childEntry.nameEn)) chevron.classList.add('open');
-          chevron.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-          row.appendChild(chevron);
-
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'node-name' + (currentLang === 'hi' ? ' devanagari' : '');
-          nameSpan.textContent = displayName(childEntry);
-          row.appendChild(nameSpan);
-
-          const shareBtn = document.createElement('button');
-          shareBtn.className = 'node-share-btn';
-          shareBtn.title = 'Copy link';
-          shareBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
-          row.appendChild(shareBtn);
-
-          li.appendChild(row);
-
-          if (childEntry.children && childEntry.children.length) {
-            const childUl = buildTreeDOM(childEntry, expandedSet);
-            li.appendChild(childUl);
-          }
-
-          ul.appendChild(li);
+        nodeMap.set(id, {
+          id,
+          nameEn: enNode.name,
+          nameHi: hiNode ? hiNode.name : enNode.name,
+          parentId,
+          childIds: childrenIds,
+          depth,
+          _descCount: null,
         });
 
-        return ul;
-      }
-
-      function renderTree(expandedSet = new Set()) {
-        treeRoot.innerHTML = '';
-        const rootEntry = nodeMap.get(treeEn.name);
-        const ul = buildTreeDOM(rootEntry, expandedSet);
-        ul.classList.add('tree-root');
-        treeRoot.appendChild(ul);
-      }
-
-      function updateHash() {
-        if (!selectedNodeId) {
-          history.replaceState(null, '', window.location.pathname);
-          return;
-        }
-        const entry = nodeMap.get(selectedNodeId);
-        const name = currentLang === 'en' ? entry.nameEn : entry.nameHi;
-        const hash = `#${currentLang}~${encodeURIComponent(name)}`;
-        history.replaceState(null, '', hash);
-      }
-
-      function restoreFromHash() {
-        const hash = window.location.hash.substring(1);
-        if (!hash) return;
-        const parts = hash.split('~');
-        if (parts.length >= 2) {
-          const lang = parts[0];
-          const name = decodeURIComponent(parts.slice(1).join('~'));
-          if (lang === 'en' || lang === 'hi') {
-            setLanguage(lang, false);
-            const entry = lang === 'en'
-              ? nodeMap.get(name)
-              : (hindiToEn.get(name) ? nodeMap.get(hindiToEn.get(name)) : null);
-            if (entry) {
-              selectNode(entry.nameEn);
-            }
-          }
-        }
-      }
-
-      function selectNode(id) {
-        selectedNodeId = id;
-        openDrawer(id);
-        updateAncestorPath(id);
-        updateHash();
-        applySearchHighlight();
-      }
-
-      function openDrawer(id) {
-        const entry = nodeMap.get(id);
-        document.getElementById('drawer-name').textContent = displayName(entry);
-        document.getElementById('drawer-name').className = 'drawer-name' + (currentLang === 'hi' ? ' devanagari' : '');
-        document.getElementById('drawer-gen').textContent = `Generation ${entry.depth + 1}`;
-
-        const chainDiv = document.getElementById('drawer-chain');
-        chainDiv.innerHTML = '';
-        let anc = entry;
-        const chainNames = [];
-        while (anc) {
-          chainNames.unshift(anc);
-          anc = anc.parentEnName ? nodeMap.get(anc.parentEnName) : null;
-        }
-        chainNames.forEach((a, i) => {
-          if (i > 0) {
-            const sep = document.createElement('span');
-            sep.className = 'chain-sep';
-            sep.textContent = '→';
-            chainDiv.appendChild(sep);
-          }
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'chain-name' + (a.nameEn === entry.nameEn ? ' current-node' : '');
-          nameSpan.textContent = displayName(a);
-          nameSpan.style.cursor = a.nameEn !== entry.nameEn ? 'pointer' : 'default';
-          nameSpan.addEventListener('click', () => { if (a.nameEn !== entry.nameEn) selectNode(a.nameEn); });
-          chainDiv.appendChild(nameSpan);
-        });
-
-        const childrenCount = (entry.children || []).length;
-        document.getElementById('drawer-stats').innerHTML = `
-          <div class="drawer-stat"><span class="stat-number">${childrenCount}</span><span class="stat-label">Children</span></div>
-        `;
-        const childrenSection = document.getElementById('drawer-children-section');
-        const childrenList = document.getElementById('drawer-children');
-        if (childrenCount) {
-          childrenSection.style.display = '';
-          childrenList.innerHTML = '';
-          entry.children.forEach(childEn => {
-            const childEntry = nodeMap.get(childEn.name);
-            const pill = document.createElement('span');
-            pill.className = 'child-pill';
-            pill.textContent = displayName(childEntry);
-            pill.addEventListener('click', () => selectNode(childEntry.nameEn));
-            childrenList.appendChild(pill);
-          });
-        } else {
-          childrenSection.style.display = 'none';
-        }
-
-        document.getElementById('drawer').classList.add('open');
-        document.getElementById('drawer-overlay').classList.add('open');
-      }
-
-      function closeDrawer() {
-        document.getElementById('drawer').classList.remove('open');
-        document.getElementById('drawer-overlay').classList.remove('open');
-      }
-
-      document.getElementById('drawer-close').addEventListener('click', closeDrawer);
-      document.getElementById('drawer-overlay').addEventListener('click', closeDrawer);
-
-      function updateAncestorPath(id) {
-        ancestorPath.innerHTML = '';
-        const entry = nodeMap.get(id);
-        let anc = entry;
-        const ancestors = [];
-        while (anc) {
-          ancestors.unshift(anc);
-          anc = anc.parentEnName ? nodeMap.get(anc.parentEnName) : null;
-        }
-        ancestors.forEach((a, i) => {
-          if (i > 0) {
-            const sep = document.createElement('span');
-            sep.className = 'anc-sep';
-            sep.textContent = '›';
-            ancestorPath.appendChild(sep);
-          }
-          const chip = document.createElement('span');
-          chip.className = 'anc-chip' + (a.nameEn === entry.nameEn ? ' current' : '');
-          chip.textContent = displayName(a);
-          chip.addEventListener('click', () => { if (a.nameEn !== entry.nameEn) selectNode(a.nameEn); });
-          ancestorPath.appendChild(chip);
+        childrenEn.forEach((childEn, i) => {
+          const childHi = hiNode && hiNode.children ? hiNode.children[i] : null;
+          walk(childEn, childHi, id, depth + 1, childrenIds[i]);
         });
       }
 
-      function searchNodes(term) {
-        const results = [];
-        if (term.length < 1) return results;
-        const lowerTerm = term.toLowerCase();
-        allNames.forEach(({ nameEn, nameHi }) => {
-          const compare = currentLang === 'en' ? nameEn : nameHi;
-          if (compare.toLowerCase().includes(lowerTerm)) {
-            results.push(nameEn);
-          }
-        });
-        return results;
+      walk(treeEn, treeHi, null, 0, null);
+    }
+
+    // ── Init ──────────────────────────────────────────
+    async function init() {
+      try {
+        await loadData();
+      } catch (err) {
+        loadingScreen.style.display = 'none';
+        errorScreen.style.display   = 'flex';
+        errorMsg.textContent = err.message;
+        return;
       }
 
-      function applySearchHighlight() {
-        document.querySelectorAll('.search-match').forEach(el => el.classList.remove('search-match'));
-        if (!searchTerm) {
-          searchBanner.style.display = 'none';
-          return;
-        }
-        const results = searchNodes(searchTerm);
-        if (results.length === 0) {
-          searchBanner.style.display = 'block';
-          searchBanner.innerHTML = `No matches for “${searchTerm}”.`;
-          return;
-        }
-        if (results.length === 1 && results[0] === selectedNodeId) {
-          searchBanner.style.display = 'none';
-        } else {
-          searchBanner.style.display = 'block';
-          searchBanner.innerHTML = `Found <strong>${results.length}</strong> match${results.length > 1 ? 'es' : ''} for “${searchTerm}”.`;
-        }
-        document.querySelectorAll('.node-row').forEach(row => {
-          const li = row.closest('.tree-node');
-          if (!li) return;
-          const id = li.dataset.id;
-          if (results.includes(id)) {
-            row.classList.add('search-match');
-            expandAncestors(id);
-          }
-        });
-      }
+      updateUIText();
 
-      function expandAncestors(id) {
-        let entry = nodeMap.get(id);
-        while (entry && entry.parentEnName) {
-          const parentLi = document.querySelector(`.tree-node[data-id="${entry.parentEnName}"]`);
-          if (parentLi) {
-            const childUl = parentLi.querySelector(':scope > .tree-children');
-            if (childUl) childUl.classList.add('open');
-            const chevron = parentLi.querySelector(':scope > .node-row .node-chevron');
-            if (chevron) chevron.classList.add('open');
-          }
-          entry = nodeMap.get(entry.parentEnName);
+      resizeCanvas();
+      buildLayout();
+      fitToScreen(100);
+
+      loadingScreen.classList.add('fade-out');
+      setTimeout(() => { loadingScreen.style.display = 'none'; }, 420);
+
+      restoreFromURL();
+
+      if (!selectedId) {
+        const roots = [...nodeMap.values()].filter(n => !n.parentId);
+        if (roots.length) {
+          selectedId = roots[0].id;
+          render();
         }
       }
+    }
 
-      searchInput.addEventListener('input', () => {
-        searchTerm = searchInput.value.trim();
-        applySearchHighlight();
-      });
+    retryBtn.addEventListener('click', () => {
+      errorScreen.style.display = 'none';
+      loadingScreen.style.display = 'flex';
+      loadingScreen.classList.remove('fade-out');
+      init();
+    });
 
-      treeRoot.addEventListener('click', (e) => {
-        const row = e.target.closest('.node-row');
-        if (!row) return;
-        const li = row.closest('.tree-node');
-        const id = li.dataset.id;
+    init();
 
-        if (e.target.closest('.node-share-btn')) {
-          e.stopPropagation();
-          const entry = nodeMap.get(id);
-          const name = currentLang === 'en' ? entry.nameEn : entry.nameHi;
-          const url = `${window.location.origin}${window.location.pathname}#${currentLang}~${encodeURIComponent(name)}`;
-          navigator.clipboard.writeText(url).then(() => {
-            showToast('Link copied to clipboard');
-          });
-          return;
-        }
-
-        selectNode(id);
-
-        const childUl = li.querySelector(':scope > .tree-children');
-        const chevron = li.querySelector(':scope > .node-row .node-chevron');
-        if (childUl) {
-          childUl.classList.toggle('open');
-          if (chevron) chevron.classList.toggle('open');
-        }
-      });
-
-      const viewBtns = document.querySelectorAll('.view-btn');
-      viewBtns.forEach(btn => btn.addEventListener('click', () => {
-        const view = btn.dataset.view;
-        viewBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (view === 'tree') {
-          treeView.style.display = 'block';
-          graphView.style.display = 'none';
-        } else {
-          treeView.style.display = 'none';
-          graphView.style.display = 'block';
-          drawGraph(selectedNodeId);
-        }
-      }));
-
-      const langBtns = document.querySelectorAll('.lang-btn');
-      function setLanguage(lang, updateUI = true) {
-        currentLang = lang;
-        langBtns.forEach(b => b.classList.remove('active'));
-        document.querySelector(`.lang-btn[data-lang="${lang}"]`).classList.add('active');
-        const totalNodes = nodeMap.size;
-        headerMeta.innerHTML = `${totalNodes} members<br>Generation 1 → ${Math.max(...[...nodeMap.values()].map(e => e.depth)) + 1}`;
-        renderTree();
-        if (selectedNodeId) {
-          updateAncestorPath(selectedNodeId);
-          updateHash();
-        }
-        applySearchHighlight();
-        if (graphView.style.display !== 'none') drawGraph(selectedNodeId);
-        if (document.getElementById('drawer').classList.contains('open') && selectedNodeId) {
-          openDrawer(selectedNodeId);
-        }
-      }
-      langBtns.forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
-
-      let graphRootId = null;
-      let panX = 0, panY = 0, scale = 1;
-      let nodesForGraph = [];
-      let isPanning = false, startPanX, startPanY;
-      let lastGraphRootRendered = null;
-
-      function getGraphNodes(rootId) {
-        const entry = nodeMap.get(rootId);
-        const nodes = [];
-        const edges = [];
-        function traverse(nodeEntry, x, y, level) {
-          nodes.push({ id: nodeEntry.nameEn, x, y, depth: level });
-          const children = nodeEntry.children || [];
-          const childYStart = y - (children.length - 1) * 80 / 2;
-          children.forEach((childEn, i) => {
-            const childEntry = nodeMap.get(childEn.name);
-            const childX = x + 200;
-            const childY = childYStart + i * 80;
-            edges.push({ from: nodeEntry.nameEn, to: childEntry.nameEn });
-            traverse(childEntry, childX, childY, level + 1);
-          });
-        }
-        traverse(entry, 0, 0, 0);
-        return { nodes, edges };
-      }
-
-      function drawGraph(rootId) {
-        graphRootId = rootId;
-        if (!rootId) {
-          graphCanvas.style.display = 'none';
-          return;
-        }
-        graphCanvas.style.display = 'block';
-        const { nodes, edges } = getGraphNodes(rootId);
-        nodesForGraph = nodes;
-
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        nodes.forEach(n => {
-          if (n.x < minX) minX = n.x;
-          if (n.x > maxX) maxX = n.x;
-          if (n.y < minY) minY = n.y;
-          if (n.y > maxY) maxY = n.y;
-        });
-
-        const width = (maxX - minX) + 300;
-        const height = (maxY - minY) + 200;
-        graphCanvas.width = Math.max(800, width);
-        graphCanvas.height = Math.max(600, height);
-
-        if (rootId !== lastGraphRootRendered) {
-          panX = 0;
-          panY = 0;
-          scale = 1;
-          lastGraphRootRendered = rootId;
-        }
-
-        renderGraphCanvas(nodes, edges);
-      }
-
-      function renderGraphCanvas(nodes, edges) {
-        ctx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
-        ctx.save();
-        ctx.translate(panX, panY);
-        ctx.scale(scale, scale);
-
-        ctx.strokeStyle = '#b09a82';
-        ctx.lineWidth = 1;
-        edges.forEach(e => {
-          const from = nodes.find(n => n.id === e.from);
-          const to = nodes.find(n => n.id === e.to);
-          if (from && to) {
-            ctx.beginPath();
-            ctx.moveTo(from.x + 100, from.y + 50);
-            ctx.lineTo(to.x + 100, to.y + 50);
-            ctx.stroke();
-          }
-        });
-
-        nodes.forEach(n => {
-          const entry = nodeMap.get(n.id);
-          const name = displayName(entry);
-          ctx.font = currentLang === 'hi'
-            ? '500 14px "Noto Serif Devanagari", serif'
-            : '500 14px "Gelasio", serif';
-          const textWidth = ctx.measureText(name).width;
-          const boxWidth = textWidth + 20;
-          const boxHeight = 30;
-          const x = n.x + 100 - boxWidth / 2;
-          const y = n.y + 50 - boxHeight / 2;
-
-          ctx.fillStyle = '#fffaf3';
-          ctx.strokeStyle = n.id === selectedNodeId ? '#5f3b23' : '#b09a82';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(x, y, boxWidth, boxHeight, 4);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = n.id === selectedNodeId ? '#5f3b23' : '#1e1a17';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(name, n.x + 100, n.y + 50);
-        });
-
-        ctx.restore();
-      }
-
-      graphCanvas.addEventListener('click', (e) => {
-        if (isPanning) return;
-        const rect = graphCanvas.getBoundingClientRect();
-        const mouseX = (e.clientX - rect.left - panX) / scale;
-        const mouseY = (e.clientY - rect.top - panY) / scale;
-        const node = nodesForGraph.find(n => {
-          const entry = nodeMap.get(n.id);
-          const name = displayName(entry);
-          const textWidth = ctx.measureText(name).width;
-          const boxWidth = textWidth + 20;
-          const boxHeight = 30;
-          const x = n.x + 100 - boxWidth / 2;
-          const y = n.y + 50 - boxHeight / 2;
-          return mouseX >= x && mouseX <= x + boxWidth && mouseY >= y && mouseY <= y + boxHeight;
-        });
-        if (node) selectNode(node.id);
-      });
-
-      graphCanvas.addEventListener('mousedown', (e) => {
-        isPanning = true;
-        startPanX = e.clientX - panX;
-        startPanY = e.clientY - panY;
-        graphCanvas.style.cursor = 'grabbing';
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!isPanning) return;
-        panX = e.clientX - startPanX;
-        panY = e.clientY - startPanY;
-        if (graphRootId) {
-          const { nodes, edges } = getGraphNodes(graphRootId);
-          nodesForGraph = nodes;
-          renderGraphCanvas(nodes, edges);
-        }
-      });
-
-      window.addEventListener('mouseup', () => {
-        isPanning = false;
-        graphCanvas.style.cursor = 'grab';
-      });
-
-      graphCanvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const zoomIntensity = 0.1;
-        const wheel = e.deltaY < 0 ? 1 : -1;
-        const zoom = Math.exp(wheel * zoomIntensity);
-        scale *= zoom;
-        const rect = graphCanvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-        panX = mouseX - (mouseX - panX) * zoom;
-        panY = mouseY - (mouseY - panY) * zoom;
-        if (graphRootId) {
-          const { nodes, edges } = getGraphNodes(graphRootId);
-          nodesForGraph = nodes;
-          renderGraphCanvas(nodes, edges);
-        }
-      }, { passive: false });
-
-      const relOverlay = document.getElementById('rel-overlay');
-      const relOpenBtn = document.getElementById('rel-open-btn');
-      const relCloseBtn = document.getElementById('rel-close');
-      const relFindBtn = document.getElementById('rel-find-btn');
-      const inputA = document.getElementById('rel-input-a');
-      const inputB = document.getElementById('rel-input-b');
-      const acA = document.getElementById('ac-a');
-      const acB = document.getElementById('ac-b');
-      const relResult = document.getElementById('rel-result');
-
-      relOpenBtn.addEventListener('click', () => relOverlay.classList.add('open'));
-      relCloseBtn.addEventListener('click', () => relOverlay.classList.remove('open'));
-      relOverlay.addEventListener('click', (e) => { if (e.target === relOverlay) relOverlay.classList.remove('open'); });
-
-      function autocomplete(input, acList) {
-        const term = input.value.toLowerCase();
-        acList.innerHTML = '';
-        if (term.length < 1) { acList.classList.remove('show'); return; }
-        const matches = allNames.filter(({ nameEn, nameHi }) => {
-          const compare = currentLang === 'en' ? nameEn : nameHi;
-          return compare.toLowerCase().includes(term);
-        }).slice(0, 10);
-        if (matches.length) {
-          matches.forEach(m => {
-            const div = document.createElement('div');
-            div.className = 'autocomplete-item';
-            div.textContent = currentLang === 'en' ? m.nameEn : m.nameHi;
-            div.addEventListener('click', () => {
-              input.value = div.textContent;
-              acList.classList.remove('show');
-            });
-            acList.appendChild(div);
-          });
-          acList.classList.add('show');
-        } else {
-          acList.classList.remove('show');
-        }
-      }
-
-      inputA.addEventListener('input', () => autocomplete(inputA, acA));
-      inputB.addEventListener('input', () => autocomplete(inputB, acB));
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.modal-input-wrap')) {
-          acA.classList.remove('show');
-          acB.classList.remove('show');
-        }
-      });
-
-      function findLCA(nameA, nameB) {
-        const ancestorsA = [];
-        let entryA = nameA ? (currentLang === 'en' ? nodeMap.get(nameA) : (hindiToEn.get(nameA) ? nodeMap.get(hindiToEn.get(nameA)) : null)) : null;
-        while (entryA) {
-          ancestorsA.push(entryA.nameEn);
-          entryA = entryA.parentEnName ? nodeMap.get(entryA.parentEnName) : null;
-        }
-        let entryB = nameB ? (currentLang === 'en' ? nodeMap.get(nameB) : (hindiToEn.get(nameB) ? nodeMap.get(hindiToEn.get(nameB)) : null)) : null;
-        while (entryB) {
-          if (ancestorsA.includes(entryB.nameEn)) {
-            return entryB.nameEn;
-          }
-          entryB = entryB.parentEnName ? nodeMap.get(entryB.parentEnName) : null;
-        }
-        return null;
-      }
-
-      relFindBtn.addEventListener('click', () => {
-        const valA = inputA.value.trim();
-        const valB = inputB.value.trim();
-        if (!valA || !valB) return;
-        const nameA = currentLang === 'en' ? valA : (hindiToEn.get(valA) ? hindiToEn.get(valA) : '');
-        const nameB = currentLang === 'en' ? valB : (hindiToEn.get(valB) ? hindiToEn.get(valB) : '');
-        if (!nodeMap.has(nameA) || !nodeMap.has(nameB)) {
-          relResult.style.display = 'block';
-          relResult.innerHTML = '<p style="color:#b33;">Name not found.</p>';
-          return;
-        }
-        const lcaId = findLCA(nameA, nameB);
-        if (!lcaId) {
-          relResult.style.display = 'block';
-          relResult.innerHTML = '<p>No common ancestor found (different root?).</p>';
-          return;
-        }
-        const entryA = nodeMap.get(nameA);
-        const entryB = nodeMap.get(nameB);
-        const lcaEntry = nodeMap.get(lcaId);
-
-        function pathFromAncestor(descendantId, ancestorId) {
-          const path = [];
-          let cur = nodeMap.get(descendantId);
-          while (cur && cur.nameEn !== ancestorId) {
-            path.unshift(cur);
-            cur = cur.parentEnName ? nodeMap.get(cur.parentEnName) : null;
-          }
-          path.unshift(lcaEntry);
-          return path;
-        }
-
-        const pathA = pathFromAncestor(nameA, lcaId);
-        const pathB = pathFromAncestor(nameB, lcaId);
-
-        let html = '<div class="rel-result-label">Relationship</div>';
-        html += '<div class="rel-path-display">';
-        pathA.forEach((n, i) => {
-          if (i > 0) html += '<span class="rel-path-arrow">→</span>';
-          html += `<span class="rel-path-node node-a">${displayName(n)}</span>`;
-        });
-        html += '<span class="rel-path-arrow" style="margin:0 0.5rem;">⬌</span>';
-        pathB.slice().reverse().forEach((n, i) => {
-          if (i > 0) html += '<span class="rel-path-arrow">→</span>';
-          html += `<span class="rel-path-node node-b">${displayName(n)}</span>`;
-        });
-        html += '</div>';
-
-        const genA = entryA.depth - lcaEntry.depth;
-        const genB = entryB.depth - lcaEntry.depth;
-        let relation = '';
-        if (genA === 0 && genB === 0) relation = 'Same person';
-        else if (genA === 0) relation = `${displayName(entryA)} is the ancestor of ${displayName(entryB)} (${genB} generation${genB > 1 ? 's' : ''} down)`;
-        else if (genB === 0) relation = `${displayName(entryB)} is the ancestor of ${displayName(entryA)} (${genA} generation${genA > 1 ? 's' : ''} down)`;
-        else if (genA === genB) relation = `They are ${genA}-generation cousins (common ancestor: ${displayName(lcaEntry)})`;
-        else {
-          const diff = Math.abs(genA - genB);
-          const elder = genA > genB ? displayName(entryA) : displayName(entryB);
-          const younger = genA > genB ? displayName(entryB) : displayName(entryA);
-          relation = `${elder} is ${diff} generation${diff > 1 ? 's' : ''} ${genA > genB ? 'above' : 'below'} ${younger} (common ancestor: ${displayName(lcaEntry)})`;
-        }
-
-        html += `<div class="rel-summary">${relation}</div>`;
-        relResult.innerHTML = html;
-        relResult.style.display = 'block';
-      });
-
-      function showToast(msg) {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 2000);
-      }
-
-      document.getElementById('drawer-share').addEventListener('click', () => {
-        if (!selectedNodeId) return;
-        const entry = nodeMap.get(selectedNodeId);
-        const name = currentLang === 'en' ? entry.nameEn : entry.nameHi;
-        const url = `${window.location.origin}${window.location.pathname}#${currentLang}~${encodeURIComponent(name)}`;
-        navigator.clipboard.writeText(url).then(() => showToast('Link copied to clipboard'));
-      });
-
-      loadingEl.style.display = 'none';
-      treeRoot.style.display = 'block';
-      setLanguage('en', false);
-      renderTree();
-      restoreFromHash();
-      if (!selectedNodeId) {
-        selectNode(treeEn.name);
-      }
-      headerMeta.innerHTML = `${nodeMap.size} members<br>Generation 1 → ${Math.max(...[...nodeMap.values()].map(e => e.depth)) + 1}`;
-    })();
+  })();
   </script>
 </body>
 </html>
