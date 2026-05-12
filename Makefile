@@ -31,7 +31,6 @@ generate: thumbnails photos bookmarks projects music subpages
 build: generate
 	quarto render
 	_scripts/copy_originals_to_site.sh
-	sh _scripts/copy_lineage_pdf.sh
 	@echo "Site built (RSS generated automatically by Quarto post-render)."
 
 rss:

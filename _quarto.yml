@@ -49,6 +49,7 @@ format:
       - resume/*.html
       - resume/*.pdf
       - workout/index.html
+      - lineage/**
       - rss.xml
       - rss.xsl
     toc: false
