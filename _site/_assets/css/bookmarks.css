@@ -223,8 +223,9 @@ body[class*="page-custom"] {
 @media (max-width: 768px) {
   body {
     padding-top: 32px !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    /* Use a very small horizontal gutter on mobile to reduce wasted space */
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
   }
   
   .bookmarks-container {
@@ -302,8 +303,9 @@ body[class*="page-custom"] {
 
 @media (max-width: 480px) {
   body {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
+    /* Keep tiny horizontal gutter on narrow phones */
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
   }
   
   .bookmarks-scroll {

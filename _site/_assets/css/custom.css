@@ -58,14 +58,18 @@ body {
 /* Mobile: Reduce body padding for better space usage */
 @media (max-width: 768px) {
     body {
-        padding: 0.25rem;
+        /* Very small horizontal gutter on mobile to avoid wasted space */
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
         padding-top: 45px;
     }
 }
 
 @media (max-width: 480px) {
     body {
-        padding: 0;
+        /* Tighten further on small phones while preserving top spacing */
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
         padding-top: 45px;
     }
 }
@@ -184,8 +188,9 @@ body {
 /* Mobile: Adjust content padding and remove sidenote space */
 @media (max-width: 900px) {
     #quarto-content {
-        padding: 2rem 1rem;
-        padding-right: 1rem;
+        /* Keep a very small horizontal gutter on narrow screens */
+        padding: 2rem 0.5rem;
+        padding-right: 0.5rem;
         max-width: 100%;
     }
 }
