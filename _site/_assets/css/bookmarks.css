@@ -237,7 +237,7 @@ body[class*="page-custom"] {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 1rem;
-    padding: 1rem;
+    padding: 1rem 0.4375rem;
     margin: 0;
     width: 100%;
   }
@@ -246,9 +246,9 @@ body[class*="page-custom"] {
     width: 100%;
     max-width: 100%;
     height: auto;
-    aspect-ratio: 520 / 582;
+    aspect-ratio: 520 / 682;
     display: grid;
-    grid-template-rows: minmax(0, 76fr) minmax(0, 24fr);
+    grid-template-rows: minmax(0, 66fr) minmax(0, 34fr);
     overflow: hidden;
   }
 
