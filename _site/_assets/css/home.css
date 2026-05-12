@@ -15,8 +15,8 @@ body.home {
 /* Mobile: tighten home page horizontal padding */
 @media (max-width: 768px) {
     body.home {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
         padding-top: 1.25rem;
         padding-bottom: 1.25rem;
     }
@@ -24,8 +24,8 @@ body.home {
 
 @media (max-width: 480px) {
     body.home {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 }
 

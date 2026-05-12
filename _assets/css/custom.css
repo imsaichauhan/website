@@ -58,18 +58,18 @@ body {
 /* Mobile: Reduce body padding for better space usage */
 @media (max-width: 768px) {
     body {
-        /* Very small horizontal gutter on mobile to avoid wasted space */
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
+        /* Tight mobile gutter: 0.25rem to save space while keeping readability */
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
         padding-top: 45px;
     }
 }
 
 @media (max-width: 480px) {
     body {
-        /* Tighten further on small phones while preserving top spacing */
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
+        /* Small phones: minimal gutter */
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
         padding-top: 45px;
     }
 }
@@ -188,24 +188,24 @@ body {
 /* Mobile: Adjust content padding and remove sidenote space */
 @media (max-width: 900px) {
     #quarto-content {
-        /* Keep a very small horizontal gutter on narrow screens */
-        padding: 2rem 0.5rem;
-        padding-right: 0.5rem;
+        /* Narrow screens: tighten inner content horizontal padding */
+        padding: 2rem 0.25rem;
+        padding-right: 0.25rem;
         max-width: 100%;
     }
 }
 
 @media (max-width: 768px) {
     #quarto-content {
-        padding: 1.5rem 0.5rem;
-        padding-right: 0.5rem;
+        padding: 1.5rem 0.25rem;
+        padding-right: 0.25rem;
     }
 }
 
 @media (max-width: 480px) {
     #quarto-content {
-        padding: 1rem 0.25rem;
-        padding-right: 0.25rem;
+        padding: 1rem 0.125rem;
+        padding-right: 0.125rem;
     }
 }
 
