@@ -5,11 +5,15 @@
     function initTOC() {
         const toc = document.querySelector('nav#TOC');
         if (!toc) return;
+        toc.classList.remove('toc-ready');
         
         const tocTitle = toc.querySelector('h2#toc-title');
         const tocList = toc.querySelector('ul');
         
-        if (!tocTitle || !tocList) return;
+        if (!tocTitle || !tocList) {
+            toc.classList.add('toc-ready');
+            return;
+        }
         
         // Start collapsed
         let isExpanded = false;
@@ -188,6 +192,8 @@
         window.addEventListener('resize', function() {
             setTimeout(checkCollisions, 100);
         });
+
+        toc.classList.add('toc-ready');
         
         console.log('TOC initialized: ' + sections.length + ' sections tracked');
     }

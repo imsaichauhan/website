@@ -411,6 +411,20 @@
 
 /* Mobile optimization for wide tables in project pages */
 @media (max-width: 768px) {
+    body > p,
+    body > ul,
+    body > ol,
+    body > blockquote {
+        font-size: 1.0625rem;
+        line-height: 1.75;
+    }
+
+    body > ul li,
+    body > ol li {
+        font-size: inherit;
+        line-height: inherit;
+    }
+
     main table {
         font-size: 0.75rem !important;
         display: block;

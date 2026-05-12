@@ -150,6 +150,11 @@ body {
     align-items: center;
 }
 
+/* Avoid date/reading-time flicker before JS merges metadata */
+html:not(.reading-time-ready) #title-block-header .date {
+    visibility: hidden;
+}
+
 /* Reading time display */
 .reading-time {
     font-size: 0.8rem;
@@ -1637,6 +1642,14 @@ nav#TOC {
     background-color: transparent !important;
     transition: opacity 0.3s ease !important;
     border-left: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Reveal TOC only after JS initializes collapsed state and handlers */
+nav#TOC.toc-ready {
+    opacity: 1 !important;
+    pointer-events: auto !important;
 }
 
 nav#TOC h2#toc-title {
@@ -1669,6 +1682,11 @@ nav#TOC ul {
     padding: 0 !important;
     margin: 0 !important;
     border: none !important;
+}
+
+/* Keep the top-level list hidden before JS applies initial collapsed state */
+nav#TOC > ul {
+    display: none;
 }
 
 nav#TOC > ul > li {
