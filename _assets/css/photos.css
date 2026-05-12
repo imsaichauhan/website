@@ -29,8 +29,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Photos page: Keep some body padding on mobile */
 @media (max-width: 768px) {
   body {
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
+    padding-left: 0.4375rem !important;
+    padding-right: 0.4375rem !important;
   }
 }
 
@@ -262,8 +262,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
    ----------------------------- */
 .collection-header { 
   margin-bottom: 2rem;
-  padding-left: 0.25rem;
-  padding-right: 0.25rem;
+  padding-left: 0.4375rem;
+  padding-right: 0.4375rem;
 }
 
 .back-link { color: var(--brand-blue); text-decoration: none; margin-bottom: 1rem; display: inline-block; }
@@ -275,8 +275,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   /* Increased gap for more breathing room between thumbnails */
   gap: 24px;
   margin-bottom: 2rem;
-  padding-left: 0.25rem;
-  padding-right: 0.25rem;
+  padding-left: 0.4375rem;
+  padding-right: 0.4375rem;
 }
 
 .photo-grid .photo-grid-item,
@@ -539,17 +539,17 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   .collections-table thead th[class*="px-"],
   .collections-table td[class*="py-"],
   .collections-table thead th[class*="py-"] {
-    padding: 0.5rem 0.25rem !important;
+    padding: 0.5rem 0.4375rem !important;
   }
   
   .collections-table thead th:first-child,
   .collections-table tbody td:first-child {
-    padding-left: 0.25rem !important;
+    padding-left: 0.4375rem !important;
   }
   
   .collections-table thead th:last-child,
   .collections-table tbody td:last-child {
-    padding-right: 0.25rem !important;
+    padding-right: 0.4375rem !important;
   }
   
   /* Show 2 preview thumbnails on mobile - override hidden class */

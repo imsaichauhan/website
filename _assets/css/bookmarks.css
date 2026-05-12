@@ -224,8 +224,8 @@ body[class*="page-custom"] {
   body {
     padding-top: 32px !important;
     /* Tight mobile gutter */
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
+    padding-left: 0.4375rem !important;
+    padding-right: 0.4375rem !important;
   }
   
   .bookmarks-container {
@@ -304,8 +304,8 @@ body[class*="page-custom"] {
 @media (max-width: 480px) {
   body {
     /* Keep tiny horizontal gutter on narrow phones */
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
+    padding-left: 0.4375rem !important;
+    padding-right: 0.4375rem !important;
   }
   
   .bookmarks-scroll {

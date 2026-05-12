@@ -10,16 +10,16 @@
     .now-content {
         max-width: 100%;
         padding-top: 4rem;
-        padding-left: 0.25rem !important;
-        padding-right: 0.25rem !important;
+        padding-left: 0.4375rem !important;
+        padding-right: 0.4375rem !important;
     }
 }
 
 @media (max-width: 480px) {
     .now-content {
         padding-top: 3rem;
-        padding-left: 0.25rem !important;
-        padding-right: 0.25rem !important;
+        padding-left: 0.4375rem !important;
+        padding-right: 0.4375rem !important;
     }
 }
 

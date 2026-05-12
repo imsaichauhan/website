@@ -58,18 +58,18 @@ body {
 /* Mobile: Reduce body padding for better space usage */
 @media (max-width: 768px) {
     body {
-        /* Tight mobile gutter: 0.25rem to save space while keeping readability */
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        /* Tight mobile gutter: 0.4375rem keeps content off the edge */
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
         padding-top: 45px;
     }
 }
 
 @media (max-width: 480px) {
     body {
-        /* Small phones: minimal gutter */
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        /* Small phones: minimal but visible gutter */
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
         padding-top: 45px;
     }
 }
@@ -188,24 +188,24 @@ body {
 /* Mobile: Adjust content padding and remove sidenote space */
 @media (max-width: 900px) {
     #quarto-content {
-        /* Narrow screens: tighten inner content horizontal padding */
-        padding: 2rem 0.25rem;
-        padding-right: 0.25rem;
+        /* Narrow screens: keep a small but visible inner gutter */
+        padding: 2rem 0.4375rem;
+        padding-right: 0.4375rem;
         max-width: 100%;
     }
 }
 
 @media (max-width: 768px) {
     #quarto-content {
-        padding: 1.5rem 0.25rem;
-        padding-right: 0.25rem;
+        padding: 1.5rem 0.4375rem;
+        padding-right: 0.4375rem;
     }
 }
 
 @media (max-width: 480px) {
     #quarto-content {
-        padding: 1rem 0.125rem;
-        padding-right: 0.125rem;
+        padding: 1rem 0.4375rem;
+        padding-right: 0.4375rem;
     }
 }
 
@@ -706,7 +706,7 @@ header nav a:hover {
     }
     
     body {
-        padding: 0 0.25rem;
+        padding: 0 0.4375rem;
     }
     
     /* Remove negative margins for projects-layout on mobile to prevent horizontal scroll
@@ -714,14 +714,14 @@ header nav a:hover {
     .projects-layout {
         margin-left: 0;
         margin-right: 0;
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
         max-width: 100%;
     }
     
     body > *:not(.projects-layout) {
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
     }
     
     body > header {
@@ -730,7 +730,7 @@ header nav a:hover {
     }
     
     #quarto-content {
-        padding: 2rem 0.25rem;
+        padding: 2rem 0.4375rem;
         max-width: 100%;
     }
     
@@ -764,7 +764,7 @@ header nav a:hover {
     }
     
     body {
-        padding: 0 0.25rem;
+        padding: 0 0.4375rem;
     }
     
     /* Remove negative margins for projects-layout on small mobile to prevent horizontal scroll
@@ -772,14 +772,14 @@ header nav a:hover {
     .projects-layout {
         margin-left: 0;
         margin-right: 0;
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
         max-width: 100%;
     }
     
     body > *:not(.projects-layout) {
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
     }
     
     body > header {
@@ -788,7 +788,7 @@ header nav a:hover {
     }
     
     #quarto-content {
-        padding: 1.5rem 0.25rem;
+        padding: 1.5rem 0.4375rem;
         max-width: 100%;
     }
     
@@ -1874,8 +1874,8 @@ nav#TOC * {
         max-width: 100% !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
-        padding-left: 0.25rem !important;
-        padding-right: 0.25rem !important;
+        padding-left: 0.4375rem !important;
+        padding-right: 0.4375rem !important;
         box-sizing: border-box !important;
     }
 
@@ -1886,7 +1886,7 @@ nav#TOC * {
        don't touch the viewport edge on small screens. */
     #refs .csl-entry,
     .references .csl-entry {
-        padding-right: 0.25rem !important;
+        padding-right: 0.4375rem !important;
     }
 }
 
@@ -1903,15 +1903,15 @@ nav#TOC * {
 @media (max-width: 768px) {
     .narrow-center {
         max-width: 100%;
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
     }
 }
 
 @media (max-width: 480px) {
     .narrow-center {
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
+        padding-left: 0.4375rem;
+        padding-right: 0.4375rem;
     }
 }
 
