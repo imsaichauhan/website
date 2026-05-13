@@ -45,7 +45,13 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html {
+      scroll-behavior: smooth;
+      overflow: hidden;
+      /* Exact viewport height on iPhone — avoids the 100vh Safari address-bar bug */
+      height: -webkit-fill-available;
+      height: 100dvh;
+    }
 
     /* ── iOS tap highlight ───────────────────────────── */
     * { -webkit-tap-highlight-color: transparent; }
@@ -54,9 +60,17 @@
       font-family: var(--font-serif);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      /* Fills the correct visual viewport on iPhone (no gap behind Safari toolbar) */
+      min-height: -webkit-fill-available;
+      min-height: 100dvh;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
+      /* Kills iOS rubber-band / pull-to-refresh on the root */
+      overscroll-behavior: none;
+      /* Prevents long-press context menu on canvas / tree nodes */
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     /* ── Header ─────────────────────────────────────── */
@@ -296,7 +310,11 @@
       .float-btn svg { width: 10px; height: 10px; }
     }
 
-    /* ── Shared button style ───────────────────────── */
+    /* Re-enable selection where it's needed */
+    input, textarea, [contenteditable] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
     .ctrl-btn {
       display: inline-flex;
       align-items: center;
@@ -615,6 +633,7 @@
       width: max-content;
       max-height: 50vh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: none;
       box-shadow: 0 4px 20px rgba(30,24,20,0.12);
       scrollbar-width: thin;
@@ -685,7 +704,9 @@
       background: var(--card);
       border-top: 3px solid var(--accent);
       border-radius: 14px 14px 0 0;
-      max-height: 82vh;
+      /* Leave room for the home indicator on iPhone X+ */
+      max-height: calc(82vh - env(safe-area-inset-bottom));
+      max-height: calc(82dvh - env(safe-area-inset-bottom));
       transform: translateY(100%);
       transition: transform 300ms var(--ease);
       display: flex;
@@ -780,8 +801,10 @@
 
     .drawer-body {
       padding: 0.9rem 1rem 1.25rem;
+      /* Respect iPhone home indicator */
       padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       flex: 1;
       scrollbar-width: thin;
       display: flex;
@@ -1060,6 +1083,7 @@
       width: 100%;
       max-height: 90vh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       transform: scale(0.96) translateY(8px);
       transition: transform 280ms var(--ease);
       scrollbar-width: thin;
@@ -1637,7 +1661,7 @@
     /* ── Toast ──────────────────────────────────────── */
     #toast {
       position: fixed;
-      bottom: 2rem;
+      bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1rem));
       left: 50%;
       transform: translateX(-50%) translateY(1rem);
       background: var(--ink);
@@ -2595,10 +2619,16 @@
     // ── Viewport ──────────────────────────────────────
     function resizeCanvas() {
       const dpr = window.devicePixelRatio || 1;
-      canvas.width  = window.innerWidth  * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width  = window.innerWidth  + 'px';
-      canvas.style.height = window.innerHeight + 'px';
+      // visualViewport gives the true visible area on iOS (accounts for the
+      // soft keyboard and Safari's collapsible toolbar, which window.innerHeight
+      // does not reliably reflect until after the resize event settles).
+      const vvp = window.visualViewport;
+      const W   = vvp ? vvp.width  : window.innerWidth;
+      const H   = vvp ? vvp.height : window.innerHeight;
+      canvas.width  = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width  = W + 'px';
+      canvas.style.height = H + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       render();
     }
@@ -2606,20 +2636,27 @@
     function uiTopOffset() {
       const header = document.querySelector('.page-header');
       const hH = header ? header.offsetHeight : 52;
-      return hH + 8;
+      // On iOS the visualViewport can be offset from the layout viewport
+      // (e.g. while the address bar is partially scrolled). Add that offset
+      // so the tree doesn't render under the header.
+      const vvpOff = (window.visualViewport && window.visualViewport.offsetTop) || 0;
+      return hH + 8 + vvpOff;
     }
 
     function fitToScreen(padding = 60) {
       buildLayout();
       const bounds = getBounds();
       if (!isFinite(bounds.minX)) return;
+      const vvp = window.visualViewport;
+      const W   = vvp ? vvp.width  : window.innerWidth;
+      const H   = vvp ? vvp.height : window.innerHeight;
       const topOff = uiTopOffset() + padding;
-      const tw = window.innerWidth  - padding * 2;
-      const th = window.innerHeight - topOff - padding;
+      const tw = W - padding * 2;
+      const th = H - topOff - padding;
       const dw = bounds.maxX - bounds.minX;
       const dh = bounds.maxY - bounds.minY;
       scale = Math.min(tw / dw, th / dh, 2.4);
-      panX  = window.innerWidth  / 2 - ((bounds.minX + dw / 2) * scale);
+      panX  = W / 2 - ((bounds.minX + dw / 2) * scale);
       panY  = topOff + (th / 2) - ((bounds.minY + dh / 2) * scale);
       render();
     }
@@ -2627,11 +2664,14 @@
     function centreOnNode(id) {
       const pos = layoutCache.get(id);
       if (!pos) return;
+      const vvp = window.visualViewport;
+      const W   = vvp ? vvp.width  : window.innerWidth;
+      const H   = vvp ? vvp.height : window.innerHeight;
       const cx = pos.x + pos.w / 2;
       const cy = pos.y + pos.h / 2;
       const topOff = uiTopOffset();
-      const visH   = window.innerHeight - topOff;
-      panX = window.innerWidth  / 2 - cx * scale;
+      const visH   = H - topOff;
+      panX = W / 2 - cx * scale;
       panY = topOff + visH / 2 - cy * scale;
       render();
     }
@@ -2951,64 +2991,156 @@
     });
 
     // ── Canvas interaction ────────────────────────────
-    let lastBlankTap = { time: 0, x: 0, y: 0 };
-    let blankPointerStart = null;
-    let blankPointerMoved = false;
+    //
+    // Touch design principles:
+    //  • Selection fires on pointerup (tap-confirm), never pointerdown.
+    //  • A touch is a "tap" only if: single pointer active, travel < TAP_SLOP px,
+    //    duration < TAP_MAX_MS.  Anything else → pan.
+    //  • Pinch (2-finger) suppresses any pending single-finger tap on those same
+    //    touches, so zooming over a node never selects it.
+    //  • Hit-testing uses a touch-padding halo (TOUCH_PAD px in screen space) so
+    //    small nodes at low zoom are still easy to tap.
+    //  • Double-tap on blank canvas zooms; the window is longer (400 ms) and
+    //    requires the second tap to be close to the first.
 
-    canvas.addEventListener('pointerdown', e => {
+    const TAP_SLOP   = 12;   // px – max travel to count as a tap
+    const TAP_MAX_MS = 600;  // ms – max press duration to count as a tap
+    const TOUCH_PAD  = 10;   // px screen-space padding added to hit boxes on touch
+    const DBL_TAP_MS = 400;  // ms – double-tap window on blank canvas
+
+    // Per-pointer tracking map  pointerId → { x, y, time, moved, hitId }
+    const activePointers = new Map();
+    let   pinchActive    = false;   // true while ≥2 fingers are down
+    let   lastBlankTap   = { time: 0, x: 0, y: 0 };
+
+    // Touch-aware hit test: expands hit boxes by TOUCH_PAD screen pixels when
+    // the event source is touch/pen so small nodes are still reachable.
+    function hitTestEvent(e) {
+      const pad = (e.pointerType === 'touch' || e.pointerType === 'pen') ? TOUCH_PAD / scale : 0;
       const rect = canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      const world = screenToWorld(sx, sy);
-      const hitId = hitTest(world.x, world.y);
+      const wx = (sx - panX) / scale;
+      const wy = (sy - panY) / scale;
+      for (const [id, pos] of layoutCache) {
+        if (wx >= pos.x - pad && wx <= pos.x + pos.w + pad &&
+            wy >= pos.y - pad && wy <= pos.y + pos.h + pad) {
+          return id;
+        }
+      }
+      return null;
+    }
 
-      if (hitId) {
-        selectNode(hitId);
-        centreOnNode(hitId);
-      } else {
-        blankPointerStart = { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now() };
-        blankPointerMoved = false;
-        isPanning = true;
-        lastPointer = { x: e.clientX, y: e.clientY };
-        canvas.setPointerCapture(e.pointerId);
+    canvas.addEventListener('pointerdown', e => {
+      // If a second pointer arrives → switch to pinch mode, cancel any tap.
+      if (activePointers.size >= 1) {
+        pinchActive = true;
+        // Cancel panning that was set up for the first finger.
+        isPanning  = false;
+        lastPointer = null;
+        // Mark all tracked pointers as moved so they can't fire a tap.
+        activePointers.forEach(p => { p.moved = true; });
+      }
+
+      activePointers.set(e.pointerId, {
+        x:     e.clientX,
+        y:     e.clientY,
+        time:  performance.now(),
+        moved: pinchActive,          // already tainted if pinch just started
+        hitId: pinchActive ? null : hitTestEvent(e),
+      });
+
+      // Only set up panning for single-finger touches (not pinch, not node hits).
+      if (!pinchActive) {
+        const info = activePointers.get(e.pointerId);
+        if (!info.hitId) {
+          isPanning   = true;
+          lastPointer = { x: e.clientX, y: e.clientY };
+          canvas.setPointerCapture(e.pointerId);
+        }
+        // For node hits: capture the pointer so we get pointermove/up even if
+        // the finger drifts, but do NOT start panning — we'll decide on pointerup.
+        if (info.hitId) {
+          canvas.setPointerCapture(e.pointerId);
+        }
       }
     });
 
     canvas.addEventListener('pointermove', e => {
-      if (!isPanning || !lastPointer) return;
-      if (blankPointerStart && e.pointerId === blankPointerStart.id && !blankPointerMoved) {
-        const dragDistance = Math.hypot(e.clientX - blankPointerStart.x, e.clientY - blankPointerStart.y);
-        if (dragDistance > 10) blankPointerMoved = true;
+      const info = activePointers.get(e.pointerId);
+      if (info && !info.moved) {
+        const travel = Math.hypot(e.clientX - info.x, e.clientY - info.y);
+        if (travel > TAP_SLOP) {
+          info.moved = true;
+          // If this was a potential node tap that started drifting → treat as pan.
+          if (info.hitId && !isPanning) {
+            isPanning   = true;
+            lastPointer = { x: e.clientX, y: e.clientY };
+          }
+        }
       }
-      const dx = e.clientX - lastPointer.x;
-      const dy = e.clientY - lastPointer.y;
-      panX += dx;
-      panY += dy;
-      lastPointer = { x: e.clientX, y: e.clientY };
-      render();
+
+      if (isPanning && lastPointer && !pinchActive) {
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        panX += dx;
+        panY += dy;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        render();
+      }
     });
 
     canvas.addEventListener('pointerup', e => {
-      if (isPanning) {
-        isPanning = false;
+      const info = activePointers.get(e.pointerId);
+      activePointers.delete(e.pointerId);
+
+      // Release pointer capture.
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      // If we were panning with this pointer, stop.
+      if (isPanning && activePointers.size === 0) {
+        isPanning   = false;
         lastPointer = null;
-        canvas.releasePointerCapture(e.pointerId);
       }
-      if (blankPointerStart && e.pointerId === blankPointerStart.id) {
-        const now = performance.now();
-        const tapDistance = Math.hypot(e.clientX - blankPointerStart.x, e.clientY - blankPointerStart.y);
-        if (!blankPointerMoved && tapDistance < 10) {
-          const gap = now - lastBlankTap.time;
-          const lastDistance = Math.hypot(e.clientX - lastBlankTap.x, e.clientY - lastBlankTap.y);
-          if (gap < 320 && lastDistance < 24) {
-            zoomAtClientPoint(e.clientX, e.clientY, 1.6);
-            lastBlankTap = { time: 0, x: 0, y: 0 };
-          } else {
-            lastBlankTap = { time: now, x: e.clientX, y: e.clientY };
-          }
+
+      // Once all fingers lift, clear pinch state.
+      if (activePointers.size === 0) {
+        pinchActive = false;
+      }
+
+      // Was this a clean tap?
+      if (!info || info.moved) return;
+      const elapsed = performance.now() - info.time;
+      if (elapsed > TAP_MAX_MS) return;
+      const travel  = Math.hypot(e.clientX - info.x, e.clientY - info.y);
+      if (travel > TAP_SLOP) return;
+
+      if (info.hitId) {
+        // ── Node tap: select + centre + open drawer ───
+        selectNode(info.hitId);
+        centreOnNode(info.hitId);
+      } else {
+        // ── Blank tap: check for double-tap to zoom ───
+        const now  = performance.now();
+        const gap  = now - lastBlankTap.time;
+        const dist = Math.hypot(e.clientX - lastBlankTap.x, e.clientY - lastBlankTap.y);
+        if (gap < DBL_TAP_MS && dist < 30) {
+          zoomAtClientPoint(e.clientX, e.clientY, 1.6);
+          lastBlankTap = { time: 0, x: 0, y: 0 };
+        } else {
+          lastBlankTap = { time: now, x: e.clientX, y: e.clientY };
         }
-        blankPointerStart = null;
-        blankPointerMoved = false;
+      }
+    });
+
+    // pointercancel: treat like pointerup but skip tap logic.
+    canvas.addEventListener('pointercancel', e => {
+      activePointers.delete(e.pointerId);
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (activePointers.size === 0) {
+        isPanning   = false;
+        lastPointer = null;
+        pinchActive = false;
       }
     });
 
@@ -3027,7 +3159,9 @@
       render();
     }, { passive: false });
 
-    // Touch pinch zoom
+    // ── Pinch-zoom via Touch events ───────────────────
+    // Runs in parallel with the Pointer event layer above.
+    // The Pointer layer handles selection/pan; this layer handles 2-finger zoom.
     let touches = [];
     canvas.addEventListener('touchstart', e => {
       touches = Array.from(e.touches);
@@ -3895,8 +4029,16 @@
       }
     }
 
-    // ── Resize ────────────────────────────────────────
-    window.addEventListener('resize', resizeCanvas);
+    // ── Resize — use visualViewport on iOS for accuracy ──
+    function onResize() { resizeCanvas(); }
+    window.addEventListener('resize', onResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize);
+      window.visualViewport.addEventListener('scroll', onResize);
+    }
+
+    // Prevent iOS long-press context menu on the canvas
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
 
     // ── Load data from lineage-en.yaml + lineage-hi.yaml ─────
     async function loadData() {
@@ -3987,17 +4129,20 @@
       // Default view: centre on Yogendra Chauhan without selecting him.
       // Fall back to whole-tree fit if the node isn't in the layout yet.
       const focusPos = layoutCache.get(DEFAULT_FOCUS_ID);
+      const vvp = window.visualViewport;
+      const W   = vvp ? vvp.width  : window.innerWidth;
+      const H   = vvp ? vvp.height : window.innerHeight;
       if (focusPos) {
-        const targetScale = window.innerWidth < 600 ? 1.6 : 1.35;
+        const targetScale = W < 600 ? 1.6 : 1.35;
         scale = targetScale;
         const cx = focusPos.x + focusPos.w / 2;
         const cy = focusPos.y + focusPos.h / 2;
         const topOff = uiTopOffset();
-        const visH   = window.innerHeight - topOff;
-        panX = window.innerWidth / 2 - cx * scale;
+        const visH   = H - topOff;
+        panX = W / 2 - cx * scale;
         panY = topOff + visH / 2 - cy * scale;
       } else {
-        fitToScreen(window.innerWidth < 600 ? 35 : 45);
+        fitToScreen(W < 600 ? 35 : 45);
       }
       requestAnimationFrame(() => render());
 
