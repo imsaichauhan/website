@@ -164,7 +164,7 @@
       align-items: center;
       justify-content: center;
       border: 1px solid var(--border);
-      background: var(--bg-soft);
+      background: var(--card);
       color: var(--ink);
       border-radius: 999px;
       font-family: var(--font-mono);
@@ -234,7 +234,7 @@
     }
 
     .nav-toggle:focus-visible {
-      outline: 2px solid var(--focus);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
@@ -2196,7 +2196,6 @@
     const drawerClose   = document.getElementById('drawer-close');
     const drawerHandle  = document.getElementById('drawer-handle');
     const drawerName    = document.getElementById('drawer-name');
-    const dGen          = document.getElementById('d-gen');
     const dChain        = document.getElementById('d-chain');
     const dStats        = document.getElementById('d-stats');
     const dStatsSec     = document.getElementById('d-stats-sec');
@@ -2226,10 +2225,7 @@
     let layoutCache    = new Map();
     let layoutDirty    = true;
     let panX = 0, panY = 0, scale = 1;
-    let isPanning      = false;
-    let lastPointer    = null;
     let searchDebounce = null;
-    let drawerSwipeStartY = null;
     let drawerCurrentY    = 0;
     let drawerOpen     = false;
     const NAV_COLLAPSED_KEY = 'lineage-nav-collapsed';
@@ -3150,8 +3146,8 @@
           const timeSinceLastTap = now - lastDblTap.time;
           const distFromLastTap  = Math.hypot(t.clientX - lastDblTap.x, t.clientY - lastDblTap.y);
 
-          if (timeSinceLastTap < DBL_TAP_MS && distFromLastTap < 40) {
-            // ── Double-tap: zoom in at tap point ──────────
+          if (timeSinceLastTap < DBL_TAP_MS && distFromLastTap < 40 && !p.hitId) {
+            // ── Double-tap on blank canvas: zoom in ───────
             lastDblTap = { time: 0, x: 0, y: 0 }; // reset so triple-tap doesn't re-fire
             zoomAtClientPoint(t.clientX, t.clientY, 2);
           } else {
@@ -3165,6 +3161,7 @@
               selectedId = null;
               highlightIds.clear();
               closeDrawer();
+              updateURLOnDeselect();
               render();
             }
           }
@@ -3250,6 +3247,7 @@
           selectedId = null;
           highlightIds.clear();
           closeDrawer();
+          updateURLOnDeselect();
           render();
         }
       }
@@ -3571,13 +3569,13 @@
     }
 
     // Add IDs to search result items for aria-activedescendant
-    const origSearchInputListener = searchInput.addEventListener;
     const setupSearchResultIds = () => {
       searchResults.querySelectorAll('.search-result-item').forEach((item, i) => {
         if (!item.id) item.id = `search-item-${i}`;
       });
     };
     const observer = new MutationObserver(setupSearchResultIds);
+    observer.observe(searchResults, { childList: true });
     // ── Relation finder ───────────────────────────────
     function openRel() {
       relOverlay.classList.add('open');
@@ -4001,6 +3999,12 @@
       window.history.replaceState({}, '', url);
     }
 
+    function updateURLOnDeselect() {
+      const url = new URL(window.location);
+      url.searchParams.delete('member');
+      window.history.replaceState({}, '', url);
+    }
+
     function restoreFromURL() {
       const url = new URL(window.location);
       const memberId = url.searchParams.get('member');
@@ -4105,12 +4109,6 @@
         } catch (_) { e.preventDefault(); showToast(t('pdfNotAvailable')); }
       });
 
-      // Keep overflow PDF href in sync with language
-      function syncOverflowPdf() {
-        if (overflowPdf) {
-          overflowPdf.href = lang === 'en' ? 'lineage-en.pdf' : 'lineage-hi.pdf';
-        }
-      }
     }
 
     // ── Resize — use visualViewport on iOS for accuracy ──
