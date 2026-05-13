@@ -123,11 +123,17 @@
           border: 1px solid var(--border);
           color: var(--text);
           font-family: 'IBM Plex Mono', monospace;
-          font-size: 0.85rem;
+          font-size: clamp(0.68rem, 1.9vw, 0.85rem);
+          line-height: 1.45;
+          word-break: break-all;
+          overflow-wrap: anywhere;
+          white-space: pre-wrap;
           cursor: pointer;
           outline: none;
           border-radius: 0;
           transition: border-color 0.2s;
+          resize: none;
+          min-height: 3.1rem;
         }
         .feed-url:focus {
           border-color: var(--text);
@@ -194,6 +200,9 @@
         @media (max-width: 480px) {
           body { padding: 2rem 1rem 2rem; }
           h1 { font-size: 1.8rem; flex-direction: column; gap: 0.2rem; }
+          .feed-url {
+            font-size: clamp(0.56rem, 2.8vw, 0.74rem);
+          }
           .links { flex-direction: column; gap: 0.5rem; }
           footer { text-align: left; }
         }
@@ -211,8 +220,7 @@
 
         <div class="feed-url-box">
           <span class="feed-url-label">Feed URL</span>
-          <input type="text" class="feed-url" id="feedUrl" readonly="readonly" onclick="this.select()"
-                 value="{concat(/rss/channel/link, '/rss.xml')}"/>
+          <textarea class="feed-url" id="feedUrl" readonly="readonly" rows="2" onclick="this.select()"><xsl:value-of select="concat(/rss/channel/link, '/rss.xml')"/></textarea>
           <button class="btn-copy" onclick="copyFeedUrl()">Copy</button>
           <span class="copied-feedback" id="copiedFeedback">Copied</span>
         </div>

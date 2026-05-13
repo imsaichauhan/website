@@ -7,7 +7,7 @@ extracts YAML front-matter (title/date/description/image) and content, and write
 `rss.xml` at the project root (RSS 2.0).
 
 Improvements:
-- Skips auto‑generated index pages (projects, photos, bookmarks) that contain
+- Skips auto‑generated index pages (projects, photos) that contain
   boilerplate or aggregated content.
 - Skips internal snippet files (_sections.qmd) used by bookmark subpages.
 - Creates short, readable descriptions for photo collections instead of dumping
@@ -36,7 +36,6 @@ SITE_URL = 'https://imsaichauhan.pages.dev'
 SKIP_PATHS = [
     '/projects/index.qmd',
     '/photos/index.qmd',
-    '/bookmarks/index.qmd',
     '/now/archive/index.qmd',
     '/bookmarks/media/index.qmd',
     '/bookmarks/reading/index.qmd',
