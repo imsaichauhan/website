@@ -247,6 +247,12 @@
         -webkit-backdrop-filter: none;
         box-shadow: none;
       }
+      .search-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+        max-width: none;
+      }
       .page-title-main {
         font-size: clamp(1.05rem, 4vw, 1.35rem);
       }
@@ -275,6 +281,14 @@
     @media (max-width: 480px) {
       .page-header { padding: 0.34rem 0.72rem; gap: 0.28rem; }
       .page-title small { font-size: 0.52em; }
+      .search-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+      }
+      #search-input {
+        font-size: clamp(0.76rem, 3.6vw, 0.95rem);
+      }
       .float-btns { bottom: 1rem; right: 1rem; }
       .float-btn { width: 40px; height: 40px; }
       .float-btn svg { width: 12px; height: 12px; }
