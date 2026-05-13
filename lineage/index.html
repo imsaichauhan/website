@@ -3815,74 +3815,136 @@
 
     function describeRelation(idA, idB, lcaId) {
       if (idA === idB) return t('samePerson') + '.';
-      
+
       const lcaDepth = nodeMap.get(lcaId).depth;
       const genA = nodeMap.get(idA).depth - lcaDepth;
       const genB = nodeMap.get(idB).depth - lcaDepth;
       const nameA = dname(idA), nameB = dname(idB), nameLCA = dname(lcaId);
 
+      // ── helpers ──────────────────────────────────────────────────────────
+      // English: how to call a descendant n generations down
+      function enDescendant(n) {
+        if (n === 1) return 'son';
+        if (n === 2) return 'grandson';
+        if (n === 3) return 'great-grandson';
+        return Array(n - 2).fill('great').join('-') + '-grandson';
+      }
+      // English: how to call a same-generation relative whose LCA distance is tier
+      function enCousinTier(tier) {
+        if (tier === 1) return 'brother';          // both 1 gen from LCA → siblings
+        if (tier === 2) return 'cousin';           // both 2 gen → first cousins
+        if (tier === 3) return 'second cousin';
+        if (tier === 4) return 'third cousin';
+        return `${tier - 1}th cousin`;
+      }
+      // Hindi: descendant n gen down
+      function hiDescendant(n) {
+        if (n === 1) return 'बेटे';
+        if (n === 2) return 'पोते';
+        if (n === 3) return 'परपोते';
+        return `${n} पीढ़ी के वंशज`;
+      }
+      // Hindi: same-generation relative at LCA tier
+      function hiCousinTier(tier) {
+        if (tier === 1) return 'भाई';
+        if (tier === 2) return 'चचेरे भाई';
+        if (tier === 3) return 'दूसरे चचेरे भाई';
+        if (tier === 4) return 'तीसरे चचेरे भाई';
+        return `${tier - 1}वें चचेरे भाई`;
+      }
+      // ─────────────────────────────────────────────────────────────────────
+
       if (lang === 'hi') {
-        // Natural Hindi relationship descriptions
+
+        // Direct ancestor / descendant
         if (genA === 0) {
-          return genB === 1 ? `<strong>${nameA}</strong> ${nameB} ${t('isParentOf')}।`
-               : genB === 2 ? `<strong>${nameA}</strong> ${nameB} ${t('isGrandparentOf')}।`
-               : genB === 3 ? `<strong>${nameA}</strong> ${nameB} ${t('isGreatGrandparentOf')}।`
-               : `<strong>${nameA}</strong> ${nameB} ${t('isAncestorOf', { n: genB })}।`;
+          if (genB === 1) return `<strong>${nameA}</strong>, <strong>${nameB}</strong> के पिता हैं।`;
+          if (genB === 2) return `<strong>${nameA}</strong>, <strong>${nameB}</strong> के दादा हैं।`;
+          if (genB === 3) return `<strong>${nameA}</strong>, <strong>${nameB}</strong> के परदादा हैं।`;
+          return `<strong>${nameA}</strong>, <strong>${nameB}</strong> के ${genB} पीढ़ी पूर्व के पूर्वज हैं।`;
         }
         if (genB === 0) {
-          return genA === 1 ? `<strong>${nameB}</strong> ${nameA} ${t('isParentOf')}।`
-               : genA === 2 ? `<strong>${nameB}</strong> ${nameA} ${t('isGrandparentOf')}।`
-               : genA === 3 ? `<strong>${nameB}</strong> ${nameA} ${t('isGreatGrandparentOf')}।`
-               : `<strong>${nameB}</strong> ${nameA} ${t('isAncestorOf', { n: genA })}।`;
+          if (genA === 1) return `<strong>${nameB}</strong>, <strong>${nameA}</strong> के पिता हैं।`;
+          if (genA === 2) return `<strong>${nameB}</strong>, <strong>${nameA}</strong> के दादा हैं।`;
+          if (genA === 3) return `<strong>${nameB}</strong>, <strong>${nameA}</strong> के परदादा हैं।`;
+          return `<strong>${nameB}</strong>, <strong>${nameA}</strong> के ${genA} पीढ़ी पूर्व के पूर्वज हैं।`;
         }
-        if (genA === 1 && genB === 1) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areSiblings')} (${t('commonParent')}: ${nameLCA})।`;
-        if (genA === 1 && genB === 2) return `<strong>${nameA}</strong> ${nameB} ${t('isUncleAuntOf')} (${nameLCA} ${t('via')})।`;
-        if (genA === 2 && genB === 1) return `<strong>${nameB}</strong> ${nameA} ${t('isUncleAuntOf')} (${nameLCA} ${t('via')})।`;
-        if (genA === 1 && genB === 3) return `<strong>${nameA}</strong> ${nameB} ${t('isGreatUncleAuntOf')} (${nameLCA} ${t('via')})।`;
-        if (genA === 3 && genB === 1) return `<strong>${nameB}</strong> ${nameA} ${t('isGreatUncleAuntOf')} (${nameLCA} ${t('via')})।`;
-        if (genA === 2 && genB === 2) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areFirstCousins')} (${nameLCA} ${t('via')})।`;
-        if (genA === 3 && genB === 3) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areSecondCousins')} (${nameLCA} ${t('via')})।`;
-        if (genA === 4 && genB === 4) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areThirdCousins')} (${nameLCA} ${t('via')})।`;
-        if (genA === genB) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('areNthCousins', { n: genA - 1 })} (${nameLCA} ${t('via')})।`;
-        const [hiG, loG, hiName, loName] = genA > genB ? [genA, genB, nameA, nameB] : [genB, genA, nameB, nameA];
-        const remove = hiG - loG;
-        const cousinBase = Math.min(hiG, loG) - 1;
-        if (cousinBase === 1) {
-          const times = remove === 1 ? t('once') : remove === 2 ? t('twice') : remove + ' ' + t('times');
-          return `<strong>${hiName}</strong> ${loName} के ${t('firstCousinRemoved', { times })} (${nameLCA} ${t('via')})।`;
+
+        // Same generation
+        if (genA === genB) {
+          const tier = genA; // both same distance from LCA
+          if (tier === 1) return `<strong>${nameA}</strong> और <strong>${nameB}</strong> भाई हैं — दोनों <strong>${nameLCA}</strong> के बेटे हैं।`;
+          const rel = hiCousinTier(tier);
+          return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${rel} हैं <small>(दोनों <strong>${nameLCA}</strong> के वंशज हैं)</small>.`;
         }
-        return `<strong>${nameA}</strong> और <strong>${nameB}</strong> ${t('relatedApart', { n: remove, s: remove > 1 ? 'ों' : '' })} ${nameLCA} ${t('via')}।`;
+
+        // Different generations — express B's relation to A
+        // A is closer to LCA (loG), B is further (hiG)
+        const [loG, hiG, loName, hiName] = genA < genB
+          ? [genA, genB, nameA, nameB]
+          : [genB, genA, nameB, nameA];
+        const diff = hiG - loG;
+        const tier = loG; // same-gen relationship tier at the lo person's level
+
+        // Special case: uncle/great-uncle (loG=1, hiG=2 or 3)
+        if (loG === 1 && diff === 1)
+          return `<strong>${hiName}</strong>, <strong>${loName}</strong> के भतीजे हैं (<strong>${nameLCA}</strong> के वंश से)।`;
+        if (loG === 1 && diff === 2)
+          return `<strong>${hiName}</strong>, <strong>${loName}</strong> के भाई के पोते हैं (<strong>${nameLCA}</strong> के वंश से)।`;
+        if (loG === 1 && diff >= 3) {
+          const desc = hiDescendant(diff);
+          return `<strong>${hiName}</strong>, <strong>${loName}</strong> के भाई के ${desc} हैं (<strong>${nameLCA}</strong> के वंश से)।`;
+        }
+
+        // General case: hiName is the [desc] of loName's [cousin]
+        const cousinWord = hiCousinTier(tier);
+        const descWord   = hiDescendant(diff);
+        return `<strong>${hiName}</strong>, <strong>${loName}</strong> के ${cousinWord} के ${descWord} हैं <small>(दोनों <strong>${nameLCA}</strong> के वंशज हैं)</small>.`;
+
       } else {
-        // English relationship descriptions
+
+        // Direct ancestor / descendant
         if (genA === 0) {
-          return genB === 1 ? `<strong>${nameA}</strong> is the father of <strong>${nameB}</strong>.`
-               : genB === 2 ? `<strong>${nameA}</strong> is the grandfather of <strong>${nameB}</strong>.`
-               : genB === 3 ? `<strong>${nameA}</strong> is the great-grandfather of <strong>${nameB}</strong>.`
-               : `<strong>${nameA}</strong> is a ${genB}-generation ancestor of <strong>${nameB}</strong>.`;
+          if (genB === 1) return `<strong>${nameA}</strong> is the father of <strong>${nameB}</strong>.`;
+          if (genB === 2) return `<strong>${nameA}</strong> is the grandfather of <strong>${nameB}</strong>.`;
+          if (genB === 3) return `<strong>${nameA}</strong> is the great-grandfather of <strong>${nameB}</strong>.`;
+          return `<strong>${nameA}</strong> is a ${genB}-generation ancestor of <strong>${nameB}</strong>.`;
         }
         if (genB === 0) {
-          return genA === 1 ? `<strong>${nameB}</strong> is the father of <strong>${nameA}</strong>.`
-               : genA === 2 ? `<strong>${nameB}</strong> is the grandfather of <strong>${nameA}</strong>.`
-               : genA === 3 ? `<strong>${nameB}</strong> is the great-grandfather of <strong>${nameA}</strong>.`
-               : `<strong>${nameB}</strong> is a ${genA}-generation ancestor of <strong>${nameA}</strong>.`;
+          if (genA === 1) return `<strong>${nameB}</strong> is the father of <strong>${nameA}</strong>.`;
+          if (genA === 2) return `<strong>${nameB}</strong> is the grandfather of <strong>${nameA}</strong>.`;
+          if (genA === 3) return `<strong>${nameB}</strong> is the great-grandfather of <strong>${nameA}</strong>.`;
+          return `<strong>${nameB}</strong> is a ${genA}-generation ancestor of <strong>${nameA}</strong>.`;
         }
-        if (genA === 1 && genB === 1) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are siblings (father: ${nameLCA}).`;
-        if (genA === 1 && genB === 2) return `<strong>${nameA}</strong> is the uncle of <strong>${nameB}</strong> (via ${nameLCA}).`;
-        if (genA === 2 && genB === 1) return `<strong>${nameB}</strong> is the uncle of <strong>${nameA}</strong> (via ${nameLCA}).`;
-        if (genA === 1 && genB === 3) return `<strong>${nameA}</strong> is the great-uncle of <strong>${nameB}</strong> (via ${nameLCA}).`;
-        if (genA === 3 && genB === 1) return `<strong>${nameB}</strong> is the great-uncle of <strong>${nameA}</strong> (via ${nameLCA}).`;
-        if (genA === 2 && genB === 2) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are first cousins (via ${nameLCA}).`;
-        if (genA === 3 && genB === 3) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are second cousins (via ${nameLCA}).`;
-        if (genA === 4 && genB === 4) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are third cousins (via ${nameLCA}).`;
-        if (genA === genB) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are ${genA - 1}th cousins (via ${nameLCA}).`;
-        const [hiG, loG, hiName, loName] = genA > genB ? [genA, genB, nameA, nameB] : [genB, genA, nameB, nameA];
-        const remove = hiG - loG;
-        const cousinBase = Math.min(hiG, loG) - 1;
-        if (cousinBase === 1) {
-          const times = remove === 1 ? 'once' : remove === 2 ? 'twice' : remove + ' times';
-          return `<strong>${hiName}</strong> is <strong>${loName}</strong>'s first cousin ${times} removed (via ${nameLCA}).`;
+
+        // Same generation
+        if (genA === genB) {
+          const tier = genA;
+          if (tier === 1) return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are brothers — both sons of <strong>${nameLCA}</strong>.`;
+          const rel = enCousinTier(tier);
+          return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are ${rel}s — both descend from <strong>${nameLCA}</strong>.`;
         }
-        return `<strong>${nameA}</strong> and <strong>${nameB}</strong> are related ${remove} generation${remove > 1 ? 's' : ''} apart via ${nameLCA}.`;
+
+        // Different generations — A is Person A (entered first), keep sentence anchored on A
+        const [loG, hiG, loName, hiName] = genA < genB
+          ? [genA, genB, nameA, nameB]
+          : [genB, genA, nameB, nameA];
+        const diff = hiG - loG;
+
+        // Special case: uncle / great-uncle family (loG=1)
+        if (loG === 1 && diff === 1)
+          return `<strong>${hiName}</strong> is the nephew of <strong>${loName}</strong> (both descend from <strong>${nameLCA}</strong>).`;
+        if (loG === 1 && diff === 2)
+          return `<strong>${hiName}</strong> is the grandson of <strong>${loName}</strong>'s brother (both descend from <strong>${nameLCA}</strong>).`;
+        if (loG === 1 && diff >= 3) {
+          const desc = enDescendant(diff);
+          return `<strong>${hiName}</strong> is the ${desc} of <strong>${loName}</strong>'s brother (both descend from <strong>${nameLCA}</strong>).`;
+        }
+
+        // General case: hiName is the [desc] of loName's [cousin]
+        const cousinWord = enCousinTier(loG);
+        const descWord   = enDescendant(diff);
+        return `<strong>${hiName}</strong> is the ${descWord} of <strong>${loName}</strong>'s ${cousinWord} (both descend from <strong>${nameLCA}</strong>).`;
       }
     }
 
