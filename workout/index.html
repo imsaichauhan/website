@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>workout tracker</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000'/><text x='50%25' y='12' text-anchor='middle' font-family='monospace' font-size='10' font-weight='bold' fill='%2322c55e'>[W]</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -26,8 +28,9 @@ body {
   gap: 0;
   min-height: 100%;
   box-sizing: border-box;
-  /* Allow body to scroll naturally on mobile */
   overflow-x: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
 .workout-shell {
   display: grid;
@@ -100,21 +103,117 @@ body {
   flex-direction: column;
   gap: 4px;
 }
-.guest-row {
-  display: grid;
-  grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
-  align-items: start;
-  column-gap: 8px;
-}
+/* .guest-row base defined below with flex layout */
 .guest-name {
-  color: #d1d5db;
+  color: #9ca3af;
   font-weight: bold;
   white-space: nowrap;
+  font-size: 12px;
+  min-width: 72px;
 }
+.guest-name-empty { visibility: hidden; }
 .guest-value {
   color: #d1d5db;
   white-space: pre-wrap;
 }
+/* Exercise columns */
+.dash-ex-label {
+  color: #9ca3af;
+  min-width: 110px;
+  flex-shrink: 0;
+}
+.dash-ex-value {
+  color: #d1d5db;
+  font-weight: bold;
+  flex: 1;
+}
+/* Weight columns */
+.dash-wt-value {
+  color: #d1d5db;
+  font-weight: bold;
+  min-width: 72px;
+  flex-shrink: 0;
+}
+.dash-wt-date {
+  color: #6b7280;
+  font-size: 12px;
+  flex: 1;
+}
+.dash-wt-none { color: #4b5563; }
+.dash-wt-delta {
+  font-size: 11px;
+  min-width: 40px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.dash-wt-delta.up   { color: #22c55e; }
+.dash-wt-delta.down { color: #ef4444; }
+.dash-user-spacer { margin-top: 10px; display: block; }
+/* Weight sparkline */
+.wt-sparkline-wrap {
+  margin-top: 4px;
+}
+.wt-sparkline-latest {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.wt-sparkline-latest-val {
+  color: #d1d5db;
+  font-weight: bold;
+  font-size: 15px;
+}
+.wt-sparkline-latest-date {
+  color: #6b7280;
+  font-size: 11px;
+}
+.wt-sparkline-delta {
+  font-size: 11px;
+  font-weight: bold;
+  margin-left: auto;
+}
+.wt-sparkline-delta.up   { color: #22c55e; }
+.wt-sparkline-delta.down { color: #ef4444; }
+.wt-sparkline-svg-wrap {
+  position: relative;
+  width: 100%;
+}
+.wt-sparkline-svg-wrap svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.wt-sparkline-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.wt-sparkline-labels span {
+  font-size: 10px;
+  color: #4b5563;
+  font-family: monospace;
+}
+.wt-sparkline-empty {
+  color: #4b5563;
+  font-size: 12px;
+  font-style: italic;
+  padding: 4px 0;
+}
+.dash-empty {
+  color: #4b5563;
+  font-size: 12px;
+  font-style: italic;
+  padding: 4px 0;
+}
+/* guest-row: now a proper flex row for all variants */
+.guest-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+.personal-row .guest-name { display: none; }
 #heatmap { display: flex; flex-direction: column; gap: 8px; }
 .heatmap-row { display: flex; align-items: center; gap: 8px; }
 .heatmap-row-label { min-width: 80px; color: #9ca3af; font-size: 12px; }
@@ -185,6 +284,7 @@ body {
   user-select: none; padding: 4px 0;
 }
 .ql-append-toggle input[type=checkbox] { accent-color: #22c55e; width: 14px; height: 14px; cursor: pointer; }
+.ql-append-hint { font-size: 11px; color: #4b5563; margin-left: 2px; }
 .ql-feedback {
   font-size: 12px; color: #22c55e; min-height: 18px;
   transition: border-color 0.5s; border: 1px solid transparent; padding: 4px 6px; border-radius: 4px;
@@ -343,6 +443,7 @@ input {
 
   /* Desktop: show both action panels, stacked in column 2 */
   .summary-panel { grid-column: 1; grid-row: 1 / -1; }
+  #mob-panel-log {
     position: static;
     visibility: visible;
     opacity: 1;
@@ -399,12 +500,18 @@ input {
 @media (max-width: 600px) {
 
   /* Full-screen fixed shell */
-  html, body {
+  html {
     height: 100%;
+    height: -webkit-fill-available;
     overflow: hidden;
     max-width: 100%;
   }
   body {
+    height: 100%;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    overflow: hidden;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -466,8 +573,12 @@ input {
   .workout-shell {
     display: block;
     flex: 1;
+    min-height: 0;
     overflow: hidden;
-    margin-bottom: calc(52px + env(safe-area-inset-bottom));
+    position: relative;
+    /* Explicit height so position:absolute panels have a definite container */
+    height: calc(100% - 52px - env(safe-area-inset-bottom));
+    margin-bottom: 0;
   }
 
   /* Each panel = a full "page" */
@@ -524,13 +635,7 @@ input {
     margin-bottom: 12px;
     flex-shrink: 0;
   }
-  #mob-log-title {
-    color: #22c55e; font-weight: bold; font-size: 12px;
-    letter-spacing: 1px; font-family: 'Courier New', monospace;
-  }
-  #mob-log-auth {
-    display: flex; gap: 6px; align-items: center;
-  }
+
   #mob-login-btn, #mob-logout-btn {
     color: #22c55e; border: 1px solid #2a2a2a; background: #0a0a0a;
     padding: 5px 10px; font-family: monospace; font-size: 12px;
@@ -679,21 +784,19 @@ input {
   <section class="action-panel" id="mob-panel-log">
     <!-- Mobile log tab header (injected by JS on mobile) -->
     <div id="mob-log-header" style="display:none">
-      <span id="mob-log-title">[ LOG ]</span>
-      <div id="mob-log-auth">
-        <button id="mob-login-btn" style="display:none">[login]</button>
-        <button id="mob-logout-btn" style="display:none">[logout]</button>
-        <div id="mob-ql-tabs" style="display:none">
-          <button class="mob-ql-tab active" id="mob-ql-tab-workout">Workout</button>
-          <button class="mob-ql-tab" id="mob-ql-tab-weight">Weight</button>
-        </div>
+      <button id="mob-logout-btn" style="display:none">[logout]</button>
+      <button id="mob-login-btn" style="display:none">[login]</button>
+      <div id="mob-ql-tabs" style="display:none">
+        <button class="mob-ql-tab active" id="mob-ql-tab-workout">Workout</button>
+        <button class="mob-ql-tab" id="mob-ql-tab-weight">Weight</button>
       </div>
     </div>
     <div id="mob-guest-msg">Login to start logging your workouts.<br><br>Tap <span>[login]</span> above.</div>
     <div id="login-panel">
       <div class="login-field">
         <label>Username</label>
-        <input type="text" id="login-username" placeholder="username" autocomplete="username" inputmode="text">
+        <input type="text" id="login-username" placeholder="username" autocomplete="username" inputmode="text" list="username-list">
+        <datalist id="username-list"></datalist>
       </div>
       <div class="login-field">
         <label>Password</label>
@@ -733,8 +836,9 @@ input {
           </div>
         </div>
         <div class="ql-actions">
-          <label class="ql-append-toggle">
+          <label class="ql-append-toggle" title="Append: add reps to today's existing entry instead of replacing it">
             <input type="checkbox" id="ql-append-check"> append
+            <span class="ql-append-hint">add to existing</span>
           </label>
           <button class="ql-submit" id="ql-log-workout">Log Workout</button>
         </div>
@@ -786,6 +890,25 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Predefined usernames for autocomplete during login
 const USERNAMES = ['theodore', 'abhishek', 'anmol'];
+
+// Populate username datalist for visual login
+(function() {
+  function populateUsernamelist() {
+    const dl = document.getElementById('username-list');
+    if (!dl) return;
+    dl.innerHTML = '';
+    USERNAMES.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u;
+      dl.appendChild(opt);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', populateUsernamelist);
+  } else {
+    populateUsernamelist();
+  }
+})();
 
 // Only the exercises that appear in the plan
 const defaultMap = {
@@ -1100,9 +1223,9 @@ async function storeWeight(val, date, skipConfirm=false) {
 }
 
 // ---------- Dashboard rendering ----------
-async function loadDashboard() {
+async function loadDashboard(forceRefresh = false) {
   try {
-    await _loadDashboardInner();
+    await _loadDashboardInner(forceRefresh);
   } catch(e) {
     // IndexedDB quota exceeded or other storage failure
     const msg = e && e.name === 'QuotaExceededError'
@@ -1113,21 +1236,34 @@ async function loadDashboard() {
   }
 }
 
-async function _loadDashboardInner() {
+async function _loadDashboardInner(forceRefresh = false) {
   await updatePendingBadge();
   if (currentUser) {
-    // If viewing personal data (not another user), remove the hidden-for-other-user class
-    if (!viewingOtherUser) {
+    if (viewingOtherUser) {
+      // Viewing another user's data (advanced role)
+      quickLogToggle.classList.add('hidden-for-other-user');
+      const sortedWorkouts = viewingOtherUser.workouts.slice().sort((a, b) => b.date.localeCompare(a.date));
+      const sortedWeights = viewingOtherUser.weights.slice().sort((a, b) => b.date.localeCompare(a.date));
+      // Render today section
+      updatePersonalDashboard(sortedWorkouts, sortedWeights);
+      generatePersonalHeatmap(sortedWorkouts, sortedWeights);
+      // Explicitly (re-)render the weight sparkline to guarantee it shows
+      weightStatsDiv.classList.remove('guest-layout');
+      weightStatsDiv.innerHTML = '';
+      weightStatsDiv.appendChild(buildWeightSparkline(sortedWeights));
+      dashboardDateSpan.textContent = formatDashboardDate();
+    } else {
+      // Viewing personal data
       quickLogToggle.classList.remove('hidden-for-other-user');
+      const workouts = await db.workouts.toArray();
+      const weights = await db.weights.toArray();
+      const sortedWeights = weights.sort((a,b)=>new Date(b.date)-new Date(a.date));
+      updatePersonalDashboard(workouts, sortedWeights);
+      generatePersonalHeatmap(workouts, weights);
+      dashboardDateSpan.textContent = formatDashboardDate();
     }
-    const workouts = await db.workouts.toArray();
-    const weights = await db.weights.toArray();
-    const sortedWeights = weights.sort((a,b)=>new Date(b.date)-new Date(a.date));
-    updatePersonalDashboard(workouts, sortedWeights);
-    generatePersonalHeatmap(workouts, weights);
-    dashboardDateSpan.textContent = formatDashboardDate();
   } else {
-    await loadGuestDashboard();
+    await loadGuestDashboard(forceRefresh);
   }
 }
 
@@ -1143,30 +1279,182 @@ function updatePersonalDashboard(workouts, weights) {
       if (w.is_duration) perExToday[w.name].isDuration = true;
     }
   });
-  let todayStr = '';
-  Object.keys(perExToday).forEach(name => {
-    const { value, isDuration } = perExToday[name];
-    todayStr += `${name}: ${isDuration ? formatDuration(value) : value}\n`;
-  });
-  if (!todayStr) todayStr = 'No activity logged today.\n';
-  const todayWt = weights.find(w => w.date===t);
-  if (todayWt) todayStr += `Weight: ${Math.round(todayWt.value*10)/10} kg\n`;
-  todayStatsDiv.innerHTML = todayStr.replace(/\n/g,'<br>');
+  todayStatsDiv.classList.add('guest-layout');
+  let todayHtml = '';
+  const exKeys = Object.keys(perExToday);
+  if (exKeys.length) {
+    exKeys.forEach(name => {
+      const { value, isDuration } = perExToday[name];
+      todayHtml += `<div class="guest-row personal-row">
+        <span class="dash-ex-label">${name}</span>
+        <span class="dash-ex-value">${isDuration ? formatDuration(value) : value}</span>
+      </div>`;
+    });
+  } else {
+    todayHtml = '<div class="dash-empty">No activity logged today.</div>';
+    todayStatsDiv.classList.remove('guest-layout');
+  }
+  todayStatsDiv.innerHTML = todayHtml;
 
-  let weightStats = '';
-  if (weights.length) {
-    const latest = weights[0];
-    const prev = weights[1];
-    let delta = '';
-    if (prev && prev.value !== latest.value) {
-      const diff = latest.value - prev.value;
-      delta = diff > 0 ? ` (+${Math.round(diff*10)/10} kg)` : ` (${Math.round(diff*10)/10} kg)`;
-    }
-    weightStats = `Latest: ${Math.round(latest.value*10)/10} kg on ${formatShortDate(latest.date)}${delta}`;
-    const recent = weights.slice(0,3);
-    if (recent.length > 1) weightStats += `\nRecent: ${recent.map(w=>`${Math.round(w.value*10)/10} (${formatShortDate(w.date)})`).join(' · ')}`;
-  } else weightStats = 'No weight data yet.';
-  weightStatsDiv.innerHTML = weightStats.replace(/\n/g,'<br>');
+  weightStatsDiv.classList.remove('guest-layout');
+  weightStatsDiv.innerHTML = '';
+  weightStatsDiv.appendChild(buildWeightSparkline(weights));
+}
+
+function buildWeightSparkline(weights) {
+  const wrap = document.createElement('div');
+  wrap.className = 'wt-sparkline-wrap';
+
+  if (!weights.length) {
+    wrap.innerHTML = '<div class="wt-sparkline-empty">No weight data yet.</div>';
+    return wrap;
+  }
+
+  // All entries, oldest→newest left→right
+  const pts = weights.slice().reverse();
+
+  // Latest row
+  const latest = weights[0];
+  const latestRounded = Math.round(latest.value * 10) / 10;
+  const latestRow = document.createElement('div');
+  latestRow.className = 'wt-sparkline-latest';
+
+  const valEl = document.createElement('span');
+  valEl.className = 'wt-sparkline-latest-val';
+  valEl.textContent = latestRounded + ' kg';
+  latestRow.appendChild(valEl);
+
+  const dateEl = document.createElement('span');
+  dateEl.className = 'wt-sparkline-latest-date';
+  dateEl.textContent = formatShortDate(latest.date);
+  latestRow.appendChild(dateEl);
+
+  if (weights.length >= 2 && weights[1].value !== latest.value) {
+    const diff = latest.value - weights[1].value;
+    const dir = diff > 0 ? 'up' : 'down';
+    const sign = diff > 0 ? '+' : '';
+    const deltaEl = document.createElement('span');
+    deltaEl.className = `wt-sparkline-delta ${dir}`;
+    deltaEl.textContent = sign + Math.round(diff * 10) / 10 + ' kg';
+    latestRow.appendChild(deltaEl);
+  }
+  wrap.appendChild(latestRow);
+
+  // Only draw chart if we have ≥2 points
+  if (pts.length < 2) return wrap;
+
+  const vals = pts.map(p => p.value);
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const range = maxV - minV || 1; // avoid /0
+
+  const W = 260, H = 44;
+  const PAD_X = 0, PAD_Y = 6;
+  const innerW = W - PAD_X * 2;
+  const innerH = H - PAD_Y * 2;
+
+  const xOf = i => PAD_X + (i / (pts.length - 1)) * innerW;
+  const yOf = v => PAD_Y + innerH - ((v - minV) / range) * innerH;
+
+  // Build polyline points
+  const polyPts = pts.map((p, i) => `${xOf(i)},${yOf(p.value)}`).join(' ');
+
+  // Area fill path
+  const areaPath =
+    `M ${xOf(0)},${yOf(pts[0].value)} ` +
+    pts.slice(1).map((p, i) => `L ${xOf(i+1)},${yOf(p.value)}`).join(' ') +
+    ` L ${xOf(pts.length-1)},${H} L ${xOf(0)},${H} Z`;
+
+  // Min/max side panel (left of SVG, doesn't overlap the chart)
+  const chartRow = document.createElement('div');
+  chartRow.style.cssText = 'display:flex;align-items:stretch;gap:8px;';
+
+  if (range > 0) {
+    const minMaxCol = document.createElement('div');
+    minMaxCol.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;flex-shrink:0;padding:' + PAD_Y + 'px 0;';
+    const maxLbl = document.createElement('span');
+    maxLbl.style.cssText = 'font-size:9px;font-family:monospace;color:#4b5563;white-space:nowrap;';
+    maxLbl.textContent = Math.round(maxV * 10) / 10;
+    const minLbl = document.createElement('span');
+    minLbl.style.cssText = 'font-size:9px;font-family:monospace;color:#4b5563;white-space:nowrap;';
+    minLbl.textContent = Math.round(minV * 10) / 10;
+    minMaxCol.appendChild(maxLbl);
+    minMaxCol.appendChild(minLbl);
+    chartRow.appendChild(minMaxCol);
+  }
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.style.cssText = 'display:block;width:100%;overflow:visible;';
+
+  // Defs: gradient fill
+  const defs = document.createElementNS(svgNS, 'defs');
+  const gradId = 'wt-grad-' + Date.now();
+  const grad = document.createElementNS(svgNS, 'linearGradient');
+  grad.setAttribute('id', gradId);
+  grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+  grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
+  const stop1 = document.createElementNS(svgNS, 'stop');
+  stop1.setAttribute('offset', '0%');
+  stop1.setAttribute('stop-color', '#22c55e');
+  stop1.setAttribute('stop-opacity', '0.18');
+  const stop2 = document.createElementNS(svgNS, 'stop');
+  stop2.setAttribute('offset', '100%');
+  stop2.setAttribute('stop-color', '#22c55e');
+  stop2.setAttribute('stop-opacity', '0');
+  grad.appendChild(stop1); grad.appendChild(stop2);
+  defs.appendChild(grad); svg.appendChild(defs);
+
+  // Area
+  const area = document.createElementNS(svgNS, 'path');
+  area.setAttribute('d', areaPath);
+  area.setAttribute('fill', `url(#${gradId})`);
+  svg.appendChild(area);
+
+  // Line
+  const line = document.createElementNS(svgNS, 'polyline');
+  line.setAttribute('points', polyPts);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', '#22c55e');
+  line.setAttribute('stroke-width', '1.5');
+  line.setAttribute('stroke-linejoin', 'round');
+  line.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(line);
+
+  // Dot on latest point
+  const lastX = xOf(pts.length - 1);
+  const lastY = yOf(pts[pts.length - 1].value);
+  const dot = document.createElementNS(svgNS, 'circle');
+  dot.setAttribute('cx', lastX);
+  dot.setAttribute('cy', lastY);
+  dot.setAttribute('r', '3');
+  dot.setAttribute('fill', '#22c55e');
+  svg.appendChild(dot);
+
+  const svgWrap = document.createElement('div');
+  svgWrap.className = 'wt-sparkline-svg-wrap';
+  svgWrap.style.flex = '1';
+  svgWrap.appendChild(svg);
+  chartRow.appendChild(svgWrap);
+  wrap.appendChild(chartRow);
+
+  // Date labels: first and last
+  const lblRow = document.createElement('div');
+  lblRow.className = 'wt-sparkline-labels';
+  // Offset left to account for the min/max column width (approx 32px + 8px gap)
+  lblRow.style.paddingLeft = range > 0 ? '40px' : '0';
+  const lblFirst = document.createElement('span');
+  lblFirst.textContent = formatShortDate(pts[0].date);
+  const lblLast = document.createElement('span');
+  lblLast.textContent = formatShortDate(pts[pts.length - 1].date);
+  lblRow.appendChild(lblFirst);
+  if (pts.length > 2) lblRow.appendChild(document.createElement('span')); // spacer
+  lblRow.appendChild(lblLast);
+  wrap.appendChild(lblRow);
+
+  return wrap;
 }
 
 function generatePersonalHeatmap(workouts, weights) {
@@ -1229,21 +1517,23 @@ function hideHeatmapTooltip() {
 // ---------- Guest dashboard ----------
 const GUEST_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-async function loadGuestDashboard() {
+async function loadGuestDashboard(forceRefresh = false) {
   let data = null;
 
-  // Check cache freshness first
-  try {
-    const cached = await db.guestCache.get('dashboard');
-    if (cached && (Date.now() - cached.timestamp) < GUEST_CACHE_TTL_MS) {
-      data = cached.data;
-    }
-  } catch(e) {}
+  // Check cache freshness first — skipped when forceRefresh is set (e.g. after logout)
+  if (!forceRefresh) {
+    try {
+      const cached = await db.guestCache.get('dashboard');
+      if (cached && (Date.now() - cached.timestamp) < GUEST_CACHE_TTL_MS) {
+        data = cached.data;
+      }
+    } catch(e) {}
+  }
 
   if (!data && isOnline()) {
     setLoading(true);
     try {
-      const { data: fetched, error } = await sb.rpc('get_guest_dashboard');
+      const { data: fetched, error } = await sb.rpc('get_guest_dashboard', { client_date: today() });
       if (!error && fetched) {
         data = fetched;
         await db.guestCache.put({ key: 'dashboard', data, timestamp: Date.now() });
@@ -1269,14 +1559,9 @@ async function loadGuestDashboard() {
   dashboardDateSpan.textContent = formatDashboardDate();
 }
 
-function todayUTC() {
-  const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
-}
+
 
 function renderGuestToday(users) {
-  const localToday = today();
-  const serverTodayMatchesLocal = (localToday === todayUTC());
   let html = '';
   todayStatsDiv.classList.add('guest-layout');
   if (!users.length) {
@@ -1284,16 +1569,20 @@ function renderGuestToday(users) {
     todayStatsDiv.innerHTML = 'No users have logged activity today.<br>';
     return;
   }
-  users.forEach(u => {
+  users.forEach((u, ui) => {
     const workouts = u.today_workouts;
-    if (workouts && workouts.length && serverTodayMatchesLocal) {
+    const spacer = ui > 0 ? ' dash-user-spacer' : '';
+    if (workouts && workouts.length) {
       workouts.forEach((w, index) => {
-        const isDur = durationExercises.has(w.name_raw);
+        const isDur = w.is_duration || durationExercises.has(w.name_raw);
         const display = isDur ? formatDuration(w.value) : w.value;
-        html += `<div class="guest-row"><span class="guest-name">${index === 0 ? u.username : ''}</span><span class="guest-value">${w.name}: ${display}</span></div>`;
+        const nameCell = index === 0
+          ? `<span class="guest-name${spacer}">${u.username}</span>`
+          : `<span class="guest-name guest-name-empty"></span>`;
+        html += `<div class="guest-row"><span class="dash-ex-label">${w.name}</span><span class="dash-ex-value">${display}</span>${nameCell}</div>`;
       });
     } else {
-      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">rest day</span></div>`;
+      html += `<div class="guest-row"><span class="dash-ex-label">rest day</span><span class="dash-ex-value"></span><span class="guest-name${spacer}">${u.username}</span></div>`;
     }
   });
   todayStatsDiv.innerHTML = html;
@@ -1342,9 +1631,17 @@ function renderGuestWeight(users) {
   users.forEach(u => {
     if (u.latest_weight && u.latest_weight.value) {
       const rounded = Math.round(u.latest_weight.value * 10) / 10;
-      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">${rounded} kg on ${formatShortDate(u.latest_weight.date)}</span></div>`;
+      html += `<div class="guest-row">
+        <span class="guest-name">${u.username}</span>
+        <span class="dash-wt-value">${rounded} kg</span>
+        <span class="dash-wt-date">${formatShortDate(u.latest_weight.date)}</span>
+      </div>`;
     } else {
-      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">no weight data</span></div>`;
+      html += `<div class="guest-row">
+        <span class="guest-name">${u.username}</span>
+        <span class="dash-wt-value dash-wt-none">—</span>
+        <span class="dash-wt-date"></span>
+      </div>`;
     }
   });
   if (!html) {
@@ -1379,6 +1676,7 @@ async function fetchOtherUserData(username) {
       return null;
     }
 
+    print(`Loaded @${profile.username}: ${(workouts||[]).length} workouts, ${(weights||[]).length} weight entries`, 'info');
     return {
       username: profile.username,
       workouts: workouts || [],
@@ -1389,8 +1687,6 @@ async function fetchOtherUserData(username) {
     return null;
   }
 }
-
-// ---------- Pending badge ----------
 async function updatePendingBadge() {
   const badge = document.getElementById('pending-badge');
   if (!badge) return;
@@ -1829,11 +2125,16 @@ async function handleLogout() {
   if (!currentUser) { print('Not logged in', 'info'); return; }
   try {
     await sb.auth.signOut();
-    currentUser = null; currentUserId = null; currentUsername = null;
+    currentUser = null; currentUserId = null; currentUsername = null; currentUserRole = null;
+    viewingOtherUser = null;
     await db.workouts.clear(); await db.weights.clear(); await db.pendingOps.clear();
+    // Robustly wipe guest cache so fresh data is always fetched after logout
+    try { await db.guestCache.clear(); } catch(e) {
+      try { await db.guestCache.delete('dashboard'); } catch(e2) {}
+    }
     print('Logged out', 'success');
     updatePrompt();
-    await loadDashboard();
+    await loadDashboard(true); // force-refresh: skip TTL cache on first guest load
   } catch(e) { print(`Logout failed: ${e.message}`, 'err'); }
 }
 
@@ -1962,7 +2263,7 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
       // No args = return to personal view
       viewingOtherUser = null;
       print(`Switched back to personal data`, 'success');
-      quickLogPanel.classList.add('hidden-for-other-user');
+      quickLogToggle.classList.remove('hidden-for-other-user');
       await loadDashboard();
       return;
     }
@@ -1971,7 +2272,7 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
     if (targetUsername === currentUsername) {
       print(`You are already viewing your own data. Use 'view' to ensure personal mode.`, 'info');
       viewingOtherUser = null;
-      quickLogPanel.classList.add('hidden-for-other-user');
+      quickLogToggle.classList.remove('hidden-for-other-user');
       await loadDashboard();
       return;
     }
@@ -1982,12 +2283,7 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
       if (userData) {
         viewingOtherUser = userData;
         print(`Viewing data for @${userData.username} (read-only)`, 'success');
-        quickLogPanel.classList.add('hidden-for-other-user');
-        // Sort by date descending (most recent first)
-        const sortedWorkouts = userData.workouts.sort((a, b) => b.date.localeCompare(a.date));
-        const sortedWeights = userData.weights.sort((a, b) => b.date.localeCompare(a.date));
-        updatePersonalDashboard(sortedWorkouts, sortedWeights);
-        generatePersonalHeatmap(sortedWorkouts, sortedWeights);
+        await loadDashboard();
       }
     } finally {
       setLoading(false);
@@ -2088,9 +2384,14 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
     else if (raw && raw.startsWith('+')) { append=true; raw=raw.slice(1); }
 
     let val = null, isDuration = false;
-    const dur = parseDuration(raw);
-    if (dur !== null) { val = dur; isDuration = true; }
-    else val = parseInt(raw);
+    // Only treat as duration if the raw value has explicit duration markers (60s, 1:30)
+    // A bare integer like "20" should always be treated as reps, not seconds
+    const hasDurationMarker = raw && (/^\d+s$/i.test(raw) || /^\d{1,2}:\d{2}$/.test(raw));
+    if (hasDurationMarker) {
+      const dur = parseDuration(raw);
+      if (dur !== null) { val = dur; isDuration = true; }
+    }
+    if (!isDuration) val = parseInt(raw);
 
     if (isNaN(val) || val <= 0) { print('Value must be a positive number or duration like 60s / 1:30', 'err'); return; }
 
@@ -2571,9 +2872,11 @@ window.addEventListener('load', async () => {
       if (nowDate !== lastKnownDate) {
         lastKnownDate = nowDate;
         dashboardDateSpan.textContent = formatDashboardDate();
-        // Invalidate guest cache so next load fetches fresh data
-        try { await db.guestCache.delete('dashboard'); } catch(e) {}
-        await loadDashboard();
+        // Robustly wipe guest cache so next load fetches fresh data for the new date
+        try { await db.guestCache.clear(); } catch(e) {
+          try { await db.guestCache.delete('dashboard'); } catch(e2) {}
+        }
+        await loadDashboard(true);
         print('Date changed – dashboard refreshed', 'info');
       }
     }
@@ -2588,24 +2891,30 @@ window.addEventListener('load', async () => {
 <script>
 /* ── Mobile tab controller ── */
 (function () {
-  if (window.innerWidth > 600) return;
+  const mq = window.matchMedia('(max-width: 600px)');
+  let initialised = false;
 
-  const isMobile = () => window.innerWidth <= 600;
+  function teardown() {
+    // Hide mobile chrome when viewport returns to desktop width
+    document.getElementById('mob-tabs').style.display = '';
+    document.getElementById('mob-log-header').style.display = '';
+    ['dash', 'log', 'term'].forEach(t => {
+      const panel = document.getElementById('mob-panel-' + t);
+      if (panel) panel.classList.remove('mob-active');
+    });
+  }
 
   function init() {
-    if (!isMobile()) return;
+    if (initialised) return;
+    initialised = true;
 
     // Show tab bar
     document.getElementById('mob-tabs').style.display = 'flex';
 
-    // Make workout-shell position:relative so panels can absolute-fill it
-    const shell = document.querySelector('.workout-shell');
-    shell.style.position = 'relative';
-
     // Show mobile log header
     document.getElementById('mob-log-header').style.display = 'flex';
 
-    // Hook up tab buttons
+    // Hook up tab buttons (once only — guarded by initialised flag)
     document.getElementById('mob-tab-dash').addEventListener('click', () => switchTab('dash'));
     document.getElementById('mob-tab-log').addEventListener('click',  () => switchTab('log'));
     document.getElementById('mob-tab-term').addEventListener('click', () => switchTab('term'));
@@ -2658,6 +2967,11 @@ window.addEventListener('load', async () => {
     });
     badgeObserver.observe(srcBadge, { attributes: true, childList: true, subtree: true, characterData: true });
 
+    // Tap anywhere in terminal panel to focus input (mobile keyboard)
+    document.getElementById('mob-panel-term').addEventListener('touchstart', () => {
+      document.getElementById('cmd').focus();
+    }, { passive: true });
+
     // Initial state
     refreshLogTab();
     switchTab('dash');
@@ -2680,7 +2994,7 @@ window.addEventListener('load', async () => {
     if (tab === 'log') refreshLogTab();
     if (tab === 'term') {
       // Focus terminal input after transition
-      setTimeout(() => document.getElementById('cmd').focus(), 200);
+      setTimeout(() => { const c = document.getElementById('cmd'); c.focus(); c.scrollIntoView({block:'nearest'}); }, 200);
     }
   }
 
@@ -2704,29 +3018,39 @@ window.addEventListener('load', async () => {
       loginPanel.classList.remove('mob-show');
       quickLogPanel.classList.add('mob-show');
     } else {
-      mobLoginBtn.style.display  = 'inline-block';
+      mobLoginBtn.style.display  = 'none';
       mobLogoutBtn.style.display = 'none';
       mobQlTabs.style.display    = 'none';
       quickLogPanel.classList.remove('mob-show');
-      // Show guest message only if login panel isn't open
-      if (!loginPanel.classList.contains('mob-show')) {
-        guestMsg.style.display = 'block';
-      }
+      guestMsg.style.display     = 'none';
+      // Directly open login form for guests — no extra tap needed
+      loginPanel.classList.add('mob-show');
     }
   }
 
+  // Listen for viewport crossing the 600px breakpoint
+  mq.addEventListener('change', e => {
+    if (e.matches) {
+      // Crossed into mobile
+      init();
+      switchTab('dash');
+      refreshLogTab();
+    } else {
+      // Crossed back to desktop — reset inline styles so CSS media query takes over
+      teardown();
+    }
+  });
+
   // Run after DOM + existing scripts are ready
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', () => { if (mq.matches) init(); });
   } else {
-    // DOMContentLoaded already fired; wait one tick for other scripts
-    setTimeout(init, 0);
+    setTimeout(() => { if (mq.matches) init(); }, 0);
   }
 
-  // Also re-run refreshLogTab when auth state settles (after supabase init)
+  // Re-run refreshLogTab after supabase auth settles
   window.addEventListener('load', () => {
-    if (!isMobile()) return;
-    setTimeout(refreshLogTab, 800);
+    if (mq.matches) setTimeout(refreshLogTab, 800);
   });
 })();
 </script>
