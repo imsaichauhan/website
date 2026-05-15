@@ -31,6 +31,7 @@ body {
   overflow-x: hidden;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
+  min-height: 100dvh;
 }
 .workout-shell {
   display: grid;
@@ -317,6 +318,7 @@ body {
 #login-panel .login-field input {
   background: #000; color: #d1d5db; border: 1px solid #2a2a2a; font-family: inherit;
   padding: 10px 12px; font-size: 15px; border-radius: 8px; width: 100%;
+  appearance: none;
   -webkit-appearance: none;
 }
 #login-panel .login-field input:focus { outline: none; border-color: #22c55e; }
@@ -343,7 +345,7 @@ body {
 }
 #log {
   white-space: pre-wrap; overflow-y: auto; margin-bottom: 10px; font-size: 13px;
-  line-height: 1.4; flex: 1; scrollbar-width: thin; scrollbar-color: #2a2a2a #0a0a0a;
+  line-height: 1.4; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: #2a2a2a #0a0a0a;
   -webkit-overflow-scrolling: touch; /* iOS momentum scroll */
 }
 #log::-webkit-scrollbar { width: 6px; }
@@ -571,39 +573,39 @@ input {
 
   /* ── Page content area ── */
   .workout-shell {
-    display: block;
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    position: relative;
-    /* Explicit height so position:absolute panels have a definite container */
-    height: calc(100% - 52px - env(safe-area-inset-bottom));
+    position: static;
+    /* Leave enough room for the fixed bottom tab bar so it cannot overlap the terminal input */
+    height: calc(100dvh - 84px - env(safe-area-inset-bottom));
     margin-bottom: 0;
   }
 
   /* Each panel = a full "page" */
   .summary-panel,
   .action-panel {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    display: flex !important;
+    position: static;
+    display: none;
     flex-direction: column;
-    overflow: hidden;
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease;
+    min-height: 0;
+    flex: 1;
+    /* No overflow:hidden here — it clips iOS native select dropdowns */
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition: none;
     padding: max(12px, env(safe-area-inset-top)) 12px 12px;
   }
   .summary-panel.mob-active,
   .action-panel.mob-active {
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
+    display: flex;
   }
 
   /* ── Dashboard tab ── */
-  .summary-panel { order: unset; }
+  .summary-panel { order: unset; overflow: hidden; }
   .dashboard {
     flex: 1;
     overflow-y: auto;
@@ -623,7 +625,9 @@ input {
   #login-toggle, #logout-toggle, #quick-log-toggle { display: none !important; }
 
   /* ── Log tab (action panel) ── */
-  .action-panel { order: unset; gap: 0; justify-content: flex-start; }
+  /* flex-start for log tab only — terminal tab needs to stretch to fill height */
+  #mob-panel-log { order: unset; gap: 0; justify-content: flex-start; }
+  #mob-panel-term { order: unset; gap: 0; }
 
   /* Log tab header */
   #mob-log-header {
@@ -672,8 +676,11 @@ input {
     border: none !important;
     background: transparent !important;
     box-shadow: none !important;
-    overflow-y: auto !important;
+    /* overflow-y: auto (not scroll) so Android doesn't intercept touches
+       before the native <select> dialog can open */
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
   #quick-log-panel.mob-show {
     display: flex;
@@ -701,25 +708,59 @@ input {
   #mob-guest-msg span { color: #22c55e; }
 
   /* ── Terminal tab ── */
-  /* Terminal lives inside action-panel but we move it to its own virtual tab */
-  #terminal {
-    flex: 1;
-    display: flex !important;
-    flex-direction: column;
+  /* Simple: #mob-panel-term is a flex column; #terminal fills it with flex:1;
+     #log scrolls; #line is flex-shrink:0 pinned at bottom. Same pattern as old file. */
+  #mob-panel-term { 
+    padding: 0 12px calc(84px + env(safe-area-inset-bottom)) 12px !important;
+    display: none;
+    flex-direction: column; 
     min-height: 0;
-    padding: 12px;
+    height: auto;
   }
-  #log {
-    flex: 1;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+  #mob-panel-term.mob-active { display: flex !important; }
+  #terminal { 
+    flex: 1 1 auto;
+    display: flex; 
+    flex-direction: column; 
+    min-height: 0; 
+    padding: 0; 
+    width: 100%;
+  }
+  #log { 
+    flex: 1; 
+    min-height: 0; 
+    overflow-y: auto; 
+    -webkit-overflow-scrolling: touch; 
     overscroll-behavior: contain;
+    padding: 12px 12px 0;
+    margin: 0;
   }
-  #line { padding-top: 10px; gap: 8px; flex-shrink: 0; }
-  #mobile-send { display: block; }
-  input { font-size: 16px !important; }
+  #line { 
+    flex-shrink: 0; 
+    padding: 10px 12px 12px; 
+    gap: 8px;
+    margin: 0;
+    border-top: 1px solid #2a2a2a;
+    min-height: 50px;
+  }
+  #mobile-send { display: block; flex-shrink: 0; }
+  input { 
+    font-size: 16px !important; 
+    min-height: 44px; 
+    padding: 10px 8px;
+    height: 44px;
+    line-height: 1.5;
+  }
   .ql-field input, .ql-field select,
   #login-panel .login-field input { font-size: 16px !important; }
+  .ql-field select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    /* Raise above scroll-container hit regions so Android opens the picker */
+    position: relative;
+    z-index: 10;
+  }
 
   /* Autocomplete */
   #autocomplete-menu {
@@ -2967,10 +3008,11 @@ window.addEventListener('load', async () => {
     });
     badgeObserver.observe(srcBadge, { attributes: true, childList: true, subtree: true, characterData: true });
 
-    // Tap anywhere in terminal panel to focus input (mobile keyboard)
-    document.getElementById('mob-panel-term').addEventListener('touchstart', () => {
-      document.getElementById('cmd').focus();
-    }, { passive: true });
+    // Tap the log output area to focus input (not the whole panel, to avoid keyboard on accidental tap)
+    document.getElementById('log').addEventListener('touchend', (e) => {
+      // Only focus if user tapped (not scrolled)
+      if (e.cancelable) document.getElementById('cmd').focus();
+    }, { passive: false });
 
     // Initial state
     refreshLogTab();
@@ -2991,7 +3033,12 @@ window.addEventListener('load', async () => {
       if (btn)   btn.classList.toggle('active', t === tab);
     });
 
-    if (tab === 'log') refreshLogTab();
+    if (tab === 'log') {
+      refreshLogTab();
+      // Re-populate dropdown in case exercises loaded after initial render
+      if (typeof populateExerciseDropdown === 'function') populateExerciseDropdown();
+      if (typeof setQuickLogDates === 'function') setQuickLogDates();
+    }
     if (tab === 'term') {
       // Focus terminal input after transition
       setTimeout(() => { const c = document.getElementById('cmd'); c.focus(); c.scrollIntoView({block:'nearest'}); }, 200);
@@ -3017,6 +3064,11 @@ window.addEventListener('load', async () => {
       guestMsg.style.display     = 'none';
       loginPanel.classList.remove('mob-show');
       quickLogPanel.classList.add('mob-show');
+      // Populate dropdown & dates — on mobile these are never triggered
+      // by the desktop toggle button, so we must do it here.
+      if (typeof populateExerciseDropdown === 'function') populateExerciseDropdown();
+      if (typeof setQuickLogDates === 'function') setQuickLogDates();
+      if (typeof updateTodayHint === 'function') updateTodayHint();
     } else {
       mobLoginBtn.style.display  = 'none';
       mobLogoutBtn.style.display = 'none';
@@ -3053,6 +3105,40 @@ window.addEventListener('load', async () => {
     if (mq.matches) setTimeout(refreshLogTab, 800);
   });
 })();
+
+// ── Android debug helper ──────────────────────────────────────────────────────
+// Call window.debugAndroid() in the browser console (safe to call repeatedly).
+window.debugAndroid = function () {
+  console.log('=== ANDROID MOBILE DEBUG ===');
+  var els = {
+    '#log':              document.getElementById('log'),
+    '#terminal':         document.getElementById('terminal'),
+    '#mob-panel-term':   document.getElementById('mob-panel-term'),
+    '#ql-exercise':      document.getElementById('ql-exercise'),
+    '#quick-log-panel':  document.getElementById('quick-log-panel'),
+  };
+  Object.entries(els).forEach(function([id, el]) {
+    if (!el) { console.log(id + ' — NOT FOUND'); return; }
+    var s = window.getComputedStyle(el);
+    switch (id) {
+      case '#log':
+        console.log(id + ' — display:' + s.display + ' height:' + s.height + ' min-height:' + s.minHeight + ' clientH:' + el.clientHeight + ' scrollH:' + el.scrollHeight);
+        break;
+      case '#terminal':
+        console.log(id + ' — display:' + s.display + ' height:' + s.height + ' offsetH:' + el.offsetHeight);
+        break;
+      case '#mob-panel-term':
+        console.log(id + ' — visibility:' + s.visibility + ' overflow:' + s.overflow + ' offsetH:' + el.offsetHeight + ' mob-active:' + el.classList.contains('mob-active'));
+        break;
+      case '#ql-exercise':
+        console.log(id + ' — display:' + s.display + ' position:' + s.position + ' touch-action:' + s.touchAction + ' z-index:' + s.zIndex);
+        break;
+      case '#quick-log-panel':
+        console.log(id + ' — display:' + s.display + ' overflow-y:' + s.overflowY + ' mob-show:' + el.classList.contains('mob-show'));
+        break;
+    }
+  });
+};
 </script>
 </body>
 </html>
