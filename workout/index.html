@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
 <title>workout tracker</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000'/><text x='50%25' y='12' text-anchor='middle' font-family='monospace' font-size='10' font-weight='bold' fill='%2322c55e'>[W]</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -10,45 +10,118 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+html { height: 100%; margin: 0; padding: 0; }
 body {
-  background: #000; color: #d1d5db; font-family: 'Courier New', monospace;
-  display: flex; flex-direction: column; max-width: 800px; margin: 0 auto;
-  width: 100%; padding: 16px;
+  background:
+    radial-gradient(circle at top, rgba(34, 197, 94, 0.12), transparent 30%),
+    linear-gradient(180deg, #050505 0%, #000 100%);
+  color: #d1d5db;
+  font-family: 'Courier New', monospace;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px;
+  gap: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  /* Allow body to scroll naturally on mobile */
+  overflow-x: hidden;
+}
+.workout-shell {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.summary-panel,
+.action-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+}
+.summary-panel { min-width: 0; grid-column: 1; }
+.action-panel { min-width: 0; grid-column: 2; }
+.dashboard,
+#quick-log-panel,
+#terminal {
+  background: rgba(10, 10, 10, 0.92);
+  border: 1px solid rgba(42, 42, 42, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
 }
 .dashboard {
-  background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;
-  padding: 12px; font-family: monospace; font-size: 13px; flex-shrink: 0;
-  overflow-y: auto; max-height: 60vh; scrollbar-width: thin;
+  padding: 14px;
+  font-family: monospace;
+  font-size: 13px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
   scrollbar-color: #2a2a2a #0a0a0a;
-  -webkit-overflow-scrolling: touch; /* iOS momentum scroll */
+  -webkit-overflow-scrolling: touch;
 }
-.dashboard::-webkit-scrollbar { width: 6px; }
-.dashboard::-webkit-scrollbar-track { background: #0a0a0a; }
-.dashboard::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
-.dashboard::-webkit-scrollbar-thumb:hover { background: #22c55e; }
+.dashboard::-webkit-scrollbar,
+#log::-webkit-scrollbar,
+#autocomplete-menu::-webkit-scrollbar,
+#quick-log-panel::-webkit-scrollbar { width: 6px; }
+.dashboard::-webkit-scrollbar-track,
+#log::-webkit-scrollbar-track,
+#autocomplete-menu::-webkit-scrollbar-track,
+#quick-log-panel::-webkit-scrollbar-track { background: #0a0a0a; }
+.dashboard::-webkit-scrollbar-thumb,
+#log::-webkit-scrollbar-thumb,
+#autocomplete-menu::-webkit-scrollbar-thumb,
+#quick-log-panel::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+.dashboard::-webkit-scrollbar-thumb:hover,
+#log::-webkit-scrollbar-thumb:hover,
+#autocomplete-menu::-webkit-scrollbar-thumb:hover,
+#quick-log-panel::-webkit-scrollbar-thumb:hover { background: #22c55e; }
 .dashboard-header {
-  display: flex; justify-content: space-between; align-items: baseline;
-  border-bottom: 1px dashed #2a2a2a; padding-bottom: 6px; margin-bottom: 12px;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  border-bottom: 1px dashed #2a2a2a; padding-bottom: 8px; margin-bottom: 12px;
   font-size: 12px;
 }
 .dashboard-title { color: #22c55e; font-weight: bold; letter-spacing: 1px; }
-.dashboard-date { color: #9ca3af; }
-.dashboard-section { margin-bottom: 16px; }
+.dashboard-date { color: #9ca3af; text-align: right; }
+.dashboard-section { margin-bottom: 18px; }
 .dashboard-section:last-child { margin-bottom: 0; }
 .dashboard-label {
   color: #22c55e; font-weight: bold; border-bottom: 1px dashed #2a2a2a;
-  padding-bottom: 2px; margin-bottom: 6px; display: inline-block; width: 100%;
+  padding-bottom: 4px; margin-bottom: 8px; display: inline-block; width: 100%;
 }
-.dashboard-content { white-space: pre-wrap; font-family: monospace; }
+.dashboard-content { white-space: pre-wrap; font-family: monospace; line-height: 1.5; }
 #today-stats, #weight-stats { margin: 0; white-space: pre-wrap; }
+#today-stats.guest-layout, #weight-stats.guest-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.guest-row {
+  display: grid;
+  grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+}
+.guest-name {
+  color: #d1d5db;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.guest-value {
+  color: #d1d5db;
+  white-space: pre-wrap;
+}
 #heatmap { display: flex; flex-direction: column; gap: 8px; }
 .heatmap-row { display: flex; align-items: center; gap: 8px; }
 .heatmap-row-label { min-width: 80px; color: #9ca3af; font-size: 12px; }
-.cells { display: inline-flex; gap: 4px; }
+.cells { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .cell {
   width: min(10px, 3vw); height: min(10px, 3vw); background: #2a2a2a;
-  border: 1px solid #3a3a3a; border-radius: 1px; transition: background 0.1s, transform 0.05s;
+  border: 1px solid #3a3a3a; border-radius: 2px; transition: background 0.1s, transform 0.05s;
   display: inline-block; cursor: pointer;
 }
 .cell.active { background: #22c55e; border-color: #22c55e; }
@@ -56,56 +129,117 @@ body {
 
 /* Quick Log Panel */
 #quick-log-panel {
-  background: #0a0a0a; border: 1px solid #2a2a2a; border-top: none; border-radius: 0 0 8px 8px;
-  padding: 0 12px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s;
+  padding: 0 14px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s, border 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
   flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid transparent; background: transparent; box-shadow: none;
 }
 #quick-log-panel.open {
-  max-height: 350px; padding: 12px;
+  max-height: 500px; padding: 14px;
+  background: rgba(10, 10, 10, 0.92);
+  border: 1px solid rgba(42, 42, 42, 0.95);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
 }
 .ql-header {
-  display: flex; gap: 12px; border-bottom: 1px dashed #2a2a2a; padding-bottom: 6px;
+  display: flex; gap: 12px; border-bottom: 1px dashed #2a2a2a; padding-bottom: 8px;
+  align-items: center;
 }
 .ql-tab {
   color: #9ca3af; font-weight: bold; cursor: pointer; padding: 2px 6px;
 }
 .ql-tab.active { color: #22c55e; border-bottom: 2px solid #22c55e; }
-.ql-body { display: flex; flex-direction: column; gap: 8px; }
-.ql-row {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+.ql-close {
+  margin-left: auto; color: #9ca3af; cursor: pointer; font-size: 14px; padding: 2px 6px;
+  border: 1px solid #2a2a2a; border-radius: 4px; background: none; font-family: inherit;
 }
-.ql-row label { font-size: 13px; color: #9ca3af; min-width: 60px; }
-.ql-row input, .ql-row select {
+.ql-close:hover { color: #ef4444; border-color: #ef4444; }
+.ql-body { display: flex; flex-direction: column; gap: 10px; }
+.ql-field {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.ql-field label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+.ql-field input, .ql-field select {
   background: #000; color: #d1d5db; border: 1px solid #2a2a2a; font-family: inherit;
-  padding: 6px; font-size: 13px; border-radius: 4px; flex: 1; min-width: 100px;
+  padding: 10px 12px; font-size: 15px; border-radius: 8px; width: 100%;
+  -webkit-appearance: none; appearance: none;
 }
-.ql-row select { appearance: auto; }
-.ql-date-row { display: flex; align-items: center; gap: 2px; }
+.ql-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+.ql-field input:focus, .ql-field select:focus { outline: none; border-color: #22c55e; }
+.ql-date-row { display: flex; align-items: center; gap: 8px; }
+.ql-date-row input { flex: 1; }
 .today-link {
-  color: #22c55e; cursor: pointer; font-size: 11px; padding: 2px 4px;
+  color: #22c55e; cursor: pointer; font-size: 11px; padding: 2px 6px; white-space: nowrap;
+  border: 1px solid #2a2a2a; border-radius: 4px;
 }
-.today-link:hover { text-decoration: underline; }
+.today-link:hover { border-color: #22c55e; }
 .ql-actions {
-  display: flex; gap: 8px; justify-content: flex-end;
+  display: flex; gap: 8px; align-items: center; margin-top: 2px;
 }
-.ql-actions button {
-  background: #000; border: 1px solid #22c55e; color: #22c55e; font-family: inherit;
-  padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer;
+.ql-actions button.ql-submit {
+  background: #22c55e; border: 1px solid #22c55e; color: #000; font-family: inherit;
+  padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold;
+  flex: 1;
 }
-.ql-actions button:active { background: #22c55e; color: #000; }
+.ql-actions button.ql-submit:active { background: #16a34a; border-color: #16a34a; }
+.ql-append-toggle {
+  display: flex; align-items: center; gap: 6px; color: #9ca3af; font-size: 12px; cursor: pointer;
+  user-select: none; padding: 4px 0;
+}
+.ql-append-toggle input[type=checkbox] { accent-color: #22c55e; width: 14px; height: 14px; cursor: pointer; }
 .ql-feedback {
-  font-size: 13px; color: #22c55e; margin-top: 4px;
-  transition: border-color 0.5s; border: 1px solid transparent; padding: 4px;
+  font-size: 12px; color: #22c55e; min-height: 18px;
+  transition: border-color 0.5s; border: 1px solid transparent; padding: 4px 6px; border-radius: 4px;
 }
 .ql-feedback.flash {
   border-color: #22c55e;
 }
+.ql-feedback.error { color: #ef4444; }
+.ql-feedback.flash.error { border-color: #ef4444; }
+
+/* Login Panel */
+#login-panel {
+  padding: 0 14px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s, border 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+  flex-shrink: 0; display: none; flex-direction: column; gap: 10px;
+  border: 1px solid transparent; background: transparent; box-shadow: none;
+}
+#login-panel.open {
+  display: flex;
+  max-height: 320px; padding: 14px;
+  background: rgba(10, 10, 10, 0.92);
+  border: 1px solid rgba(42, 42, 42, 0.95);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+}
+#login-panel .login-field {
+  display: flex; flex-direction: column; gap: 4px;
+}
+#login-panel .login-field label {
+  font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;
+}
+#login-panel .login-field input {
+  background: #000; color: #d1d5db; border: 1px solid #2a2a2a; font-family: inherit;
+  padding: 10px 12px; font-size: 15px; border-radius: 8px; width: 100%;
+  -webkit-appearance: none;
+}
+#login-panel .login-field input:focus { outline: none; border-color: #22c55e; }
+#login-actions {
+  display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px;
+}
+#login-actions button {
+  background: #000; border: 1px solid #22c55e; color: #22c55e; font-family: inherit;
+  padding: 10px 18px; border-radius: 8px; font-size: 14px; cursor: pointer;
+}
+#login-actions button#login-submit {
+  background: #22c55e; color: #000; font-weight: bold;
+}
+#login-actions button:active { opacity: 0.8; }
+#login-feedback {
+  font-size: 12px; color: #ef4444; text-align: center; min-height: 18px;
+}
+#login-feedback.success { color: #22c55e; }
 
 /* Terminal */
 #terminal {
-  background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;
-  padding: 12px; display: flex; flex-direction: column; flex: 1; min-height: 0;
-  margin-top: 20px;
+  padding: 14px; display: flex; flex-direction: column; flex: 1; min-height: 0;
+  margin-top: 0;
 }
 #log {
   white-space: pre-wrap; overflow-y: auto; margin-bottom: 10px; font-size: 13px;
@@ -123,7 +257,7 @@ body {
 #prompt { font-weight: bold; color: #22c55e; }
 input {
   background: none; border: none; outline: none; color: #d1d5db;
-  font-family: inherit; flex: 1; font-size: 13px; padding: 4px 0;
+  font-family: inherit; flex: 1; font-size: 14px; padding: 6px 0;
 }
 .err { color: #ef4444; }
 .success { color: #22c55e; }
@@ -148,16 +282,32 @@ input {
 }
 .autocomplete-item:hover, .autocomplete-item.selected { background: #22c55e; color: #000; }
 #loading {
-  position: fixed; top: 10px; right: 10px; background: #000; border: 1px solid #22c55e;
-  padding: 4px 8px; font-size: 12px; border-radius: 4px; display: none; font-family: monospace;
+  display: none; font-family: monospace; font-size: 11px;
+  color: #22c55e; padding: 0 4px; animation: blink 1s step-start infinite;
 }
-.top-nav { display: flex; justify-content: flex-end; margin-bottom: 10px; flex-shrink: 0; }
-.top-nav a {
-  color: #22c55e; text-decoration: none; border: 1px solid #2a2a2a;
-  background: #0a0a0a; padding: 6px 10px; border-radius: 6px; font-size: 12px;
-  letter-spacing: 0.5px;
+@keyframes blink { 50% { opacity: 0; } }
+.pending-badge {
+  background: #ef4444; color: #000; font-size: 10px; font-weight: bold;
+  border-radius: 8px; padding: 0 4px; margin-left: 2px; vertical-align: middle;
+  display: inline-block; line-height: 14px; min-width: 14px; text-align: center;
 }
-.top-nav a:hover, .top-nav a:focus-visible { border-color: #22c55e; outline: none; }
+.ql-today-hint {
+  font-size: 11px; color: #9ca3af; margin-top: 1px; min-height: 14px;
+}
+.ql-today-hint span { color: #22c55e; }
+#mobile-send {
+  display: none;
+  background: #22c55e; border: none; color: #000; font-family: monospace;
+  font-size: 14px; font-weight: bold; padding: 6px 12px; border-radius: 6px;
+  cursor: pointer; flex-shrink: 0; line-height: 1;
+}
+#mobile-send:active { background: #16a34a; }
+.heatmap-empty {
+  color: #4b5563; font-size: 12px; font-style: italic; padding: 4px 0;
+}
+.top-nav { display: none; }
+.top-nav a { display: none; }
+.top-nav a:hover, .top-nav a:focus-visible { display: none; }
 
 /* Toggle button for quick log */
 #quick-log-toggle {
@@ -165,108 +315,467 @@ input {
   font-family: monospace; font-size: 12px; cursor: pointer; border-radius: 4px; display: none;
 }
 #quick-log-toggle:hover { border-color: #22c55e; }
+#quick-log-toggle.hidden-for-other-user { display: none !important; }
+#login-toggle {
+  color: #22c55e; border: 1px solid #2a2a2a; background: #0a0a0a; padding: 4px 8px;
+  font-family: monospace; font-size: 12px; cursor: pointer; border-radius: 4px; display: none;
+}
+#login-toggle:hover { border-color: #22c55e; }
+#logout-toggle {
+  color: #ef4444; border: 1px solid #2a2a2a; background: #0a0a0a; padding: 4px 8px;
+  font-family: monospace; font-size: 12px; cursor: pointer; border-radius: 4px; display: none;
+}
+#logout-toggle:hover { border-color: #ef4444; }
 
+/* ── Desktop layout ── */
+@media (min-width: 601px) {
+  html, body { height: 100%; overflow: hidden; }
+  .workout-shell { flex: 1; min-height: 0; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .summary-panel, .action-panel { display: flex; min-height: 0; }
+  .action-panel { justify-content: stretch; min-height: 0; flex-direction: column; gap: 0; }
+  #terminal { flex: 1 1 auto; min-height: 0; }
+  .dashboard { overflow-y: auto; }
+
+  /* Hide mobile-only chrome */
+  #mob-tabs       { display: none !important; }
+  #mob-log-header { display: none !important; }
+  #mob-guest-msg  { display: none !important; }
+
+  /* Desktop: show both action panels, stacked in column 2 */
+  .summary-panel { grid-column: 1; grid-row: 1 / -1; }
+    position: static;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    flex: 0 0 auto;
+  }
+  #mob-panel-term {
+    grid-column: 2;
+    position: static;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    display: flex !important;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  /* mob-panel-log collapses naturally when children are hidden */
+  #mob-panel-log { min-height: 0; }
+
+  /* Restore desktop panel open/close behaviour */
+  #quick-log-panel {
+    display: none !important;
+    flex-direction: column;
+    max-height: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    transition: max-height 0.3s ease, padding 0.3s, border 0.3s, background 0.3s, box-shadow 0.3s;
+  }
+  #quick-log-panel.open {
+    display: flex !important;
+    max-height: 600px;
+    padding: 14px;
+    background: rgba(10,10,10,0.92);
+    border: 1px solid rgba(42,42,42,0.95);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.35);
+  }
+  #login-panel { display: none; }
+  #login-panel.open { display: flex; }
+  /* mob-show classes: no effect on desktop */
+  #login-panel.mob-show:not(.open)      { display: none !important; }
+  #quick-log-panel.mob-show:not(.open)  { display: none !important; }
+}
+
+/* ═══════════════════════════════════════════
+   MOBILE — Tab-based layout (≤ 600px)
+   Three tabs: Dashboard · Log · Terminal
+   ═══════════════════════════════════════════ */
 @media (max-width: 600px) {
-  body { padding: 10px; }
-  .top-nav { display: none; }
-  .dashboard { max-height: 55vh; }
-  .heatmap-row-label { min-width: 60px; }
-  .cell { width: min(12px, 4vw); height: min(12px, 4vw); }
-  #terminal { margin-top: 14px; }
-  input { font-size: 14px; }
-  .ql-row { flex-direction: column; align-items: stretch; }
-  .ql-row label { min-width: unset; }
-  .ql-date-row { justify-content: space-between; }
+
+  /* Full-screen fixed shell */
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    max-width: 100%;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 0;
+  }
+
+  /* ── Tab bar ── */
+  #mob-tabs {
+    display: flex;
+    flex-shrink: 0;
+    background: #050505;
+    border-top: 1px solid #1a1a1a;
+    padding-bottom: env(safe-area-inset-bottom);
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 200;
+  }
+  .mob-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 10px 0 8px;
+    cursor: pointer;
+    color: #4b5563;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border: none;
+    background: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s;
+    position: relative;
+  }
+  .mob-tab svg { width: 20px; height: 20px; stroke-width: 1.5; }
+  .mob-tab.active { color: #22c55e; }
+  .mob-tab.active::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20%; right: 20%;
+    height: 2px;
+    background: #22c55e;
+    border-radius: 0 0 2px 2px;
+  }
+  #mob-tab-badge {
+    position: absolute;
+    top: 7px; right: calc(50% - 18px);
+    background: #ef4444; color: #000;
+    font-size: 9px; font-weight: bold;
+    border-radius: 6px; padding: 0 4px;
+    min-width: 14px; line-height: 14px;
+    text-align: center; display: none;
+  }
+
+  /* ── Page content area ── */
+  .workout-shell {
+    display: block;
+    flex: 1;
+    overflow: hidden;
+    margin-bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+
+  /* Each panel = a full "page" */
+  .summary-panel,
+  .action-panel {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+  }
+  .summary-panel.mob-active,
+  .action-panel.mob-active {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ── Dashboard tab ── */
+  .summary-panel { order: unset; }
+  .dashboard {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 14px;
+    max-height: none;
+    min-height: 0;
+  }
+  /* Bigger cells on touch */
+  .cell { width: 15px; height: 15px; }
+  .heatmap-row-label { min-width: 64px; font-size: 12px; }
+  /* Larger dashboard text */
+  .dashboard { font-size: 14px; }
+  .dashboard-header { font-size: 12px; flex-wrap: wrap; gap: 6px; }
+  /* Move login/logout/log buttons into dashboard header neatly */
+  #login-toggle, #logout-toggle, #quick-log-toggle { display: none !important; }
+
+  /* ── Log tab (action panel) ── */
+  .action-panel { order: unset; gap: 0; justify-content: flex-start; }
+
+  /* Log tab header */
+  #mob-log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 14px;
+    border-bottom: 1px dashed #2a2a2a;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+  #mob-log-title {
+    color: #22c55e; font-weight: bold; font-size: 12px;
+    letter-spacing: 1px; font-family: 'Courier New', monospace;
+  }
+  #mob-log-auth {
+    display: flex; gap: 6px; align-items: center;
+  }
+  #mob-login-btn, #mob-logout-btn {
+    color: #22c55e; border: 1px solid #2a2a2a; background: #0a0a0a;
+    padding: 5px 10px; font-family: monospace; font-size: 12px;
+    cursor: pointer; border-radius: 5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #mob-logout-btn { color: #ef4444; }
+  #mob-login-btn:active { border-color: #22c55e; }
+  #mob-logout-btn:active { border-color: #ef4444; }
+
+  /* Login panel: always visible inside log tab, no collapse */
+  #login-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+    max-height: none !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  #login-panel.mob-show { display: flex; }
+
+  /* Quick-log panel: always visible in log tab, no collapse */
+  #quick-log-panel {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    gap: 10px;
+    max-height: none !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #quick-log-panel.mob-show {
+    display: flex;
+  }
+  /* Hide the internal quick-log header (tabs + close) — we replace with mob-log-header */
+  .ql-header { display: none; }
+  /* Bigger quick-log tab switcher embedded in mob-log-header */
+  #mob-ql-tabs {
+    display: flex; gap: 0; border: 1px solid #2a2a2a; border-radius: 7px; overflow: hidden;
+  }
+  .mob-ql-tab {
+    flex: 1; padding: 7px 14px; font-family: monospace; font-size: 12px;
+    color: #9ca3af; background: #0a0a0a; border: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background 0.1s, color 0.1s;
+    letter-spacing: 0.5px;
+  }
+  .mob-ql-tab.active { background: #22c55e; color: #000; font-weight: bold; }
+
+  /* Guest "not logged in" state */
+  #mob-guest-msg {
+    display: none;
+    color: #9ca3af; font-size: 13px; font-family: monospace;
+    text-align: center; padding: 32px 16px; line-height: 1.7;
+  }
+  #mob-guest-msg span { color: #22c55e; }
+
+  /* ── Terminal tab ── */
+  /* Terminal lives inside action-panel but we move it to its own virtual tab */
+  #terminal {
+    flex: 1;
+    display: flex !important;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px;
+  }
+  #log {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  #line { padding-top: 10px; gap: 8px; flex-shrink: 0; }
+  #mobile-send { display: block; }
+  input { font-size: 16px !important; }
+  .ql-field input, .ql-field select,
+  #login-panel .login-field input { font-size: 16px !important; }
+
+  /* Autocomplete */
+  #autocomplete-menu {
+    position: fixed;
+    left: 10px; right: 10px; width: auto;
+    max-height: 180px; border-radius: 4px;
+    border-top: 1px solid #22c55e;
+  }
+
+  /* Tooltip tweak */
+  .tooltip { max-width: 70vw; }
 }
 </style>
 </head>
 <body>
 
-<div class="top-nav"><a href="/" aria-label="Go to homepage">[home]</a></div>
+<!-- Mobile tab bar (hidden on desktop via media query) -->
+<nav id="mob-tabs" style="display:none">
+  <button class="mob-tab active" id="mob-tab-dash" aria-label="Dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="mob-tab" id="mob-tab-log" aria-label="Log">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Log
+    <span id="mob-tab-badge"></span>
+  </button>
+  <button class="mob-tab" id="mob-tab-term" aria-label="Terminal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    Terminal
+  </button>
+</nav>
 
-<div class="dashboard">
-  <div class="dashboard-header">
-    <span class="dashboard-title">WORKOUT TRACKER</span>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span class="dashboard-date" id="dashboard-date"></span>
-      <button id="quick-log-toggle">[log]</button>
-    </div>
-  </div>
-  <div class="dashboard-section">
-    <div class="dashboard-label">[ HEATMAP ]</div>
-    <div id="heatmap" class="dashboard-content"></div>
-  </div>
-  <div class="dashboard-section">
-    <div class="dashboard-label">[ TODAY ]</div>
-    <div id="today-stats" class="dashboard-content"></div>
-  </div>
-  <div class="dashboard-section">
-    <div class="dashboard-label">[ WEIGHT ]</div>
-    <div id="weight-stats" class="dashboard-content"></div>
-  </div>
-</div>
-
-<div id="quick-log-panel">
-  <div class="ql-header">
-    <span class="ql-tab active" id="ql-tab-workout">Workout</span>
-    <span class="ql-tab" id="ql-tab-weight">Weight</span>
-  </div>
-  <div class="ql-body" id="ql-workout-form">
-    <div class="ql-row">
-      <label>Exercise</label>
-      <select id="ql-exercise"></select>
-    </div>
-    <div class="ql-row" id="ql-reps-row">
-      <label>Reps</label>
-      <input type="number" id="ql-value" placeholder="20" min="1" inputmode="numeric">
-    </div>
-    <div class="ql-row" id="ql-dur-row" style="display:none">
-      <label>Duration</label>
-      <input type="text" id="ql-duration" placeholder="60s or 1:30" inputmode="text">
-    </div>
-    <div class="ql-row">
-      <label>Date</label>
-      <div class="ql-date-row">
-        <input type="date" id="ql-date" max="">
-        <span class="today-link" id="ql-date-today">[today]</span>
+<main class="workout-shell">
+  <section class="summary-panel mob-active" id="mob-panel-dash">
+    <div class="dashboard">
+      <div class="dashboard-header">
+        <span class="dashboard-title">WORKOUT TRACKER</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+          <span id="loading">[sync]</span>
+          <span class="dashboard-date" id="dashboard-date"></span>
+          <button id="login-toggle">[login]</button>
+          <button id="logout-toggle">[logout]</button>
+          <button id="quick-log-toggle">[log]<span class="pending-badge" id="pending-badge" style="display:none"></span></button>
+        </div>
+      </div>
+      <div class="dashboard-section">
+        <div class="dashboard-label">[ HEATMAP ]</div>
+        <div id="heatmap" class="dashboard-content"></div>
+      </div>
+      <div class="dashboard-section">
+        <div class="dashboard-label">[ TODAY ]</div>
+        <div id="today-stats" class="dashboard-content"></div>
+      </div>
+      <div class="dashboard-section">
+        <div class="dashboard-label">[ WEIGHT ]</div>
+        <div id="weight-stats" class="dashboard-content"></div>
       </div>
     </div>
-    <div class="ql-actions">
-      <button id="ql-log-workout">Enter</button>
-    </div>
-    <div class="ql-feedback" id="ql-feedback-workout"></div>
-  </div>
-  <div class="ql-body" id="ql-weight-form" style="display:none">
-    <div class="ql-row">
-      <label>Weight (kg)</label>
-      <input type="number" id="ql-weight-value" placeholder="75.5" step="0.1" min="1" inputmode="decimal">
-    </div>
-    <div class="ql-row">
-      <label>Date</label>
-      <div class="ql-date-row">
-        <input type="date" id="ql-weight-date" max="">
-        <span class="today-link" id="ql-weight-date-today">[today]</span>
+  </section>
+
+  <section class="action-panel" id="mob-panel-log">
+    <!-- Mobile log tab header (injected by JS on mobile) -->
+    <div id="mob-log-header" style="display:none">
+      <span id="mob-log-title">[ LOG ]</span>
+      <div id="mob-log-auth">
+        <button id="mob-login-btn" style="display:none">[login]</button>
+        <button id="mob-logout-btn" style="display:none">[logout]</button>
+        <div id="mob-ql-tabs" style="display:none">
+          <button class="mob-ql-tab active" id="mob-ql-tab-workout">Workout</button>
+          <button class="mob-ql-tab" id="mob-ql-tab-weight">Weight</button>
+        </div>
       </div>
     </div>
-    <div class="ql-actions">
-      <button id="ql-log-weight">Enter</button>
+    <div id="mob-guest-msg">Login to start logging your workouts.<br><br>Tap <span>[login]</span> above.</div>
+    <div id="login-panel">
+      <div class="login-field">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="username" autocomplete="username" inputmode="text">
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="password" autocomplete="current-password">
+      </div>
+      <div id="login-actions">
+        <button id="login-cancel">Cancel</button>
+        <button id="login-submit">Login</button>
+      </div>
+      <div id="login-feedback"></div>
     </div>
-    <div class="ql-feedback" id="ql-feedback-weight"></div>
-  </div>
-</div>
+    <div id="quick-log-panel">
+      <div class="ql-header">
+        <span class="ql-tab active" id="ql-tab-workout">Workout</span>
+        <span class="ql-tab" id="ql-tab-weight">Weight</span>
+        <button class="ql-close" id="ql-close-btn">✕</button>
+      </div>
+      <div class="ql-body" id="ql-workout-form">
+        <div class="ql-field">
+          <label>Exercise</label>
+          <select id="ql-exercise"></select>
+          <div class="ql-today-hint" id="ql-today-hint"></div>
+        </div>
+        <div class="ql-field" id="ql-reps-row">
+          <label>Reps</label>
+          <input type="number" id="ql-value" placeholder="20" min="1" inputmode="numeric">
+        </div>
+        <div class="ql-field" id="ql-dur-row" style="display:none">
+          <label>Duration</label>
+          <input type="text" id="ql-duration" placeholder="60s or 1:30" inputmode="text">
+        </div>
+        <div class="ql-field">
+          <label>Date</label>
+          <div class="ql-date-row">
+            <input type="date" id="ql-date" max="">
+            <span class="today-link" id="ql-date-today">today</span>
+          </div>
+        </div>
+        <div class="ql-actions">
+          <label class="ql-append-toggle">
+            <input type="checkbox" id="ql-append-check"> append
+          </label>
+          <button class="ql-submit" id="ql-log-workout">Log Workout</button>
+        </div>
+        <div class="ql-feedback" id="ql-feedback-workout"></div>
+      </div>
+      <div class="ql-body" id="ql-weight-form" style="display:none">
+        <div class="ql-field">
+          <label>Weight (kg)</label>
+          <input type="number" id="ql-weight-value" placeholder="75.5" step="0.1" min="1" inputmode="decimal">
+        </div>
+        <div class="ql-field">
+          <label>Date</label>
+          <div class="ql-date-row">
+            <input type="date" id="ql-weight-date" max="">
+            <span class="today-link" id="ql-weight-date-today">today</span>
+          </div>
+        </div>
+        <div class="ql-actions">
+          <button class="ql-submit" id="ql-log-weight">Log Weight</button>
+        </div>
+        <div class="ql-feedback" id="ql-feedback-weight"></div>
+      </div>
+    </div>
 
-<div id="terminal">
-  <div id="log"></div>
-  <div id="line">
-    <span id="prompt">(guest)</span><span id="offline-indicator"></span><span>></span>
-    <div style="position: relative; flex: 1; display: flex; align-items: center; gap: 4px;">
-      <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
+  </section>
+
+  <section class="action-panel" id="mob-panel-term">
+    <div id="terminal">
+      <div id="log"></div>
+      <div id="line">
+        <span id="prompt">(guest)</span><span id="offline-indicator"></span><span>></span>
+        <div style="position: relative; flex: 1; display: flex; align-items: center; gap: 4px;">
+          <input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="none">
+        </div>
+        <button id="mobile-send">↵</button>
+        <div id="autocomplete-menu"></div>
+      </div>
     </div>
-    <div id="autocomplete-menu"></div>
-  </div>
-</div>
+  </section>
+</main>
 <div id="tooltip" class="tooltip" style="display:none"></div>
-<div id="loading">[sync]</div>
 
 <script>
 // ---------- CONFIG ----------
@@ -307,6 +816,9 @@ let map = { ...defaultMap, ...customExercises };
 let currentUser = null;
 let currentUserId = null;
 let currentUsername = null;
+let currentUserRole = null;  // 'standard' or 'advanced'
+
+let viewingOtherUser = null;  // null or { username, workouts, weights }
 
 let awaitingConfirmation = false;
 let confirmationCallback = null;
@@ -327,6 +839,14 @@ const todayStatsDiv = document.getElementById('today-stats');
 const weightStatsDiv = document.getElementById('weight-stats');
 const dashboardDateSpan = document.getElementById('dashboard-date');
 const autocompleteMenu = document.getElementById('autocomplete-menu');
+const loginToggle = document.getElementById('login-toggle');
+const logoutToggle = document.getElementById('logout-toggle');
+const loginPanel = document.getElementById('login-panel');
+const loginUsernameInput = document.getElementById('login-username');
+const loginPasswordInput = document.getElementById('login-password');
+const loginSubmitButton = document.getElementById('login-submit');
+const loginCancelButton = document.getElementById('login-cancel');
+const loginFeedback = document.getElementById('login-feedback');
 const quickLogToggle = document.getElementById('quick-log-toggle');
 const quickLogPanel = document.getElementById('quick-log-panel');
 
@@ -368,7 +888,14 @@ function updatePrompt() {
     promptSpan.textContent = `(${currentUsername || currentUser.email})`;
   }
   offlineSpan.textContent = isOnline() ? '' : ' (offline)';
+  loginToggle.style.display = currentUser ? 'none' : 'inline-block';
+  logoutToggle.style.display = currentUser ? 'inline-block' : 'none';
   quickLogToggle.style.display = currentUser ? 'inline-block' : 'none';
+  if (currentUser) {
+    loginPanel.classList.remove('open');
+  } else {
+    quickLogPanel.classList.remove('open');
+  }
 }
 
 function setLoading(show) { loadingDiv.style.display = show ? 'block' : 'none'; }
@@ -399,13 +926,21 @@ function isFutureDate(dateStr) { return dateStr > today(); }
 
 function parseDuration(value) {
   const str = String(value).trim();
-  if (str.endsWith('s')) {
-    const num = parseInt(str.slice(0,-1), 10);
+  if (!str) return null;
+  // "60s" or "60S"
+  if (/^\d+s$/i.test(str)) {
+    const num = parseInt(str, 10);
     if (!isNaN(num)) return num;
   }
-  if (str.includes(':')) {
-    const [mins, secs] = str.split(':');
-    return parseInt(mins)*60 + parseInt(secs);
+  // "1:30" or "01:30" — always MM:SS
+  if (/^\d{1,2}:\d{2}$/.test(str)) {
+    const [mins, secs] = str.split(':').map(Number);
+    if (secs < 60) return mins * 60 + secs;
+  }
+  // bare number — treat as seconds
+  if (/^\d+$/.test(str)) {
+    const num = parseInt(str, 10);
+    if (!isNaN(num) && num > 0) return num;
   }
   return null;
 }
@@ -566,7 +1101,25 @@ async function storeWeight(val, date, skipConfirm=false) {
 
 // ---------- Dashboard rendering ----------
 async function loadDashboard() {
+  try {
+    await _loadDashboardInner();
+  } catch(e) {
+    // IndexedDB quota exceeded or other storage failure
+    const msg = e && e.name === 'QuotaExceededError'
+      ? 'Storage full – clear browser data to continue'
+      : `Dashboard error: ${e?.message || e}`;
+    print(msg, 'err');
+    console.error('loadDashboard failed', e);
+  }
+}
+
+async function _loadDashboardInner() {
+  await updatePendingBadge();
   if (currentUser) {
+    // If viewing personal data (not another user), remove the hidden-for-other-user class
+    if (!viewingOtherUser) {
+      quickLogToggle.classList.remove('hidden-for-other-user');
+    }
     const workouts = await db.workouts.toArray();
     const weights = await db.weights.toArray();
     const sortedWeights = weights.sort((a,b)=>new Date(b.date)-new Date(a.date));
@@ -579,6 +1132,8 @@ async function loadDashboard() {
 }
 
 function updatePersonalDashboard(workouts, weights) {
+  todayStatsDiv.classList.remove('guest-layout');
+  weightStatsDiv.classList.remove('guest-layout');
   const t = today();
   const perExToday = {};
   workouts.forEach(w => {
@@ -620,6 +1175,11 @@ function generatePersonalHeatmap(workouts, weights) {
   container.style.flexDirection = 'row';
   container.style.flexWrap = 'wrap';
   container.style.gap = '4px';
+
+  if (!workouts.length) {
+    container.innerHTML = '<div class="heatmap-empty">No workouts logged yet. Log your first session to start tracking.</div>';
+    return;
+  }
   const dayMap = {};
   workouts.forEach(w => { if(!dayMap[w.date]) dayMap[w.date]=[]; dayMap[w.date].push(w); });
   let start = heatmapStart ? new Date(heatmapStart) : null;
@@ -636,16 +1196,51 @@ function generatePersonalHeatmap(workouts, weights) {
     const cell = document.createElement('div');
     cell.className = 'cell' + (dayMap[key]?' active':'');
     cell.setAttribute('data-date', key);
+    if (dayMap[key]) {
+      const workoutsForDay = dayMap[key];
+      cell.addEventListener('mouseenter', (e) => showHeatmapTooltip(e, workoutsForDay, key));
+      cell.addEventListener('mouseleave', hideHeatmapTooltip);
+      cell.addEventListener('touchstart', (e) => { e.preventDefault(); showHeatmapTooltip(e, workoutsForDay, key); }, { passive: false });
+      cell.addEventListener('touchend', hideHeatmapTooltip);
+    }
     container.appendChild(cell);
     if (key === todayStr) break;
     d.setDate(d.getDate()+1);
   }
 }
 
+function showHeatmapTooltip(event, workouts, dateStr) {
+  const formattedWorkouts = workouts.map(w => {
+    const display = w.is_duration ? formatDuration(w.value) : w.value;
+    return `${w.name}: ${display}`;
+  }).join('\n');
+  const text = `${dateStr}\n${formattedWorkouts}`;
+  tooltip.textContent = text;
+  tooltip.style.display = 'block';
+  const rect = event.target.getBoundingClientRect();
+  tooltip.style.left = (rect.right + 8) + 'px';
+  tooltip.style.top = rect.top + 'px';
+}
+
+function hideHeatmapTooltip() {
+  tooltip.style.display = 'none';
+}
+
 // ---------- Guest dashboard ----------
+const GUEST_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
 async function loadGuestDashboard() {
   let data = null;
-  if (isOnline()) {
+
+  // Check cache freshness first
+  try {
+    const cached = await db.guestCache.get('dashboard');
+    if (cached && (Date.now() - cached.timestamp) < GUEST_CACHE_TTL_MS) {
+      data = cached.data;
+    }
+  } catch(e) {}
+
+  if (!data && isOnline()) {
     setLoading(true);
     try {
       const { data: fetched, error } = await sb.rpc('get_guest_dashboard');
@@ -659,10 +1254,13 @@ async function loadGuestDashboard() {
       print(`Guest dashboard error: ${e.message}`, 'err');
     } finally { setLoading(false); }
   }
+
   if (!data) {
-    const cached = await db.guestCache.get('dashboard');
-    if (cached) { data = cached.data; print('Using cached guest data', 'info'); }
-    else { print('No guest data available', 'info'); return; }
+    try {
+      const cached = await db.guestCache.get('dashboard');
+      if (cached) { data = cached.data; print('Using cached guest data', 'info'); }
+      else { print('No guest data available', 'info'); return; }
+    } catch(e) { print('No guest data available', 'info'); return; }
   }
 
   renderGuestToday(data.users);
@@ -680,18 +1278,22 @@ function renderGuestToday(users) {
   const localToday = today();
   const serverTodayMatchesLocal = (localToday === todayUTC());
   let html = '';
-  if (!users.length) { todayStatsDiv.innerHTML = 'No users have logged activity today.<br>'; return; }
+  todayStatsDiv.classList.add('guest-layout');
+  if (!users.length) {
+    todayStatsDiv.classList.remove('guest-layout');
+    todayStatsDiv.innerHTML = 'No users have logged activity today.<br>';
+    return;
+  }
   users.forEach(u => {
     const workouts = u.today_workouts;
     if (workouts && workouts.length && serverTodayMatchesLocal) {
-      html += `<strong>${u.username}</strong><br>`;
-      workouts.forEach(w => {
+      workouts.forEach((w, index) => {
         const isDur = durationExercises.has(w.name_raw);
         const display = isDur ? formatDuration(w.value) : w.value;
-        html += `  ${w.name}: ${display}<br>`;
+        html += `<div class="guest-row"><span class="guest-name">${index === 0 ? u.username : ''}</span><span class="guest-value">${w.name}: ${display}</span></div>`;
       });
     } else {
-      html += `<strong>${u.username}</strong>: rest day<br>`;
+      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">rest day</span></div>`;
     }
   });
   todayStatsDiv.innerHTML = html;
@@ -735,16 +1337,94 @@ function renderGuestHeatmap(users) {
 }
 
 function renderGuestWeight(users) {
+  weightStatsDiv.classList.add('guest-layout');
   let html = '';
   users.forEach(u => {
     if (u.latest_weight && u.latest_weight.value) {
       const rounded = Math.round(u.latest_weight.value * 10) / 10;
-      html += `${u.username}: ${rounded} kg on ${formatShortDate(u.latest_weight.date)}<br>`;
+      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">${rounded} kg on ${formatShortDate(u.latest_weight.date)}</span></div>`;
     } else {
-      html += `${u.username}: no weight data<br>`;
+      html += `<div class="guest-row"><span class="guest-name">${u.username}</span><span class="guest-value">no weight data</span></div>`;
     }
   });
-  weightStatsDiv.innerHTML = html || 'No weight data yet.<br>';
+  if (!html) {
+    weightStatsDiv.classList.remove('guest-layout');
+    weightStatsDiv.innerHTML = 'No weight data yet.<br>';
+    return;
+  }
+  weightStatsDiv.innerHTML = html;
+}
+
+// ---------- View Other User (Advanced Role) ----------
+async function fetchOtherUserData(username) {
+  try {
+    // Get the user's profile and ID
+    const { data: profile, error: profileError } = await sb.from('profiles').select('id, username').eq('username', username).single();
+    if (profileError || !profile) {
+      print(`User "${username}" not found`, 'err');
+      return null;
+    }
+
+    // Fetch their workouts
+    const { data: workouts, error: workoutError } = await sb.from('workouts').select('*').eq('user_id', profile.id).order('date', { ascending: false });
+    if (workoutError) {
+      print(`Error fetching workouts for ${username}: ${workoutError.message}`, 'err');
+      return null;
+    }
+
+    // Fetch their weights
+    const { data: weights, error: weightError } = await sb.from('weights').select('*').eq('user_id', profile.id).order('date', { ascending: false });
+    if (weightError) {
+      print(`Error fetching weights for ${username}: ${weightError.message}`, 'err');
+      return null;
+    }
+
+    return {
+      username: profile.username,
+      workouts: workouts || [],
+      weights: weights || []
+    };
+  } catch (err) {
+    print(`Failed to fetch data for ${username}: ${err.message}`, 'err');
+    return null;
+  }
+}
+
+// ---------- Pending badge ----------
+async function updatePendingBadge() {
+  const badge = document.getElementById('pending-badge');
+  if (!badge) return;
+  try {
+    const count = await db.pendingOps.count();
+    if (count > 0 && currentUser) {
+      badge.textContent = count;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  } catch(e) {
+    badge.style.display = 'none';
+  }
+}
+
+// ---------- Today hint in quick-log ----------
+async function updateTodayHint() {
+  const hint = document.getElementById('ql-today-hint');
+  if (!hint || !currentUser) { if (hint) hint.textContent = ''; return; }
+  const ex = document.getElementById('ql-exercise').value;
+  if (!ex) { hint.textContent = ''; return; }
+  try {
+    const name = map[ex] || ex;
+    const existing = await db.workouts.where({ name, date: today() }).first();
+    if (existing) {
+      const display = existing.is_duration ? formatDuration(existing.value) : existing.value;
+      hint.innerHTML = `today: <span>${display}</span>`;
+    } else {
+      hint.textContent = 'not logged today';
+    }
+  } catch(e) {
+    hint.textContent = '';
+  }
 }
 
 // ---------- Quick Log Panel ----------
@@ -799,11 +1479,41 @@ document.getElementById('ql-tab-weight').addEventListener('click', () => {
 
 // Toggle panel
 quickLogToggle.addEventListener('click', () => {
+  loginPanel.classList.remove('open');
   quickLogPanel.classList.toggle('open');
   if (quickLogPanel.classList.contains('open')) {
     setQuickLogDates();
     populateExerciseDropdown();
+    updateTodayHint();
   }
+});
+
+loginToggle.addEventListener('click', () => {
+  if (currentUser) return;
+  quickLogPanel.classList.remove('open');
+  loginPanel.classList.toggle('open');
+  if (loginPanel.classList.contains('open')) {
+    loginFeedback.className = '';
+    loginFeedback.textContent = '';
+    loginUsernameInput.focus();
+  }
+});
+
+loginCancelButton.addEventListener('click', closeVisualLogin);
+loginSubmitButton.addEventListener('click', handleVisualLogin);
+loginUsernameInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleVisualLogin(); });
+loginPasswordInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleVisualLogin(); });
+
+// Logout button
+logoutToggle.addEventListener('click', async () => {
+  if (!currentUser) return;
+  quickLogPanel.classList.remove('open');
+  await handleLogout();
+});
+
+// Close quick-log panel
+document.getElementById('ql-close-btn').addEventListener('click', () => {
+  quickLogPanel.classList.remove('open');
 });
 
 // Today buttons
@@ -818,12 +1528,13 @@ document.getElementById('ql-weight-date-today').addEventListener('click', () => 
 document.getElementById('ql-log-workout').addEventListener('click', async () => {
   const ex = document.getElementById('ql-exercise').value;
   const date = document.getElementById('ql-date').value || today();
+  const appendMode = document.getElementById('ql-append-check').checked;
   let value = null, isDuration = false;
   if (durationExercises.has(ex)) {
     const durInput = document.getElementById('ql-duration').value.trim();
     const dur = parseDuration(durInput);
     if (dur === null) {
-      flashFeedback('ql-feedback-workout', 'Invalid duration (e.g. 60s or 1:30)');
+      flashFeedback('ql-feedback-workout', 'Invalid duration (e.g. 60s or 1:30)', true);
       return;
     }
     value = dur;
@@ -831,30 +1542,34 @@ document.getElementById('ql-log-workout').addEventListener('click', async () => 
   } else {
     const reps = parseInt(document.getElementById('ql-value').value);
     if (isNaN(reps) || reps <= 0) {
-      flashFeedback('ql-feedback-workout', 'Reps must be a positive number');
+      flashFeedback('ql-feedback-workout', 'Reps must be a positive number', true);
       return;
     }
     value = reps;
   }
 
   if (!validDate(date)) {
-    flashFeedback('ql-feedback-workout', 'Invalid date format');
+    flashFeedback('ql-feedback-workout', 'Invalid date format', true);
     return;
   }
   if (isFutureDate(date)) {
-    flashFeedback('ql-feedback-workout', 'Cannot log future dates');
+    flashFeedback('ql-feedback-workout', 'Cannot log future dates', true);
     return;
   }
 
   try {
-    const { synced, replaced, entry } = await storeWorkout(ex, value, date, false, true, isDuration);
+    const { synced, replaced, entry } = await storeWorkout(ex, value, date, appendMode, true, isDuration);
     const name = map[ex] || ex;
     const display = entry.is_duration ? formatDuration(entry.value) : entry.value;
-    const msg = `Logged ${display} ${name} for ${date}`;
+    const msg = `${appendMode && replaced ? 'Added' : 'Logged'} ${display} ${name} for ${date}`;
     flashFeedback('ql-feedback-workout', synced ? msg : `[queued] ${msg}`);
+    // Clear value field after success
+    document.getElementById('ql-value').value = '';
+    document.getElementById('ql-duration').value = '';
     await loadDashboard();
+    await updateTodayHint();
   } catch (err) {
-    flashFeedback('ql-feedback-workout', `Error: ${err.message}`);
+    flashFeedback('ql-feedback-workout', `Error: ${err.message}`, true);
   }
 });
 
@@ -863,15 +1578,15 @@ document.getElementById('ql-log-weight').addEventListener('click', async () => {
   const val = parseFloat(document.getElementById('ql-weight-value').value);
   const date = document.getElementById('ql-weight-date').value || today();
   if (isNaN(val) || val <= 0) {
-    flashFeedback('ql-feedback-weight', 'Weight must be a positive number');
+    flashFeedback('ql-feedback-weight', 'Weight must be a positive number', true);
     return;
   }
   if (!validDate(date)) {
-    flashFeedback('ql-feedback-weight', 'Invalid date format');
+    flashFeedback('ql-feedback-weight', 'Invalid date format', true);
     return;
   }
   if (isFutureDate(date)) {
-    flashFeedback('ql-feedback-weight', 'Cannot log future dates');
+    flashFeedback('ql-feedback-weight', 'Cannot log future dates', true);
     return;
   }
 
@@ -879,20 +1594,25 @@ document.getElementById('ql-log-weight').addEventListener('click', async () => {
     const { synced, replaced } = await storeWeight(val, date, true);
     const msg = `Logged weight ${Math.round(val*10)/10} kg for ${date}`;
     flashFeedback('ql-feedback-weight', synced ? msg : `[queued] ${msg}`);
+    document.getElementById('ql-weight-value').value = '';
     await loadDashboard();
   } catch (err) {
-    flashFeedback('ql-feedback-weight', `Error: ${err.message}`);
+    flashFeedback('ql-feedback-weight', `Error: ${err.message}`, true);
   }
 });
 
-function flashFeedback(id, message) {
+function flashFeedback(id, message, isError = false) {
   const el = document.getElementById(id);
   el.textContent = message;
+  el.className = 'ql-feedback' + (isError ? ' error' : '');
   el.classList.add('flash');
-  setTimeout(() => el.classList.remove('flash'), 800);
+  setTimeout(() => el.classList.remove('flash'), 1200);
 }
 
-document.getElementById('ql-exercise').addEventListener('change', updateQuickLogFields);
+document.getElementById('ql-exercise').addEventListener('change', () => {
+  updateQuickLogFields();
+  updateTodayHint();
+});
 
 // ---------- Autocomplete (with username support for login) ----------
 let currentAutocompleteIndex = -1;
@@ -908,7 +1628,7 @@ function updateAutocompleteSuggestions(input) {
 
   // Normal command autocomplete
   if(!last) return [];
-  const allCmds = ['home','w','wt','list','delete','edit','add-ex','heatmap-start','stats','export','clear','help','tutorial','login','logout','push','pull','resync','pending','plan','exercises','share'];
+  const allCmds = ['home','w','wt','list','delete','edit','add-ex','heatmap-start','stats','export','clear','help','tutorial','login','logout','push','pull','resync','pending','plan','exercises','share','view'];
   const types = ['workout','weight'];
   if(words.length===1) return allCmds.filter(c=>c.startsWith(last));
   if(words[0]==='list'&&words.length===2) return types.filter(t=>t.startsWith(last));
@@ -916,6 +1636,7 @@ function updateAutocompleteSuggestions(input) {
   if(words[0]==='edit'&&words.length===2) return types.filter(t=>t.startsWith(last));
   if((words[0]==='edit'&&words[1]==='workout')&&words.length===3) return Object.keys(map).filter(e=>e.startsWith(last));
   if(words[0]==='w'&&words.length===2) return Object.keys(map).filter(e=>e.startsWith(last));
+  if(words[0]==='view'&&words.length===2) return USERNAMES.filter(u=>u.toLowerCase().startsWith(last));
   return [];
 }
 function positionAutocomplete() {
@@ -1026,6 +1747,12 @@ async function processPasswordInput(password) {
     currentUser = data.user;
     currentUserId = data.user.id;
     currentUsername = loginUsername;
+    // Fetch user role from profile
+    try {
+      const { data: profile } = await sb.from('profiles').select('role').eq('id', currentUserId).single();
+      if (profile) currentUserRole = profile.role;
+    } catch(e) { currentUserRole = 'standard'; }
+    viewingOtherUser = null;  // reset viewing state on login
     print(`Logged in as ${currentUsername}`, 'success');
     updatePrompt();
     await pullFromSupabase();
@@ -1033,6 +1760,69 @@ async function processPasswordInput(password) {
     await loadDashboard();
   } catch(e) { print(`Login failed: ${e.message}`, 'err'); currentUser=null; currentUserId=null; currentUsername=null; }
   finally { setLoading(false); loginEmail=''; loginUsername=''; }
+}
+
+async function handleVisualLogin() {
+  if (currentUser) return;
+  const username = loginUsernameInput.value.trim();
+  const password = loginPasswordInput.value;
+
+  loginFeedback.className = '';
+  loginFeedback.textContent = '';
+
+  if (!username) {
+    loginFeedback.textContent = 'Username cannot be empty';
+    return;
+  }
+  if (!password) {
+    loginFeedback.textContent = 'Password cannot be empty';
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const { data: profile, error: lookupError } = await sb.from('profiles').select('email, username, role').eq('username', username).single();
+    if (lookupError || !profile) {
+      loginFeedback.textContent = lookupError ? `Lookup failed: ${lookupError.message}` : `No profile for "${username}"`;
+      return;
+    }
+
+    const { data, error } = await sb.auth.signInWithPassword({ email: profile.email, password });
+    if (error) throw error;
+
+    currentUser = data.user;
+    currentUserId = data.user.id;
+    currentUsername = profile.username || username;
+    currentUserRole = profile.role || 'standard';
+    viewingOtherUser = null;  // reset viewing state on login
+
+    print(`Logged in as ${currentUsername}`, 'success');
+    loginFeedback.className = 'success';
+    loginFeedback.textContent = 'Logged in successfully';
+
+    loginPanel.classList.remove('open');
+    loginUsernameInput.value = '';
+    loginPasswordInput.value = '';
+
+    updatePrompt();
+    await pullFromSupabase();
+    await pushPendingOps();
+    await loadDashboard();
+  } catch (e) {
+    loginFeedback.className = '';
+    loginFeedback.textContent = `Login failed: ${e.message}`;
+    currentUser = null;
+    currentUserId = null;
+    currentUsername = null;
+  } finally {
+    setLoading(false);
+  }
+}
+
+function closeVisualLogin() {
+  loginPanel.classList.remove('open');
+  loginFeedback.className = '';
+  loginFeedback.textContent = '';
 }
 
 async function handleLogout() {
@@ -1098,7 +1888,23 @@ cmd.addEventListener('input', () => {
   }
 });
 
-cmd.addEventListener('keydown', e => { if(e.key==='Escape') hideAutocompleteSuggestions(); });
+cmd.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    hideAutocompleteSuggestions();
+    if (awaitingPassword) {
+      awaitingPassword = false;
+      cmd.type = 'text';
+      cmd.value = '';
+      loginEmail = '';
+      loginUsername = '';
+      print('Login cancelled', 'info');
+    } else if (awaitingUsername) {
+      awaitingUsername = false;
+      cmd.value = '';
+      print('Login cancelled', 'info');
+    }
+  }
+});
 
 // ---------- Command dispatcher ----------
 async function run(input) {
@@ -1115,7 +1921,7 @@ async function run(input) {
   const parts = input.trim().split(' ');
   const cmdName = parts[0];
   const args = parts.slice(1);
-  const all = new Set(['home','login','logout','help','clear','tutorial','list','stats','export','heatmap-start','pull','push','resync','pending','delete','edit','add-ex','w','wt','plan','exercises','share']);
+  const all = new Set(['home','login','logout','help','clear','tutorial','list','stats','export','heatmap-start','pull','push','resync','pending','delete','edit','add-ex','w','wt','plan','exercises','share','view']);
   if (!all.has(cmdName)) { print('Unknown command – type help','err'); return; }
 
   if (cmdName==='home') { window.location.href='/'; return; }
@@ -1137,7 +1943,7 @@ edit workout|weight <...>
 add-ex <shortcode> <fullname>
 stats, export, heatmap-start YYYY-MM-DD
 push, pull, resync, pending
-logout, help, clear, tutorial, plan, exercises, share`);
+logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'advanced' ? '\n\n--- ADVANCED COMMANDS ---\nview [username] - view another user\'s data (read-only)\nview - return to personal data' : ''}`);
     }
     return;
   }
@@ -1146,6 +1952,48 @@ logout, help, clear, tutorial, plan, exercises, share`);
   if (cmdName==='plan') { workoutPlan(); return; }
   if (cmdName==='exercises') { listExercises(); return; }
   if (cmdName==='share') { if(!currentUser) { print('Login required','err'); return; } await captureDashboard(); return; }
+
+  // View command (advanced only)
+  if (cmdName==='view') {
+    if (!currentUser) { print('Login required','err'); return; }
+    if (currentUserRole !== 'advanced') { print('This command requires advanced role','err'); return; }
+    
+    if (args.length === 0) {
+      // No args = return to personal view
+      viewingOtherUser = null;
+      print(`Switched back to personal data`, 'success');
+      quickLogPanel.classList.add('hidden-for-other-user');
+      await loadDashboard();
+      return;
+    }
+    
+    const targetUsername = args[0];
+    if (targetUsername === currentUsername) {
+      print(`You are already viewing your own data. Use 'view' to ensure personal mode.`, 'info');
+      viewingOtherUser = null;
+      quickLogPanel.classList.add('hidden-for-other-user');
+      await loadDashboard();
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const userData = await fetchOtherUserData(targetUsername);
+      if (userData) {
+        viewingOtherUser = userData;
+        print(`Viewing data for @${userData.username} (read-only)`, 'success');
+        quickLogPanel.classList.add('hidden-for-other-user');
+        // Sort by date descending (most recent first)
+        const sortedWorkouts = userData.workouts.sort((a, b) => b.date.localeCompare(a.date));
+        const sortedWeights = userData.weights.sort((a, b) => b.date.localeCompare(a.date));
+        updatePersonalDashboard(sortedWorkouts, sortedWeights);
+        generatePersonalHeatmap(sortedWorkouts, sortedWeights);
+      }
+    } finally {
+      setLoading(false);
+    }
+    return;
+  }
 
   if (cmdName==='list' || cmdName==='stats' || cmdName==='export' || cmdName==='heatmap-start') {
     if (!currentUser) { print('Login required (type login)','err'); return; }
@@ -1177,6 +2025,7 @@ logout, help, clear, tutorial, plan, exercises, share`);
 
   if (cmdName==='delete' || cmdName==='edit' || cmdName==='add-ex' || cmdName==='w' || cmdName==='wt') {
     if (!currentUser) { print('Login required (type login)','err'); return; }
+    if (viewingOtherUser) { print('Cannot modify another user\'s data. Use \'view\' to return to personal data.','err'); return; }
   }
 
   if (cmdName==='delete') {
@@ -1683,8 +2532,11 @@ window.addEventListener('load', async () => {
     currentUser = session.user;
     currentUserId = session.user.id;
     try {
-      const { data: profile } = await sb.from('profiles').select('username').eq('id', currentUserId).single();
-      if (profile) currentUsername = profile.username;
+      const { data: profile } = await sb.from('profiles').select('username, role').eq('id', currentUserId).single();
+      if (profile) {
+        currentUsername = profile.username;
+        currentUserRole = profile.role;
+      }
     } catch(e) {}
     print(`Welcome back, ${currentUsername || currentUser.email}!`, 'success');
     await pullFromSupabase();
@@ -1700,11 +2552,183 @@ window.addEventListener('load', async () => {
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => { logEl.scrollTop = logEl.scrollHeight; });
   }
+
+  // Mobile send button
+  document.getElementById('mobile-send').addEventListener('click', async () => {
+    const v = cmd.value;
+    hideAutocompleteSuggestions();
+    if (v.trim()) { if (!awaitingPassword && !awaitingUsername) { history.push(v); localStorage.setItem('cmdHistory', JSON.stringify(history.slice(-100))); hIndex = history.length; } }
+    await run(v);
+    cmd.value = '';
+    cmd.focus();
+  });
+
+  // Midnight / tab-return refresh — re-render dashboard if the date changed
+  let lastKnownDate = today();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') {
+      const nowDate = today();
+      if (nowDate !== lastKnownDate) {
+        lastKnownDate = nowDate;
+        dashboardDateSpan.textContent = formatDashboardDate();
+        // Invalidate guest cache so next load fetches fresh data
+        try { await db.guestCache.delete('dashboard'); } catch(e) {}
+        await loadDashboard();
+        print('Date changed – dashboard refreshed', 'info');
+      }
+    }
+  });
   document.body.addEventListener('click', e => {
-    if (!tooltip.contains(e.target) && !quickLogPanel.contains(e.target) && !quickLogToggle.contains(e.target)) cmd.focus();
+    if (!tooltip.contains(e.target) && !quickLogPanel.contains(e.target) && !quickLogToggle.contains(e.target) && !loginPanel.contains(e.target) && !loginToggle.contains(e.target) && !logoutToggle.contains(e.target)) cmd.focus();
   });
   sb.auth.onAuthStateChange((event, session) => { if(event==='SIGNED_OUT'){ currentUser=null; currentUserId=null; currentUsername=null; updatePrompt(); } });
 });
+</script>
+
+<script>
+/* ── Mobile tab controller ── */
+(function () {
+  if (window.innerWidth > 600) return;
+
+  const isMobile = () => window.innerWidth <= 600;
+
+  function init() {
+    if (!isMobile()) return;
+
+    // Show tab bar
+    document.getElementById('mob-tabs').style.display = 'flex';
+
+    // Make workout-shell position:relative so panels can absolute-fill it
+    const shell = document.querySelector('.workout-shell');
+    shell.style.position = 'relative';
+
+    // Show mobile log header
+    document.getElementById('mob-log-header').style.display = 'flex';
+
+    // Hook up tab buttons
+    document.getElementById('mob-tab-dash').addEventListener('click', () => switchTab('dash'));
+    document.getElementById('mob-tab-log').addEventListener('click',  () => switchTab('log'));
+    document.getElementById('mob-tab-term').addEventListener('click', () => switchTab('term'));
+
+    // Mobile login/logout buttons in log header
+    const mobLoginBtn  = document.getElementById('mob-login-btn');
+    const mobLogoutBtn = document.getElementById('mob-logout-btn');
+
+    mobLoginBtn.addEventListener('click', () => {
+      // Toggle login panel visibility
+      const lp = document.getElementById('login-panel');
+      const qlp = document.getElementById('quick-log-panel');
+      const guestMsg = document.getElementById('mob-guest-msg');
+      const isOpen = lp.classList.contains('mob-show');
+      lp.classList.toggle('mob-show', !isOpen);
+      qlp.classList.remove('mob-show');
+      guestMsg.style.display = isOpen ? 'block' : 'none';
+      // Pre-fill focus
+      if (!isOpen) setTimeout(() => document.getElementById('login-username').focus(), 80);
+    });
+
+    mobLogoutBtn.addEventListener('click', async () => {
+      document.getElementById('logout-toggle').click();
+    });
+
+    // Mobile workout / weight tab switcher
+    document.getElementById('mob-ql-tab-workout').addEventListener('click', () => {
+      document.getElementById('mob-ql-tab-workout').classList.add('active');
+      document.getElementById('mob-ql-tab-weight').classList.remove('active');
+      document.getElementById('ql-tab-workout').click();
+    });
+    document.getElementById('mob-ql-tab-weight').addEventListener('click', () => {
+      document.getElementById('mob-ql-tab-weight').classList.add('active');
+      document.getElementById('mob-ql-tab-workout').classList.remove('active');
+      document.getElementById('ql-tab-weight').click();
+    });
+
+    // When login-cancel is clicked, also hide panel
+    document.getElementById('login-cancel').addEventListener('click', () => {
+      document.getElementById('login-panel').classList.remove('mob-show');
+      refreshLogTab();
+    });
+
+    // Sync pending badge to tab badge
+    const tabBadge = document.getElementById('mob-tab-badge');
+    const srcBadge = document.getElementById('pending-badge');
+    const badgeObserver = new MutationObserver(() => {
+      tabBadge.textContent = srcBadge.textContent;
+      tabBadge.style.display = srcBadge.style.display;
+    });
+    badgeObserver.observe(srcBadge, { attributes: true, childList: true, subtree: true, characterData: true });
+
+    // Initial state
+    refreshLogTab();
+    switchTab('dash');
+
+    // After auth changes, refresh log tab
+    const origUpdatePrompt = window.updatePrompt;
+    // Patch: watch for login-toggle visibility changes as proxy for auth state
+    const authObserver = new MutationObserver(refreshLogTab);
+    authObserver.observe(document.getElementById('login-toggle'), { attributes: true });
+  }
+
+  function switchTab(tab) {
+    ['dash', 'log', 'term'].forEach(t => {
+      const panel = document.getElementById('mob-panel-' + t);
+      const btn   = document.getElementById('mob-tab-' + t);
+      if (panel) panel.classList.toggle('mob-active', t === tab);
+      if (btn)   btn.classList.toggle('active', t === tab);
+    });
+
+    if (tab === 'log') refreshLogTab();
+    if (tab === 'term') {
+      // Focus terminal input after transition
+      setTimeout(() => document.getElementById('cmd').focus(), 200);
+    }
+  }
+
+  function refreshLogTab() {
+    const loginToggle  = document.getElementById('login-toggle');
+    const logoutToggle = document.getElementById('logout-toggle');
+    const mobLoginBtn  = document.getElementById('mob-login-btn');
+    const mobLogoutBtn = document.getElementById('mob-logout-btn');
+    const mobQlTabs    = document.getElementById('mob-ql-tabs');
+    const guestMsg     = document.getElementById('mob-guest-msg');
+    const loginPanel   = document.getElementById('login-panel');
+    const quickLogPanel = document.getElementById('quick-log-panel');
+
+    const loggedIn = logoutToggle.style.display !== 'none' && logoutToggle.style.display !== '';
+
+    if (loggedIn) {
+      mobLoginBtn.style.display  = 'none';
+      mobLogoutBtn.style.display = 'inline-block';
+      mobQlTabs.style.display    = 'flex';
+      guestMsg.style.display     = 'none';
+      loginPanel.classList.remove('mob-show');
+      quickLogPanel.classList.add('mob-show');
+    } else {
+      mobLoginBtn.style.display  = 'inline-block';
+      mobLogoutBtn.style.display = 'none';
+      mobQlTabs.style.display    = 'none';
+      quickLogPanel.classList.remove('mob-show');
+      // Show guest message only if login panel isn't open
+      if (!loginPanel.classList.contains('mob-show')) {
+        guestMsg.style.display = 'block';
+      }
+    }
+  }
+
+  // Run after DOM + existing scripts are ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    // DOMContentLoaded already fired; wait one tick for other scripts
+    setTimeout(init, 0);
+  }
+
+  // Also re-run refreshLogTab when auth state settles (after supabase init)
+  window.addEventListener('load', () => {
+    if (!isMobile()) return;
+    setTimeout(refreshLogTab, 800);
+  });
+})();
 </script>
 </body>
 </html>
