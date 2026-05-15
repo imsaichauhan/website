@@ -95,21 +95,26 @@
       box-shadow: 0 6px 24px rgba(30,24,20,0.04);
     }
 
-    /* Header divider between title and controls */
-    .header-divider {
-      width: 1px;
-      height: 1.4rem;
-      background: var(--border);
-      flex-shrink: 0;
-      opacity: 0.7;
+    /* Header scroll shadow — appears when tree is panned/zoomed from default */
+    .page-header.scrolled {
+      box-shadow: 0 4px 20px rgba(30,24,20,0.13);
+      border-bottom-color: color-mix(in srgb, var(--border) 80%, var(--accent));
     }
 
-    /* Search grows to fill space in unified header */
+    /* Header divider between title and controls */
+    .header-divider {
+      display: none;
+    }
+
+    /* Search: centred absolutely within the header so it doesn't
+       participate in title↔actions flex competition at all.
+       pointer-events kept on so it's still interactive. */
     .page-header .search-wrap {
-      flex: 1 1 auto;
-      min-width: 90px;
-      max-width: 240px;
-      width: auto;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: clamp(160px, 28vw, 280px);
+      flex: none;
     }
 
     /* Header actions: the button group inside the header */
@@ -118,39 +123,103 @@
       align-items: center;
       gap: 0.35rem;
       flex-shrink: 0;
+      margin-left: auto;
     }
 
     /* Icon-only button label: hidden on mobile, shown on wider screens */
     .btn-label {
       display: none;
+      white-space: nowrap;
+      line-height: 1;
     }
 
     @media (min-width: 600px) {
       .btn-label { display: inline; }
     }
 
+    /* Fixed widths per button so label text changes (EN↔HI) never reflow
+       the button or its siblings. Sized to whichever language string is wider. */
+    #desc-open-btn  { min-width: 7.8rem; }   /* "Description" / "विवरण" */
+    #rel-open-btn   { min-width: 9rem;   }   /* "Find Relation" / "संबंध खोजें" */
+    #pdf-link       { min-width: 5.2rem; }   /* sized to Hindi "पीडीएफ" (wider than "PDF") */
+
+    /* Devanagari font for btn-label in Hindi mode.
+       margin-top nudges the text down optically — Devanagari's top bar
+       (शिरोरेखा) shifts the visual centre upward relative to the SVG. */
+    [data-lang="hi"] .btn-label {
+      font-family: var(--font-dev);
+      margin-top: 0.18em;
+    }
+
     .page-title {
       display: flex;
-      flex-direction: column;
-      gap: 0;
-      min-width: 0;
+      align-items: center;
       flex-shrink: 0;
     }
 
     .page-title-main {
-      font-family: var(--font-serif);
-      font-size: clamp(1.15rem, 3vw, 1.6rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1;
-      color: var(--ink);
-      white-space: nowrap;
+      position: relative;
+      height: 2rem;
+      /* Width comes from the in-flow .title-sizer span below — do NOT use
+         overflow:hidden here or the sizer's width won't be respected */
     }
 
-    /* Hindi variant uses Devanagari font */
-    [data-lang="hi"] .page-title-main {
+    /* Invisible in-flow sizer: always occupies the width of the wider text
+       (Hindi), so the container never reflows when language changes.
+       line-height:0 collapses the block's visual height to zero while still
+       contributing its full text width to the parent — unlike height:0 +
+       overflow:hidden which collapses the box entirely and contributes zero
+       width, causing the parent to shrink and clip the absolutely-positioned
+       title spans. */
+    .page-title-main .title-sizer {
+      display: block;
+      line-height: 0;
+      visibility: hidden;
+      white-space: nowrap;
       font-family: var(--font-dev);
       font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+      font-weight: 600;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Both spans are always in the DOM, stacked via position:absolute.
+       CSS opacity toggles which is visible — layout box never changes. */
+    .page-title-main .title-en,
+    .page-title-main .title-hi {
+      display: block;
+      position: absolute;
+      top: 0; left: 0;
+      height: 2rem;
+      line-height: 2rem;
+      white-space: nowrap;
+      font-weight: 600;
+      transition: opacity var(--t);
+    }
+
+    .page-title-main .title-en {
+      font-family: var(--font-serif);
+      font-size: clamp(1.15rem, 3vw, 1.6rem);
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .page-title-main .title-hi {
+      font-family: var(--font-dev);
+      font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+      color: var(--ink);
+    }
+
+    /* Active language shows, inactive is invisible */
+    [data-lang="en"] .page-title-main .title-en { opacity: 1; }
+    [data-lang="en"] .page-title-main .title-hi { opacity: 0; }
+    [data-lang="hi"] .page-title-main .title-en { opacity: 0; }
+    [data-lang="hi"] .page-title-main .title-hi { opacity: 1; }
+
+    @media (max-width: 768px) {
+      .page-title-main .title-en { font-size: clamp(1.05rem, 4vw, 1.35rem); }
+      .page-title-main .title-hi { font-size: clamp(1.0rem, 3.8vw, 1.28rem); }
+      .page-title-main .title-sizer { font-size: clamp(1.0rem, 3.8vw, 1.28rem); }
     }
 
     .header-meta {
@@ -202,9 +271,12 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       padding: 0 0.65rem;
-      height: 100%;
-      display: flex;
-      align-items: center;
+      height: 2rem;
+      /* Use line-height for vertical centering instead of flexbox align-items,
+         so Devanagari glyph metrics on 'हिं' (which fall back to a system font
+         with taller ascenders) cannot shift the pill's visual position */
+      line-height: 2rem;
+      display: block;
       transition: background var(--t), color var(--t);
       white-space: nowrap;
       user-select: none;
@@ -248,10 +320,12 @@
         box-shadow: none;
       }
       .search-wrap {
+        position: static;
+        transform: none;
         flex: 1 1 auto;
         min-width: 0;
         width: auto;
-        max-width: none;
+        max-width: 160px;
       }
       .page-title-main {
         font-size: clamp(1.05rem, 4vw, 1.35rem);
@@ -260,8 +334,8 @@
       .ctrl-btn { padding: 0.45rem 0.6rem; font-size: 0.72rem; min-height: 38px; }
       .modal-input { font-size: 0.75rem; min-height: 42px; }
       #rel-modal { padding: 1.25rem 1.1rem; max-width: 95vw; }
-      .drawer-body { padding: 0.75rem 0.9rem 1.25rem; }
-      .drawer-header { padding: 0.5rem 0.9rem 0.55rem; }
+      .drawer-body { padding: 0.75rem 0.9rem 1.1rem; }
+      .drawer-header { padding: 0.75rem 0.9rem 0.55rem; }
       .nav-toggle:not(#lang-toggle) { display: none; }
     }
 
@@ -282,9 +356,11 @@
       .page-header { padding: 0.34rem 0.72rem; gap: 0.28rem; }
       .page-title small { font-size: 0.52em; }
       .search-wrap {
+        position: static;
+        transform: none;
         flex: 1 1 auto;
         min-width: 0;
-        max-width: none;
+        max-width: 120px;
       }
       #search-input {
         font-size: clamp(0.76rem, 3.6vw, 0.95rem);
@@ -293,7 +369,7 @@
       .float-btn { width: 40px; height: 40px; }
       .float-btn svg { width: 12px; height: 12px; }
       .float-zoom-group { border-radius: 20px; }
-      .drawer-header { padding: 0.5rem 0.85rem 0.5rem; }
+      .drawer-header { padding: 0.75rem 0.85rem 0.5rem; }
       .drawer-name { font-size: 1.2rem; }
       .drawer-name.dev { font-size: 1.3rem; }
       .drawer-body { padding: 0.65rem 0.85rem 1.1rem; }
@@ -336,6 +412,10 @@
       padding: 0.5rem 0.9rem;
       font-family: var(--font-mono);
       font-size: 0.7rem;
+      /* line-height: 1 prevents Devanagari font's tall ascenders (applied in Hindi
+         mode via body[data-lang=hi]) from inflating the inline line box and
+         visually shifting text inside the flex-centred button */
+      line-height: 1;
       background: var(--card);
       color: var(--ink-muted);
       border: 1px solid var(--border);
@@ -358,6 +438,11 @@
     :where(.ctrl-btn, .float-btn, .drawer-close, .drawer-action-btn, .modal-close, .modal-find-btn, .search-result-item, .child-pill, .chain-btn, .rel-node, .ac-item, .desc-link, #search-input):focus-visible {
       outline: var(--focus-ring);
       outline-offset: 2px;
+    }
+
+    #graph-canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
     }
 
     .ctrl-btn.active {
@@ -418,6 +503,9 @@
       color: var(--ink);
       outline: none;
       transition: border-color var(--t);
+      /* Fixed height: prevents Devanagari font (applied in Hindi mode) from
+         resizing the input and shifting the header */
+      height: 44px;
       min-height: 44px;
     }
 
@@ -469,6 +557,8 @@
       padding: 0 0.7rem;
       /* Override the global ctrl-btn min-height */
       min-height: 0;
+      /* Centre icon+label horizontally so fixed min-width doesn't left-anchor */
+      justify-content: center;
     }
 
     .tool-cluster .ctrl-btn + .ctrl-btn {
@@ -526,13 +616,23 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       box-shadow: 0 6px 24px rgba(30,24,20,0.14);
-      display: none;
+      display: flex;
       flex-direction: column;
       overflow: hidden;
       min-width: 160px;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
     }
 
-    #overflow-popover.open { display: flex; }
+    #overflow-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+    }
 
     .overflow-item {
       display: flex;
@@ -564,6 +664,17 @@
       #tool-cluster { display: none !important; }
       #overflow-btn { display: flex; }
       .header-actions { position: relative; }
+    }
+
+    .zoom-level {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--ink-muted);
+      text-align: center;
+      letter-spacing: 0.04em;
+      opacity: 0.75;
+      pointer-events: none;
+      min-width: 2.8rem;
     }
 
     /* ── Float buttons ─────────────────────────────── */
@@ -695,6 +806,65 @@
       color: var(--ink-muted);
     }
 
+    .search-recents {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      padding: 0.55rem 0.6rem 0.65rem;
+      align-items: center;
+    }
+
+    .recent-chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 0.28rem 0.58rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: all var(--t);
+      max-width: 100%;
+    }
+
+    .recent-chip:hover,
+    .recent-chip:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--soft);
+      outline: none;
+    }
+
+    .recent-chip-text {
+      display: block;
+      max-width: 170px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recent-clear {
+      margin-left: auto;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.61rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0.2rem 0.3rem;
+    }
+
+    .recent-clear:hover,
+    .recent-clear:focus-visible {
+      color: var(--accent);
+      background: var(--soft);
+      outline: none;
+    }
+
     /* ── Drawer ─────────────────────────────────────── */
     #drawer-overlay {
       position: fixed;
@@ -721,6 +891,9 @@
       /* Leave room for the home indicator on iPhone X+ */
       max-height: calc(82vh - env(safe-area-inset-bottom));
       max-height: calc(82dvh - env(safe-area-inset-bottom));
+      /* Safe-area padding owned here — children must NOT add their own
+         env(safe-area-inset-bottom) or it double-applies on notched iPhones */
+      padding-bottom: env(safe-area-inset-bottom);
       transform: translateY(100%);
       transition: transform 300ms var(--ease);
       display: flex;
@@ -743,58 +916,79 @@
 
     /* Header: name left, gen-badge + close right */
     .drawer-header {
-      padding: 0.55rem 1rem 0.6rem;
+      padding: 0.85rem 1rem 0.65rem;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-rows: auto auto;
-      gap: 0 0.75rem;
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+      /* Extra top padding is the main guard for Devanagari ascenders —
+         the font's शिरोरेखा sits above the cap-height and needs real
+         space, not just a generous line-height */
+      gap: 0.5rem;
     }
+
+    .drawer-name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      min-width: 0;
+      flex: 1;
+    }
+
+    @media (min-width: 769px) {
+      /* swipe hint no longer exists — kept for selector safety */ }
 
     .drawer-name {
       font-family: var(--font-serif);
       font-size: 1.5rem;
       font-weight: 600;
       color: var(--ink);
-      line-height: 1.05;
-      grid-column: 1;
-      grid-row: 1;
+      /* line-height must be tall enough for Devanagari's शिरोरेखा (top bar) —
+         1.05 clips ascenders in Hindi mode; 1.25 gives the glyph room. */
+      line-height: 1.25;
       min-width: 0;
+      /* Truncate long names horizontally but never clip vertically (Devanagari
+         ascenders are taller than the em-box and get cut by overflow:hidden).
+         overflow: clip clip clips inline axis only; the @supports fallback
+         uses overflow:visible so glyphs breathe while flex constrains width. */
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: clip clip;
     }
 
-    .drawer-name.dev { font-family: var(--font-dev); font-size: 1.6rem; line-height: 1.1; }
+    @supports not (overflow: clip clip) {
+      .drawer-name { overflow: visible; }
+    }
 
-    /* generation badge inline under name */
+    .drawer-name.dev { font-family: var(--font-dev); font-size: 1.6rem; line-height: 1.5; }
+
+    /* generation line — sits at the very top of the drawer body, full width */
     .drawer-gen-badge {
-      grid-column: 1;
-      grid-row: 2;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 0.3rem;
-      margin-top: 0.2rem;
+      gap: 0.35rem;
       font-family: var(--font-mono);
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       font-weight: 500;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--ink-muted);
+      margin-bottom: 0.75rem;
+      opacity: 0.8;
     }
 
     .drawer-gen-badge::before {
       content: '';
       display: inline-block;
-      width: 5px; height: 5px;
+      width: 6px; height: 6px;
       border-radius: 50%;
       background: var(--accent);
-      opacity: 0.6;
+      opacity: 0.5;
       flex-shrink: 0;
     }
 
     .drawer-close {
-      grid-column: 2;
-      grid-row: 1 / 3;
       align-self: center;
       background: none;
       border: none;
@@ -815,8 +1009,7 @@
 
     .drawer-body {
       padding: 0.9rem 1rem 1.25rem;
-      /* Respect iPhone home indicator */
-      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+      /* Safe-area is handled by #drawer — no env() here to avoid double-spacing */
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       flex: 1;
@@ -938,10 +1131,10 @@
       letter-spacing: 0.07em;
     }
 
-    /* Children pills: tighter, slightly smaller */
+    /* Children pills: grid layout for even columns */
     .children-pills {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
       gap: 0.35rem;
     }
 
@@ -958,6 +1151,7 @@
       line-height: 1.3;
       appearance: none;
       -webkit-appearance: none;
+      text-align: center;
     }
 
     .child-pill:hover, .child-pill:focus-visible {
@@ -997,13 +1191,51 @@
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
-      flex: 1;
     }
 
     #d-share-btn {
       flex-shrink: 0;
       padding-left: 0.8rem;
       padding-right: 0.8rem;
+    }
+
+    .share-btn-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    #share-confirm {
+      position: fixed;
+      /* JS will set top/left dynamically; these are fallback defaults */
+      bottom: auto;
+      left: auto;
+      transform: translateY(4px);
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 12px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms, transform 150ms;
+      z-index: 400;
+    }
+
+    #share-confirm.show {
+      opacity: 1;
+    }
+
+    /* small downward arrow */
+    #share-confirm::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 4px solid transparent;
+      border-top-color: var(--ink);
     }
 
     .drawer-action-btn:hover, .drawer-action-btn:focus-visible {
@@ -1052,7 +1284,7 @@
     body[data-lang='hi'] .drawer-name {
       font-family: var(--font-dev);
       font-size: 1.65rem;
-      line-height: 1.12;
+      line-height: 1.55;
     }
 
     body[data-lang='hi'] .drawer-label {
@@ -1062,6 +1294,7 @@
 
     body[data-lang='hi'] .drawer-content { font-size: 1.12rem; }
     body[data-lang='hi'] .chain-btn { font-size: 0.86rem; }
+    body[data-lang='hi'] .children-pills { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
     body[data-lang='hi'] .rel-summary { font-size: 0.9rem; }
     body[data-lang='hi'] .child-pill { font-size: 0.82rem; }
     body[data-lang='hi'] .drawer-action-btn { font-size: 0.9rem; }
@@ -1474,6 +1707,147 @@
 
     #desc-overlay.open #desc-modal { transform: scale(1) translateY(0); }
 
+    #qr-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28,24,20,0.45);
+      z-index: 320;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    #qr-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #qr-modal {
+      background: var(--card);
+      border: 1px solid var(--border-dark);
+      border-top: 3px solid var(--accent);
+      border-radius: 8px;
+      width: min(360px, 96vw);
+      padding: 1rem 1rem 0.95rem;
+      transform: scale(0.96) translateY(8px);
+      transition: transform 240ms var(--ease);
+      box-shadow: 0 16px 46px rgba(28,24,20,0.2);
+    }
+
+    #qr-overlay.open #qr-modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .qr-img-wrap {
+      width: 220px;
+      height: 220px;
+      margin: 0.4rem auto 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #qr-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .qr-help {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      text-align: center;
+      margin: 0 0 0.65rem;
+    }
+
+    .qr-url {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--ink-muted);
+      word-break: break-all;
+      text-align: center;
+      padding: 0.45rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+    }
+
+    .qr-actions {
+      margin-top: 0.65rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .qr-copy-btn {
+      min-height: 40px;
+      padding: 0.5rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all var(--t);
+    }
+
+    .qr-copy-btn:hover,
+    .qr-copy-btn:focus-visible {
+      background: var(--highlight);
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+
+    .qr-copy-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    #qr-copy-confirm {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 12px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms, transform 150ms;
+      z-index: 10;
+    }
+
+    #qr-copy-confirm.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #qr-copy-confirm::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 4px solid transparent;
+      border-top-color: var(--ink);
+    }
+
     .desc-content {
       font-family: var(--font-serif);
       font-size: 0.98rem;
@@ -1807,7 +2181,7 @@
     /* ── Print ───────────────────────────────────────── */
     @media print {
       .page-header, .float-btns,
-      #drawer-overlay, #drawer, #rel-overlay, #toast,
+      #drawer-overlay, #drawer, #rel-overlay, #qr-overlay, #toast,
       #loading-screen, #error-screen { display: none !important; }
       #graph-canvas { position: static; width: 100%; height: auto; }
     }
@@ -1836,7 +2210,7 @@
       color: var(--ink-muted);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 200ms;
+      transition: opacity 100ms ease;
       box-shadow: 0 4px 20px rgba(30,24,20,0.15);
     }
 
@@ -1866,7 +2240,14 @@
   <!-- Unified header: title + divider + search + action buttons + nav-toggle -->
   <header class="page-header">
     <div class="page-title">
-      <div class="page-title-main" data-en="Chauhan Kul" data-hi="चौहान कुल">Chauhan Kul</div>
+      <!-- Both language versions live in the DOM simultaneously.
+           .title-sizer is in normal flow (sets container width to the wider Hindi text).
+           .title-en/.title-hi are absolutely positioned and toggled via opacity. -->
+      <div class="page-title-main" aria-live="polite">
+        <span class="title-sizer" aria-hidden="true">चौहान कुल</span>
+        <span class="title-en" aria-hidden="false">Chauhan Kul</span>
+        <span class="title-hi" aria-hidden="true">चौहान कुल</span>
+      </div>
     </div>
 
     <div class="header-divider" aria-hidden="true"></div>
@@ -1878,7 +2259,7 @@
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
       </svg>
       <input type="search" id="search-input" placeholder="Search name…" autocomplete="off" spellcheck="false" data-placeholder-en="Search name…" data-placeholder-hi="नाम खोजें…">
-      <span class="search-kbd" aria-hidden="true">⌘K</span>
+      <span class="search-kbd" aria-hidden="true">⌘K &nbsp;/</span>
       <!-- Search results anchored to search-wrap (position:absolute inside position:relative) -->
       <div id="search-results" role="listbox" aria-label="Search results"></div>
     </div>
@@ -1957,7 +2338,7 @@
   </div>
 
   <!-- Canvas -->
-  <canvas id="graph-canvas" role="img" aria-label="Family graph. Tap or click a person to see details."></canvas>
+  <canvas id="graph-canvas" role="img" aria-label="Family graph. Tap or click a person to see details." tabindex="0"></canvas>
 
   <!-- Floating buttons: zoom in/out grouped, fit separate -->
   <div class="float-btns">
@@ -1975,6 +2356,7 @@
         </svg>
       </button>
     </div>
+    <div class="zoom-level" id="zoom-level" aria-live="polite" aria-atomic="true">100%</div>
     <button class="float-btn" id="fit-btn" aria-label="Fit to screen" aria-keyshortcuts="F" data-title-en="Fit to screen" data-title-hi="स्क्रीन पर फ़िट करें">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
@@ -1988,13 +2370,15 @@
   <div id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-name">
     <div class="drawer-handle" id="drawer-handle" aria-hidden="true"></div>
     <div class="drawer-header">
-      <div class="drawer-name" id="drawer-name" tabindex="-1"></div>
-      <div class="drawer-gen-badge" id="drawer-gen-badge"></div>
+      <div class="drawer-name-row">
+        <div class="drawer-name" id="drawer-name" tabindex="-1"></div>
+      </div>
       <button class="drawer-close" id="drawer-close" data-label-en="Close details" data-label-hi="विवरण बंद करें">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="drawer-body" id="drawer-body">
+      <div class="drawer-gen-badge" id="drawer-gen-badge"></div>
       <div class="drawer-section">
         <div class="drawer-label" data-en="Ancestor Chain" data-hi="पूर्वज श्रृंखला">Ancestor Chain</div>
         <div class="drawer-chain" id="d-chain"></div>
@@ -2007,16 +2391,23 @@
         <div class="drawer-label" data-en="Children" data-hi="बच्चे">Children</div>
         <div class="children-pills" id="d-children"></div>
       </div>
+      <div class="drawer-section" id="d-siblings-sec">
+        <div class="drawer-label" data-en="Siblings" data-hi="भाई">Siblings</div>
+        <div class="children-pills" id="d-siblings"></div>
+      </div>
       <div class="drawer-section">
         <div class="drawer-action-row">
           <button class="drawer-action-btn primary" id="d-focus-btn" aria-label="View on tree" data-en="View on tree" data-hi="ट्री पर देखें">View on tree</button>
-          <button class="drawer-action-btn" id="d-share-btn" aria-label="Share link" data-en="Share link" data-hi="लिंक शेयर करें">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0">
-              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-            </svg>
-            <span data-en="Share" data-hi="शेयर">Share</span>
-          </button>
+          <div class="share-btn-wrap">
+            <button class="drawer-action-btn" id="d-share-btn" aria-label="Share link" data-en="Share link" data-hi="लिंक शेयर करें">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span data-en="Share" data-hi="शेयर">Share</span>
+            </button>
+            <div id="share-confirm" aria-live="polite"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -2080,6 +2471,28 @@
     </div>
   </div>
 
+  <div id="qr-overlay" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div id="qr-modal">
+      <div class="modal-header">
+        <div class="modal-title" id="qr-title" data-en="Share QR" data-hi="शेयर क्यूआर">Share QR</div>
+        <button class="modal-close" id="qr-close" data-label-en="Close" data-label-hi="बंद करें">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="qr-help" data-en="Scan this QR to open this exact member and language view." data-hi="इस QR को स्कैन करके यही सदस्य और भाषा दृश्य खोलें।">Scan this QR to open this exact member and language view.</p>
+      <div class="qr-img-wrap">
+        <img id="qr-image" alt="Share QR code" />
+      </div>
+      <div class="qr-url" id="qr-url"></div>
+      <div class="qr-actions">
+        <div class="qr-copy-wrap">
+          <button class="qr-copy-btn" id="qr-copy-btn" data-en="Copy link" data-hi="लिंक कॉपी करें">Copy link</button>
+          <div id="qr-copy-confirm" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" role="status" aria-live="polite"></div>
   <div class="lang-switching" id="lang-switching" data-en="Switching language…" data-hi="भाषा बदली जा रही है…">Switching language…</div>
 
@@ -2123,7 +2536,8 @@
         twice: 'twice',
         times: 'times',
         hideControls: 'Hide controls',
-        showControls: 'Show controls'
+        showControls: 'Show controls',
+        siblings: 'Siblings'
       },
       hi: {
         members: 'सदस्य',
@@ -2159,7 +2573,8 @@
         twice: 'दो बार',
         times: 'बार',
         hideControls: 'नियंत्रण छिपाएँ',
-        showControls: 'नियंत्रण दिखाएँ'
+        showControls: 'नियंत्रण दिखाएँ',
+        siblings: 'भाई'
       }
     };
 
@@ -2215,6 +2630,8 @@
     const dStatsSec     = document.getElementById('d-stats-sec');
     const dChildren     = document.getElementById('d-children');
     const dChildrenSec  = document.getElementById('d-children-sec');
+    const dSiblings     = document.getElementById('d-siblings');
+    const dSiblingsSec  = document.getElementById('d-siblings-sec');
     const dFocusBtn     = document.getElementById('d-focus-btn');
 
     const relOverlay  = document.getElementById('rel-overlay');
@@ -2230,7 +2647,14 @@
     const descOpenBtn = document.getElementById('desc-open-btn');
     const descClose   = document.getElementById('desc-close');
     const descCompiledByLink = document.getElementById('desc-compiled-by-link');
-    const toastEl     = document.getElementById('toast');
+    const toastEl         = document.getElementById('toast');
+    const shareConfirmEl  = document.getElementById('share-confirm');
+    const qrOverlay       = document.getElementById('qr-overlay');
+    const qrClose         = document.getElementById('qr-close');
+    const qrImage         = document.getElementById('qr-image');
+    const qrUrlEl         = document.getElementById('qr-url');
+    const qrCopyBtn       = document.getElementById('qr-copy-btn');
+    const qrCopyConfirmEl = document.getElementById('qr-copy-confirm');
 
     // ── State ─────────────────────────────────────────
     let lang           = 'en';
@@ -2245,6 +2669,14 @@
     const NAV_COLLAPSED_KEY = 'lineage-nav-collapsed';
     let navCollapsed = false;
     const DEFAULT_FOCUS_ID = '0-1-0-1-3-0-0-0-0';
+    const RECENT_SEARCH_KEY = 'lineage-recent-searches-v1';
+    const RECENT_LIMIT = 5;
+    const RING_PERIOD_MS = 3600;
+    const isLikelyMobileTouch =
+      ((navigator.maxTouchPoints || 0) > 0) ||
+      window.matchMedia('(pointer: coarse)').matches ||
+      ('ontouchstart' in window);
+    const canVibrate = isLikelyMobileTouch && typeof navigator.vibrate === 'function';
 
     function setNavCollapsed(collapsed, persist = true) {
       // On narrow screens the nav-toggle is hidden; never collapse or controls become unreachable.
@@ -2289,10 +2721,138 @@
       return count;
     }
 
+    function hapticTap() {
+      if (!canVibrate) return;
+      try { navigator.vibrate(20); } catch (_) {}
+    }
+
+    function getShareURL(id) {
+      const url = new URL(window.location);
+      url.searchParams.set('member', id);
+      url.searchParams.set('lang', lang);
+      return url.toString();
+    }
+
+    function getRecentSearches() {
+      try {
+        const raw = sessionStorage.getItem(RECENT_SEARCH_KEY) || localStorage.getItem(RECENT_SEARCH_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list.filter(Boolean).slice(0, RECENT_LIMIT) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveRecentSearches(items) {
+      const clean = (items || []).filter(Boolean).slice(0, RECENT_LIMIT);
+      try { sessionStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(clean)); } catch (_) {}
+      try { localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(clean)); } catch (_) {}
+    }
+
+    function pushRecentSearch(query) {
+      const q = (query || '').trim();
+      if (!q) return;
+      const list = getRecentSearches().filter(item => item.toLowerCase() !== q.toLowerCase());
+      list.unshift(q);
+      saveRecentSearches(list);
+    }
+
+    function clearRecentSearches() {
+      try { sessionStorage.removeItem(RECENT_SEARCH_KEY); } catch (_) {}
+      try { localStorage.removeItem(RECENT_SEARCH_KEY); } catch (_) {}
+    }
+
+    function normalizeSearchText(value) {
+      return (value || '').toLowerCase().normalize('NFKC').replace(/\s+/g, ' ').trim();
+    }
+
+    function levenshtein(a, b) {
+      const n = a.length, m = b.length;
+      if (!n) return m;
+      if (!m) return n;
+      const dp = new Array(m + 1);
+      for (let j = 0; j <= m; j++) dp[j] = j;
+      for (let i = 1; i <= n; i++) {
+        let prev = dp[0];
+        dp[0] = i;
+        for (let j = 1; j <= m; j++) {
+          const tmp = dp[j];
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+          prev = tmp;
+        }
+      }
+      return dp[m];
+    }
+
+    function subsequencePenalty(query, target) {
+      let qi = 0;
+      let gap = 0;
+      let streak = 0;
+      for (let i = 0; i < target.length && qi < query.length; i++) {
+        if (target[i] === query[qi]) {
+          qi += 1;
+          streak += 1;
+        } else if (qi > 0 && streak > 0) {
+          gap += 1;
+          streak = 0;
+        }
+      }
+      return qi === query.length ? gap : Infinity;
+    }
+
+    function fuzzyScoreSingle(queryRaw, candidateRaw) {
+      const query = normalizeSearchText(queryRaw);
+      const candidate = normalizeSearchText(candidateRaw);
+      if (!query || !candidate) return Infinity;
+      if (query === candidate) return 0;
+
+      let score = Infinity;
+
+      if (candidate.startsWith(query)) {
+        score = Math.min(score, 4 + (candidate.length - query.length) * 0.15);
+      }
+
+      const idx = candidate.indexOf(query);
+      if (idx !== -1) {
+        score = Math.min(score, 12 + idx * 0.8 + Math.max(0, candidate.length - query.length) * 0.08);
+      }
+
+      const sub = subsequencePenalty(query, candidate);
+      if (isFinite(sub)) {
+        score = Math.min(score, 26 + sub * 1.4 + Math.max(0, candidate.length - query.length) * 0.05);
+      }
+
+      const windowLen = Math.min(candidate.length, Math.max(query.length + 3, query.length));
+      const dist = levenshtein(query, candidate.slice(0, windowLen));
+      score = Math.min(score, 38 + dist * 2.2 + Math.abs(candidate.length - query.length) * 0.2);
+
+      return score;
+    }
+
+    function fuzzyScoreNode(query, node) {
+      const en = node.nameEn || '';
+      const hi = node.nameHi || '';
+      return Math.min(
+        fuzzyScoreSingle(query, en),
+        fuzzyScoreSingle(query, hi),
+        fuzzyScoreSingle(query, en + ' ' + hi)
+      );
+    }
+
     // ── Update UI text for language ───────────────────
     function updateUIText() {
       document.documentElement.lang = lang;
       document.body.setAttribute('data-lang', lang);
+
+      // Update stacked title spans (CSS handles visibility; JS handles aria-hidden
+      // so screen readers announce the correct language version)
+      const titleEn = document.querySelector('.title-en');
+      const titleHi = document.querySelector('.title-hi');
+      if (titleEn && titleHi) {
+        titleEn.setAttribute('aria-hidden', lang === 'hi' ? 'true' : 'false');
+        titleHi.setAttribute('aria-hidden', lang === 'en' ? 'true' : 'false');
+      }
 
       document.querySelectorAll('[data-en]').forEach(el => {
         const text = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-hi');
@@ -2302,8 +2862,8 @@
           } else if (el.children.length === 0) {
             el.textContent = text;
           }
-          // Elements with child elements (buttons with SVG + .btn-label) are
-          // skipped — their .btn-label spans carry data-en and are updated separately.
+          // Elements with child elements (buttons with SVG icons) are
+          // skipped — their text is in a child .btn-label span with data-en.
         }
       });
 
@@ -2331,7 +2891,8 @@
 
       if (descCompiledByLink) {
         descCompiledByLink.textContent = lang === 'en' ? 'Sant Shri Yogendra Chauhan' : 'संत श्री योगेंद्र चौहान';
-        descCompiledByLink.href = `?member=${encodeURIComponent('0-1-0-1-3-0-0-0-0')}&lang=${lang}`;
+        const linkParams = new URLSearchParams({ member: '0-1-0-1-3-0-0-0-0', lang });
+        descCompiledByLink.href = '?' + linkParams.toString();
       }
 
       // Update description modal stats (members + generation range)
@@ -2666,6 +3227,12 @@
       scale = Math.min(tw / dw, th / dh, 2.4);
       panX  = W / 2 - ((bounds.minX + dw / 2) * scale);
       panY  = topOff + (th / 2) - ((bounds.minY + dh / 2) * scale);
+      // Store as the "default" view so header shadow knows when we're at rest
+      defaultScale = scale;
+      defaultPanX  = panX;
+      defaultPanY  = panY;
+      updateZoomLabel();
+      updateHeaderShadow();
       render();
     }
 
@@ -2684,6 +3251,20 @@
       render();
     }
 
+    function updateZoomLabel() {
+      const el = document.getElementById('zoom-level');
+      if (el) el.textContent = Math.round(scale * 100) + '%';
+    }
+
+    let defaultPanX = null, defaultPanY = null, defaultScale = null;
+    function updateHeaderShadow() {
+      if (defaultScale === null) return; // not yet initialised
+      const isDefault = (Math.abs(panX - defaultPanX) < 5 &&
+                         Math.abs(panY - defaultPanY) < 5 &&
+                         Math.abs(scale - defaultScale) < 0.05);
+      document.querySelector('.page-header').classList.toggle('scrolled', !isDefault);
+    }
+
     function zoomAtClientPoint(clientX, clientY, factor) {
       const rect = canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
@@ -2693,6 +3274,8 @@
       const ratio = scale / oldScale;
       panX = sx - (sx - panX) * ratio;
       panY = sy - (sy - panY) * ratio;
+      updateZoomLabel();
+      updateHeaderShadow();
       render();
     }
 
@@ -2735,11 +3318,17 @@
     }
 
     let highlightIds = new Set();
+    let ringPhase = 0; // 0..1, driven by rAF for selected node pulse
 
     function render() {
       buildLayout();
-      const W = window.innerWidth;
-      const H = window.innerHeight;
+      // Use visualViewport for accurate dimensions on iOS (matches resizeCanvas).
+      // Do NOT use canvas.width/canvas.height here — those are in physical pixels
+      // (scaled by dpr) but ctx has already been transformed by setTransform(dpr,…),
+      // so coordinates passed to canvas 2D APIs are in CSS pixels.
+      const vvp = window.visualViewport;
+      const W = vvp ? vvp.width  : window.innerWidth;
+      const H = vvp ? vvp.height : window.innerHeight;
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       ctx.translate(panX, panY);
@@ -2828,17 +3417,51 @@
         }
       });
 
+      // Pulsing ring for selected node
+      if (selectedId) {
+        const pos = layoutCache.get(selectedId);
+        if (pos) {
+          const pulse = Math.sin(ringPhase * Math.PI * 2) * 0.5 + 0.5; // 0..1
+          const expand = 4 + pulse * 3;
+          ctx.strokeStyle = css.accent;
+          ctx.lineWidth = (1.5 + pulse) / scale;
+          ctx.globalAlpha = 0.35 + pulse * 0.3;
+          ctx.beginPath();
+          ctx.roundRect(
+            pos.x - expand / 2,
+            pos.y - expand / 2,
+            pos.w + expand,
+            pos.h + expand,
+            6
+          );
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+
       ctx.restore();
     }
+
+    // Animation loop for pulsing ring
+    function animLoop(ts) {
+      ringPhase = ((ts || performance.now()) % RING_PERIOD_MS) / RING_PERIOD_MS;
+      if (selectedId) {
+        render();
+      }
+      requestAnimationFrame(animLoop);
+    }
+    requestAnimationFrame(animLoop);
 
     // ── Interaction ───────────────────────────────────
     // hitTestAt(clientX, clientY, padPx) is defined in the canvas interaction
     // block below and is the single hit-test entry point for both touch and mouse.
 
     function selectNode(id) {
+      const changedSelection = selectedId !== id;
       selectedId = id;
       const n = nodeMap.get(id);
       if (!n) return;
+      if (changedSelection) hapticTap();
 
       const chain = [];
       let curr = id;
@@ -2855,6 +3478,14 @@
       render();
       openDrawer(id);
       updateURL(id);
+    }
+
+    function getSiblingIds(id) {
+      const node = nodeMap.get(id);
+      if (!node || !node.parentId) return [];
+      const parent = nodeMap.get(node.parentId);
+      if (!parent || !parent.childIds || parent.childIds.length < 2) return [];
+      return parent.childIds.filter(cid => cid !== id);
     }
 
     function openDrawer(id) {
@@ -2876,12 +3507,15 @@
         curr = cNode ? cNode.parentId : null;
       }
       chain.forEach((cid, i) => {
+        const wrapper = document.createElement('span');
+        wrapper.style.cssText = 'display:inline-flex;align-items:center;flex-shrink:0';
+
         if (i > 0) {
           const sep = document.createElement('span');
           sep.className = 'chain-sep';
           sep.textContent = '›';
           sep.setAttribute('aria-hidden', 'true');
-          dChain.appendChild(sep);
+          wrapper.appendChild(sep);
         }
         const btn = document.createElement('button');
         btn.className = 'chain-btn' + (cid === id ? ' current' : '');
@@ -2892,7 +3526,8 @@
             centreOnNode(cid);
           });
         }
-        dChain.appendChild(btn);
+        wrapper.appendChild(btn);
+        dChain.appendChild(wrapper);
       });
 
       dStats.innerHTML = '';
@@ -2928,6 +3563,25 @@
         dChildrenSec.style.display = 'none';
       }
 
+      // ── Siblings section ──────────────────────────────
+      dSiblings.innerHTML = '';
+      const sibIds = getSiblingIds(id);
+      if (sibIds.length > 0) {
+        sibIds.forEach(sid => {
+          const pill = document.createElement('button');
+          pill.className = 'child-pill';
+          pill.textContent = dname(sid);
+          pill.addEventListener('click', () => {
+            selectNode(sid);
+            centreOnNode(sid);
+          });
+          dSiblings.appendChild(pill);
+        });
+        dSiblingsSec.style.display = '';
+      } else {
+        dSiblingsSec.style.display = 'none';
+      }
+
       drawer.classList.add('open');
       drawerOverlay.classList.add('open');
       document.body.classList.add('drawer-open');
@@ -2950,6 +3604,7 @@
           // Zoom in comfortably then centre on node
           const desired = Math.min(1.6, Math.max(1.25, scale));
           scale = desired;
+          updateZoomLabel();
           centreOnNode(selectedId);
           closeDrawer();
         }
@@ -2959,7 +3614,7 @@
     const dShareBtn = document.getElementById('d-share-btn');
     if (dShareBtn) {
       dShareBtn.addEventListener('click', () => {
-        if (selectedId) copyShareLink(selectedId);
+        if (selectedId) openQrModal(selectedId);
       });
     }
 
@@ -3116,6 +3771,8 @@
         pinchRef.dist = newDist;
         pinchRef.mx   = newMx;
         pinchRef.my   = newMy;
+        updateZoomLabel();
+        updateHeaderShadow();
         render();
 
       } else if (activeTouches.size === 1 && !pinchRef) {
@@ -3126,6 +3783,7 @@
         if (!d) return;
         panX += d.dx;
         panY += d.dy;
+        updateHeaderShadow();
         render();
       }
     }, { passive: false });
@@ -3241,6 +3899,7 @@
       if (mouseState.dragging) {
         panX += dx;
         panY += dy;
+        updateHeaderShadow();
         render();
       }
 
@@ -3336,6 +3995,11 @@
       const key = e.key.toLowerCase();
 
       if (e.key === 'Escape') {
+        if (qrOverlay.classList.contains('open')) {
+          closeQrModal();
+          e.preventDefault();
+          return;
+        }
         if (descOverlay.classList.contains('open')) {
           closeDesc();
           e.preventDefault();
@@ -3356,6 +4020,13 @@
       if (isTypingTarget(e.target)) return;
 
       if ((e.ctrlKey || e.metaKey) && key === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
+
+      if (key === '/') {
         e.preventDefault();
         searchInput.focus();
         searchInput.select();
@@ -3412,65 +4083,140 @@
         updateURL(selectedId);
         
         setTimeout(() => {
+          langSwitching.style.transition = 'opacity 150ms ease';
           langSwitching.classList.remove('show');
-        }, 500);
+          setTimeout(() => {
+            langSwitching.style.transition = '';
+          }, 160);
+        }, 200);
       }, 100);
     });
 
     // ── Search ────────────────────────────────────────
+    function runSearch(queryRaw) {
+      const query = normalizeSearchText(queryRaw);
+      searchResults.innerHTML = '';
+      searchCurrentIndex = -1;
+
+      if (!query) {
+        searchResults.classList.remove('show');
+        return;
+      }
+
+      const matches = [];
+      nodeMap.forEach((n, id) => {
+        const score = fuzzyScoreNode(query, n);
+        if (score < 80) {
+          matches.push({ id, score, depth: n.depth });
+        }
+      });
+
+      matches.sort((a, b) => {
+        if (a.score !== b.score) return a.score - b.score;
+        if (a.depth !== b.depth) return a.depth - b.depth;
+        return dname(a.id).localeCompare(dname(b.id), undefined, { sensitivity: 'base' });
+      });
+
+      if (!matches.length) {
+        searchResults.classList.remove('show');
+        return;
+      }
+
+      const header = document.createElement('div');
+      header.className = 'search-result-header';
+      header.textContent = matches.length + ' ' + t('results');
+      searchResults.appendChild(header);
+
+      matches.slice(0, 12).forEach(({ id }) => {
+        const item = document.createElement('button');
+        item.className = 'search-result-item';
+        item.type = 'button';
+        item.role = 'option';
+        item.dataset.id = id;
+
+        const name = document.createElement('div');
+        name.textContent = dname(id);
+        item.appendChild(name);
+
+        const sub = document.createElement('div');
+        sub.className = 'search-result-sub';
+        sub.textContent = t('generation') + ' ' + (nodeMap.get(id).depth + 1);
+        item.appendChild(sub);
+
+        item.addEventListener('click', () => {
+          pushRecentSearch(searchInput.value.trim());
+          selectNode(id);
+          centreOnNode(id);
+          searchResults.classList.remove('show');
+          searchInput.value = '';
+          searchCurrentIndex = -1;
+        });
+        searchResults.appendChild(item);
+      });
+      searchResults.classList.add('show');
+    }
+
+    function showRecentSearchesDropdown() {
+      const recents = getRecentSearches();
+      searchResults.innerHTML = '';
+      searchCurrentIndex = -1;
+
+      if (!recents.length) {
+        searchResults.classList.remove('show');
+        return;
+      }
+
+      const header = document.createElement('div');
+      header.className = 'search-result-header';
+      header.textContent = lang === 'hi' ? 'हाल की खोजें' : 'Recent searches';
+      searchResults.appendChild(header);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'search-recents';
+
+      recents.forEach(term => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'recent-chip';
+        chip.setAttribute('aria-label', term);
+        chip.innerHTML = '<span class="recent-chip-text"></span>';
+        chip.querySelector('.recent-chip-text').textContent = term;
+        chip.addEventListener('click', () => {
+          searchInput.value = term;
+          runSearch(term);
+          searchInput.focus({ preventScroll: true });
+        });
+        wrap.appendChild(chip);
+      });
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'recent-clear';
+      clearBtn.textContent = lang === 'hi' ? 'हाल की खोजें साफ करें' : 'Clear recents';
+      clearBtn.addEventListener('click', () => {
+        clearRecentSearches();
+        searchResults.classList.remove('show');
+      });
+      wrap.appendChild(clearBtn);
+
+      searchResults.appendChild(wrap);
+      searchResults.classList.add('show');
+    }
+
+    searchInput.addEventListener('focus', () => {
+      if (!searchInput.value.trim()) showRecentSearchesDropdown();
+    });
+
     searchInput.addEventListener('input', e => {
-      const query = e.target.value.trim().toLowerCase();
+      const value = e.target.value || '';
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => {
-        if (!query) {
-          searchResults.classList.remove('show');
+        if (!value.trim()) {
+          showRecentSearchesDropdown();
           return;
         }
-        const matches = [];
-        nodeMap.forEach((n, id) => {
-          const nameEn = n.nameEn.toLowerCase();
-          const nameHi = n.nameHi.toLowerCase();
-          if (nameEn.includes(query) || nameHi.includes(query)) {
-            matches.push({ id, score: nameEn.startsWith(query) || nameHi.startsWith(query) ? 0 : 1 });
-          }
-        });
-        matches.sort((a, b) => a.score - b.score);
-
-        searchResults.innerHTML = '';
-        searchCurrentIndex = -1;
-        if (matches.length) {
-          const header = document.createElement('div');
-          header.className = 'search-result-header';
-          header.textContent = matches.length + ' ' + t('results');
-          searchResults.appendChild(header);
-
-          matches.slice(0, 10).forEach(({ id }) => {
-            const item = document.createElement('button');
-            item.className = 'search-result-item';
-            item.type = 'button';
-            item.role = 'option';
-            item.dataset.id = id;
-            const name = document.createElement('div');
-            name.textContent = dname(id);
-            item.appendChild(name);
-            const sub = document.createElement('div');
-            sub.className = 'search-result-sub';
-            sub.textContent = t('generation') + ' ' + (nodeMap.get(id).depth + 1);
-            item.appendChild(sub);
-            item.addEventListener('click', () => {
-              selectNode(item.dataset.id);
-              centreOnNode(item.dataset.id);
-              searchResults.classList.remove('show');
-              searchInput.value = '';
-              searchCurrentIndex = -1;
-            });
-            searchResults.appendChild(item);
-          });
-          searchResults.classList.add('show');
-        } else {
-          searchResults.classList.remove('show');
-        }
-      }, 200);
+        runSearch(value);
+      }, 140);
     });
 
     searchInput.addEventListener('blur', () => {
@@ -3532,6 +4278,7 @@
           const item = items[searchCurrentIndex];
           const id = item.dataset.id;
           if (id) {
+            pushRecentSearch(searchInput.value.trim());
             selectNode(id);
             centreOnNode(id);
             searchResults.classList.remove('show');
@@ -3634,19 +4381,20 @@
 
       input.addEventListener('input', () => {
         currentIndex = -1;
-        const q = input.value.trim().toLowerCase();
+        const q = input.value.trim();
         list.innerHTML = '';
         if (!q) { list.classList.remove('show'); return; }
-        const matches = [];
+
+        // Score every node with the same fuzzy engine used by the main search
+        const scored = [];
         nodeMap.forEach((n, id) => {
-          const nameEn = n.nameEn.toLowerCase();
-          const nameHi = n.nameHi.toLowerCase();
-          if (nameEn.includes(q) || nameHi.includes(q)) {
-            matches.push(id);
-          }
+          const score = fuzzyScoreNode(q, n);
+          if (score < 55) scored.push({ id, score });
         });
-        if (matches.length) {
-          matches.slice(0, 8).forEach((id, i) => {
+        scored.sort((a, b) => a.score - b.score);
+
+        if (scored.length) {
+          scored.slice(0, 8).forEach(({ id }, i) => {
             const item = document.createElement('button');
             item.className = 'ac-item';
             item.type = 'button';
@@ -3776,11 +4524,21 @@
     autocomplete(relB, acB);
 
     function resolveInputId(input) {
-      const name = input.value.trim().toLowerCase();
+      const raw = input.value.trim();
+      if (!raw) return null;
+      const lower = raw.toLowerCase();
+      // 1. Exact match (case-insensitive) — fastest path
       for (const [id, n] of nodeMap) {
-        if (n.nameEn.toLowerCase() === name || n.nameHi.toLowerCase() === name) return id;
+        if (n.nameEn.toLowerCase() === lower || n.nameHi.toLowerCase() === lower) return id;
       }
-      return null;
+      // 2. Fuzzy best-match — picks up names chosen from the dropdown that may
+      //    have been typed with slight variation before selection
+      let bestId = null, bestScore = 55; // same threshold as autocomplete
+      nodeMap.forEach((n, id) => {
+        const score = fuzzyScoreNode(raw, n);
+        if (score < bestScore) { bestScore = score; bestId = id; }
+      });
+      return bestId;
     }
 
     function pathFromTo(from, to) {
@@ -4069,7 +4827,11 @@
     function updateURL(id) {
       if (!id) return;
       const url = new URL(window.location);
-      url.searchParams.set('member', encodeURIComponent(id));
+      // URLSearchParams.set() percent-encodes the value automatically when
+      // serialising the URL. Wrapping with encodeURIComponent() as well causes
+      // double-encoding (%25xx…), which means restoreFromURL gets back a
+      // still-encoded string that never matches any nodeMap key.
+      url.searchParams.set('member', id);
       url.searchParams.set('lang', lang);
       window.history.replaceState({}, '', url);
     }
@@ -4085,9 +4847,16 @@
       const memberId = url.searchParams.get('member');
       const urlLang = url.searchParams.get('lang');
 
-      if (urlLang && (urlLang === 'en' || urlLang === 'hi')) {
+      if (urlLang && (urlLang === 'en' || urlLang === 'hi') && urlLang !== lang) {
         lang = urlLang;
         syncLangPills();
+        // Invalidate the layout and text-width cache, exactly as the language
+        // toggle does. Without this, the tree is laid out in the wrong font's
+        // metrics (e.g. English Cormorant Garamond widths when Hindi Noto is
+        // needed), causing overflowing labels and an off-centre view.
+        textWidthCache.clear();
+        layoutDirty = true;
+        updateUIText();
       }
 
       if (memberId && nodeMap.has(memberId)) {
@@ -4101,20 +4870,32 @@
 
     // ── Share link ────────────────────────────────────
     function copyShareLink(id) {
-      const url = new URL(window.location);
-      url.searchParams.set('member', encodeURIComponent(id));
-      url.searchParams.set('lang', lang);
-      
+      const url = getShareURL(id);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString())
-          .then(() => showToast(t('linkCopied')))
-          .catch(() => fallbackCopy(url.toString()));
+        navigator.clipboard.writeText(url)
+          .then(() => showShareConfirm(t('linkCopied')))
+          .catch(() => fallbackCopy(url, showShareConfirm));
       } else {
-        fallbackCopy(url.toString());
+        fallbackCopy(url, showShareConfirm);
       }
     }
 
-    function fallbackCopy(text) {
+    function openQrModal(id) {
+      if (!id || !qrOverlay || !qrImage || !qrUrlEl || !qrCopyBtn) return;
+      const shareURL = getShareURL(id);
+      qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(shareURL);
+      qrImage.alt = lang === 'hi' ? 'शेयर क्यूआर कोड' : 'Share QR code';
+      qrUrlEl.textContent = shareURL;
+      qrCopyBtn.dataset.url = shareURL;
+      qrOverlay.classList.add('open');
+    }
+
+    function closeQrModal() {
+      if (qrOverlay) qrOverlay.classList.remove('open');
+    }
+
+    function fallbackCopy(text, confirmFn) {
+      const fn = typeof confirmFn === 'function' ? confirmFn : showShareConfirm;
       const inp = document.createElement('input');
       inp.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
       inp.value = text;
@@ -4124,7 +4905,7 @@
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (_) {}
       document.body.removeChild(inp);
-      showToast(ok ? t('linkCopied') : t('copyManually'));
+      fn(ok ? t('linkCopied') : t('copyManually'));
     }
 
     // ── Toast ─────────────────────────────────────────
@@ -4134,6 +4915,54 @@
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    // ── Share confirm (position:fixed tooltip above Share button) ───
+    let shareConfirmTimer = null;
+    function showShareConfirm(msg) {
+      if (!shareConfirmEl) { showToast(msg); return; }
+      // Re-anchor to share button each time (position:fixed escapes overflow:hidden)
+      const btn = document.getElementById('d-share-btn');
+      if (btn) {
+        const r = btn.getBoundingClientRect();
+        shareConfirmEl.style.left = (r.left + r.width / 2) + 'px';
+        shareConfirmEl.style.top  = (r.top - 10) + 'px';
+        shareConfirmEl.style.transform = 'translateX(-50%) translateY(-100%)';
+      }
+      shareConfirmEl.textContent = msg;
+      shareConfirmEl.classList.add('show');
+      clearTimeout(shareConfirmTimer);
+      shareConfirmTimer = setTimeout(() => shareConfirmEl.classList.remove('show'), 2000);
+    }
+
+    // ── QR copy confirm (anchored above QR modal's Copy link button) ──
+    let qrCopyConfirmTimer = null;
+    function showQrCopyConfirm(msg) {
+      if (!qrCopyConfirmEl) { showToast(msg); return; }
+      qrCopyConfirmEl.textContent = msg;
+      qrCopyConfirmEl.classList.add('show');
+      clearTimeout(qrCopyConfirmTimer);
+      qrCopyConfirmTimer = setTimeout(() => qrCopyConfirmEl.classList.remove('show'), 2000);
+    }
+
+    if (qrClose) qrClose.addEventListener('click', closeQrModal);
+    if (qrOverlay) {
+      qrOverlay.addEventListener('click', e => {
+        if (e.target === qrOverlay) closeQrModal();
+      });
+    }
+    if (qrCopyBtn) {
+      qrCopyBtn.addEventListener('click', () => {
+        const url = qrCopyBtn.dataset.url;
+        if (!url) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url)
+            .then(() => showQrCopyConfirm(t('linkCopied')))
+            .catch(() => fallbackCopy(url, showQrCopyConfirm));
+        } else {
+          fallbackCopy(url, showQrCopyConfirm);
+        }
+      });
     }
 
     // ── PDF link guard ────────────────────────────────
@@ -4306,6 +5135,10 @@
         const visH   = H - topOff;
         panX = W / 2 - cx * scale;
         panY = topOff + visH / 2 - cy * scale;
+        defaultScale = scale;
+        defaultPanX  = panX;
+        defaultPanY  = panY;
+        updateZoomLabel();
       } else {
         fitToScreen(W < 600 ? 35 : 45);
       }
