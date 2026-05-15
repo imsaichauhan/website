@@ -2361,10 +2361,9 @@
     function getNodeWidth(id) {
       const name = dname(id);
       const font = nodeFont();
-      ctx.font = font;
-      const textWidth = ctx.measureText(name).width;
-      const nodeWidth = Math.max(MIN_NODE_W, Math.min(MAX_NODE_W, textWidth + NODE_PADDING * 2));
-      return nodeWidth;
+      // Use the caching helper so measurements are consistent and not repeated
+      const textWidth = measureText(name, font);
+      return Math.max(MIN_NODE_W, Math.min(MAX_NODE_W, textWidth + NODE_PADDING * 2));
     }
 
     // ── Buchheim–Walker O(n) tree layout with adaptive widths ─────
@@ -4258,7 +4257,15 @@
     // ── Init ──────────────────────────────────────────
     async function init() {
       try {
-        await loadData();
+        // Load YAML data and wait for web fonts in parallel.
+        // Fonts MUST be ready before any ctx.measureText call, otherwise the
+        // browser falls back to a system serif, measures narrower node widths,
+        // caches a bad layout (layoutDirty = false), and the tree appears blank
+        // until something (e.g. the language toggle) forces a re-layout.
+        await Promise.all([
+          loadData(),
+          document.fonts.ready,
+        ]);
       } catch (err) {
         loadingScreen.style.display = 'none';
         errorScreen.style.display   = 'flex';
