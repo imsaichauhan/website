@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>workout tracker</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000'/><text x='50%25' y='12' text-anchor='middle' font-family='monospace' font-size='10' font-weight='bold' fill='%2322c55e'>[W]</text></svg>">
@@ -214,6 +215,10 @@ body {
   gap: 10px;
   padding: 3px 0;
 }
+/* Ensure dashboard TODAY keeps username left and entries right on all viewports */
+#today-stats .guest-row { justify-content: space-between; }
+#today-stats .guest-name { order: 0; flex: 0 0 auto; min-width: 72px; text-align: left; }
+#today-stats .guest-value { order: 1; flex: 1 1 auto; text-align: right; }
 .personal-row .guest-name { display: none; }
 #heatmap { display: flex; flex-direction: column; gap: 8px; }
 .heatmap-row { display: flex; align-items: center; gap: 8px; }
@@ -579,8 +584,8 @@ input {
     min-height: 0;
     overflow: hidden;
     position: static;
-    /* Leave enough room for the fixed bottom tab bar so it cannot overlap the terminal input */
-    height: calc(100dvh - 84px - env(safe-area-inset-bottom));
+    /* Reserve bottom space for the fixed tab bar */
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
     margin-bottom: 0;
   }
 
@@ -707,57 +712,91 @@ input {
   }
   #mob-guest-msg span { color: #22c55e; }
 
-  /* ── Terminal tab ── */
-  /* Simple: #mob-panel-term is a flex column; #terminal fills it with flex:1;
-     #log scrolls; #line is flex-shrink:0 pinned at bottom. Same pattern as old file. */
-  #mob-panel-term { 
-    padding: 0 12px calc(84px + env(safe-area-inset-bottom)) 12px !important;
+  /* ── Terminal tab ──
+     Layout: #mob-panel-term is a fixed-height flex column (viewport minus tab bar).
+     #terminal fills it; #log takes the remaining space and scrolls;
+     #line sits at the bottom as a normal flex child — NO position:fixed/sticky.
+     A JS helper (visualViewport) shrinks the panel height when the keyboard opens,
+     so #log compresses and #line stays visible above the keyboard.
+  */
+
+  #mob-panel-term {
     display: none;
-    flex-direction: column; 
+    flex-direction: column;
+    /* Sit below any top safe-area; bottom edge = top of fixed tab bar */
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) 12px 0;
+    /* height is driven by top/bottom anchors, not set explicitly */
     min-height: 0;
-    height: auto;
+    overflow: hidden;
+    z-index: 10;
+    /* hidden by default; shown when mob-active */
+    pointer-events: none;
   }
-  #mob-panel-term.mob-active { display: flex !important; }
-  #terminal { 
+  #mob-panel-term.mob-active {
+    display: flex !important;
+    pointer-events: auto;
+  }
+
+  #terminal {
     flex: 1 1 auto;
-    display: flex; 
-    flex-direction: column; 
-    min-height: 0; 
-    padding: 0; 
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px 14px 0;
+    overflow: hidden;
     width: 100%;
   }
-  #log { 
-    flex: 1; 
-    min-height: 0; 
-    overflow-y: auto; 
-    -webkit-overflow-scrolling: touch; 
+
+  #log {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    padding: 12px 12px 0;
-    margin: 0;
+    padding: 0;
+    margin: 0 0 6px;
   }
-  #line { 
-    flex-shrink: 0; 
-    padding: 10px 12px 12px; 
+
+  #line {
+    flex-shrink: 0;
+    padding: 10px 0 14px;
     gap: 8px;
     margin: 0;
     border-top: 1px solid #2a2a2a;
     min-height: 50px;
+    /* Normal in-flow — JS resizes the panel so this stays visible */
+    position: static;
+    background: rgba(10,10,10,0.95);
+    z-index: auto;
   }
+
   #mobile-send { display: block; flex-shrink: 0; }
-  input { 
-    font-size: 16px !important; 
-    min-height: 44px; 
+
+  input {
+    font-size: 16px !important;
+    min-height: 44px;
     padding: 10px 8px;
     height: 44px;
     line-height: 1.5;
   }
+
+  /* MOBILE: TODAY layout — username left, entries right */
+  #today-stats { display: flex; flex-direction: column; gap: 6px; }
+  #today-stats .guest-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #today-stats .guest-name { display: inline-block; flex: 0 0 auto; min-width: 64px; color: #9ca3af; font-size: 13px; }
+  #today-stats .guest-value { flex: 1 1 auto; text-align: right; color: #d1d5db; }
+
   .ql-field input, .ql-field select,
   #login-panel .login-field input { font-size: 16px !important; }
   .ql-field select {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     cursor: pointer;
-    /* Raise above scroll-container hit regions so Android opens the picker */
     position: relative;
     z-index: 10;
   }
@@ -1070,6 +1109,32 @@ function print(text, className = '') {
   div.textContent = text;
   logEl.appendChild(div);
   logEl.scrollTop = logEl.scrollHeight;
+}
+
+// Keep input visible when virtual keyboard or bottom chrome appears
+function ensureCmdVisible() {
+  const line = document.getElementById('line');
+  const log = document.getElementById('log');
+  if (!line) return;
+  // allow keyboard/show animation to settle
+  setTimeout(() => {
+    try {
+      // scroll the log so recent content stays visible
+      if (log) log.scrollTop = log.scrollHeight;
+      // attempt to bring the input into view
+      if (typeof line.scrollIntoView === 'function') line.scrollIntoView({ block: 'center', behavior: 'auto' });
+      // small nudge of window scroll to ensure line isn't hidden
+      const r = line.getBoundingClientRect();
+      if (r.bottom > (window.innerHeight - 80)) {
+        window.scrollBy({ top: r.bottom - (window.innerHeight - 120), left: 0, behavior: 'auto' });
+      }
+    } catch (e) {}
+  }, 300);
+}
+
+if (cmd) {
+  cmd.addEventListener('focus', ensureCmdVisible);
+  cmd.addEventListener('touchstart', ensureCmdVisible, { passive: true });
 }
 
 function today() {
@@ -1620,10 +1685,12 @@ function renderGuestToday(users) {
         const nameCell = index === 0
           ? `<span class="guest-name${spacer}">${u.username}</span>`
           : `<span class="guest-name guest-name-empty"></span>`;
-        html += `<div class="guest-row"><span class="dash-ex-label">${w.name}</span><span class="dash-ex-value">${display}</span>${nameCell}</div>`;
+        // place the username first so it appears left in the row
+        html += `<div class="guest-row">${nameCell}<span class="dash-ex-label">${w.name}</span><span class="dash-ex-value">${display}</span></div>`;
       });
     } else {
-      html += `<div class="guest-row"><span class="dash-ex-label">rest day</span><span class="dash-ex-value"></span><span class="guest-name${spacer}">${u.username}</span></div>`;
+      // username first so it remains left-aligned in the dashboard
+      html += `<div class="guest-row"><span class="guest-name${spacer}">${u.username}</span><span class="dash-ex-label">rest day</span><span class="dash-ex-value"></span></div>`;
     }
   });
   todayStatsDiv.innerHTML = html;
@@ -3106,6 +3173,47 @@ window.addEventListener('load', async () => {
   });
 })();
 
+
+// ── Mobile keyboard helper ────────────────────────────────────────────────────
+// When the on-screen keyboard opens, visualViewport shrinks.
+// Resize #mob-panel-term so #line stays visible above the keyboard.
+(function () {
+  var mq = window.matchMedia("(max-width: 600px)");
+
+  function resize() {
+    if (!mq.matches) return;
+    var panel = document.getElementById("mob-panel-term");
+    if (!panel) return;
+
+    var vv = window.visualViewport;
+    if (!vv) return;
+
+    // Safe-area bottom: not directly readable in JS, estimate via CSS env()
+    // We use the CSS-computed bottom from the fixed tab bar instead.
+    var tabBar = document.getElementById("mob-tabs");
+    var tabBarHeight = tabBar ? tabBar.getBoundingClientRect().height : 84;
+    var safeBottom = window.innerHeight - vv.height - vv.offsetTop;
+
+    // Bottom of panel = either tab bar or keyboard, whichever is higher
+    var bottomOffset = Math.max(
+      tabBarHeight,
+      window.innerHeight - vv.height - vv.offsetTop + tabBarHeight
+    );
+
+    panel.style.bottom = bottomOffset + "px";
+    panel.style.top = vv.offsetTop + "px";
+
+    // Scroll log to bottom so latest output stays visible
+    var log = document.getElementById("log");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resize);
+    window.visualViewport.addEventListener("scroll", resize);
+  }
+  window.addEventListener("resize", resize);
+})();
 // ── Android debug helper ──────────────────────────────────────────────────────
 // Call window.debugAndroid() in the browser console (safe to call repeatedly).
 window.debugAndroid = function () {
