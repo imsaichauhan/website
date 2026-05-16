@@ -2959,26 +2959,123 @@ Sync & maintenance:
 
 async function captureDashboard() {
   const dashboard = document.querySelector('.dashboard');
-  if (!dashboard) return;
+  if (!dashboard) { print('Dashboard not found', 'err'); return; }
+
+  // ── 1. Unhide the dashboard panel if it's off-screen (mobile tab switch) ──
+  const panel = document.getElementById('mob-panel-dash');
+  const panelWasHidden = panel && getComputedStyle(panel).display === 'none';
+  if (panelWasHidden) {
+    panel.style.cssText += ';display:flex!important;position:fixed!important;top:-9999px!important;visibility:hidden!important;';
+  }
   const originalOverflow = dashboard.style.overflow;
   dashboard.style.overflow = 'hidden';
+
+  let canvas;
   try {
-    const canvas = await html2canvas(dashboard, {
+    canvas = await html2canvas(dashboard, {
       scale: 2,
       backgroundColor: '#0a0a0a',
       logging: false,
-      useCORS: true
+      useCORS: true,
     });
-    const link = document.createElement('a');
-    const todayStr = today();
-    link.download = `tracker-${todayStr}.png`;
-    link.href = canvas.toDataURL();
-    link.click();
-    print('Dashboard captured as image: tracker-' + todayStr + '.png', 'success');
   } catch(err) {
-    print('Failed to capture dashboard: ' + err.message, 'err');
+    print('Capture failed: ' + err.message, 'err');
+    return;
   } finally {
+    // Restore panel immediately after html2canvas — toBlob no longer needs the DOM.
     dashboard.style.overflow = originalOverflow;
+    if (panelWasHidden && panel) {
+      panel.style.cssText = panel.style.cssText
+        .replace(/display:[^;]+!important;/g, '')
+        .replace(/position:[^;]+!important;/g, '')
+        .replace(/top:[^;]+!important;/g, '')
+        .replace(/visibility:[^;]+!important;/g, '');
+    }
+  }
+
+  // ── 2. Convert canvas → blob synchronously via Promise ──
+  const filename = `tracker-${today()}.png`;
+  let blob;
+  try {
+    blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob returned null')), 'image/png');
+    });
+  } catch(err) {
+    print('Encode failed: ' + err.message, 'err');
+    return;
+  }
+
+  // ── 3. Detect environment ──
+  const ua = navigator.userAgent;
+  const isIOS     = /iP(hone|ad|od)/.test(ua);
+  const isSafari  = /Safari/.test(ua) && !/Chrome/.test(ua);  // desktop Safari
+  const canShareFiles = !!(navigator.canShare && navigator.share &&
+    (() => { try { return navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] }); } catch(e) { return false; } })());
+
+  // ── 4. Dispatch by capability ──
+  //
+  //  iOS (Safari + Chrome-on-iOS + Firefox-on-iOS):
+  //    • <a download> is ignored; blob URL via window.open() shows the image
+  //      in a new tab where the user long-presses → Save Image.
+  //    • Web Share API with files works on iOS 15+ Safari in a real app context;
+  //      try it first and fall back to window.open().
+  //
+  //  Android Chrome / Samsung Browser:
+  //    • Web Share API with files works and is the best UX.
+  //    • Falls back to <a download> blob URL which also works.
+  //
+  //  Desktop Chrome / Edge / Firefox:
+  //    • <a download> blob URL works perfectly.
+  //
+  //  Desktop Safari:
+  //    • <a download> is silently ignored for blob URLs.
+  //    • window.open(objectURL) opens the image in a new tab → user saves manually.
+
+  if (canShareFiles) {
+    // Android Chrome, iOS Safari 15+, modern mobile browsers.
+    const file = new File([blob], filename, { type: 'image/png' });
+    try {
+      await navigator.share({ files: [file], title: 'Workout Dashboard' });
+      print('Dashboard shared ✓', 'success');
+    } catch(err) {
+      if (err.name === 'AbortError') {
+        print('Share cancelled', 'info');
+      } else {
+        // Share failed — fall through to next best option.
+        _dashboardFallbackDownload(blob, filename, isIOS, isSafari);
+      }
+    }
+
+  } else {
+    _dashboardFallbackDownload(blob, filename, isIOS, isSafari);
+  }
+}
+
+function _dashboardFallbackDownload(blob, filename, isIOS, isSafari) {
+  const url = URL.createObjectURL(blob);
+
+  if (isIOS || isSafari) {
+    // iOS / desktop Safari: <a download> is a no-op. Open blob in new tab so
+    // the user can long-press (iOS) or File → Save (desktop Safari).
+    const tab = window.open(url, '_blank');
+    if (tab) {
+      print('Dashboard opened in new tab — long-press the image to save', 'success');
+    } else {
+      print('Popup blocked. Allow popups for this site and try again.', 'err');
+    }
+    // Revoke after a generous delay so the new tab has time to load the image.
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+  } else {
+    // Desktop Chrome/Edge/Firefox, Android fallback.
+    const link = document.createElement('a');
+    link.href     = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 5000);
+    print('Dashboard saved: ' + filename, 'success');
   }
 }
 
