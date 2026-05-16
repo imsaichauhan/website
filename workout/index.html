@@ -2961,39 +2961,85 @@ async function captureDashboard() {
   const dashboard = document.querySelector('.dashboard');
   if (!dashboard) { print('Dashboard not found', 'err'); return; }
 
-  // ── 1. Unhide the dashboard panel if it's off-screen (mobile tab switch) ──
-  const panel = document.getElementById('mob-panel-dash');
-  const panelWasHidden = panel && getComputedStyle(panel).display === 'none';
-  if (panelWasHidden) {
-    panel.style.cssText += ';display:flex!important;position:fixed!important;top:-9999px!important;visibility:hidden!important;';
-  }
-  const originalOverflow = dashboard.style.overflow;
-  dashboard.style.overflow = 'hidden';
+  // 1. Build a fully-visible, naturally-sized clone of the dashboard.
+  //
+  // Problems with the previous approach (unhide panel, position off-screen):
+  //   - top:-9999px  → html2canvas clips children whose getBoundingClientRect()
+  //     is negative, so the canvas is painted entirely black.
+  //   - visibility:hidden → propagates to all children; html2canvas skips them.
+  //   - overflow:hidden on the scroll container → only the visible scroll window
+  //     is captured, not the full content height.
+  //
+  // Fix: deep-clone the dashboard into a natural on-screen position with
+  // opacity:0.01 (invisible to users, paintable by html2canvas), explicit
+  // natural dimensions, and overflow:visible so the full content renders.
+
+  const clone = dashboard.cloneNode(true);
+  const captureWidth = Math.min(420, window.innerWidth || 420);
+
+  // Wrapper hides the clone from the user (0x0 overflow:hidden box) while
+  // keeping it fully renderable — html2canvas targets the clone directly so
+  // the wrapper's clipping does not affect the captured output.
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = [
+    'position:fixed',
+    'left:0',
+    'top:0',
+    'width:0',
+    'height:0',
+    'overflow:hidden',
+    'z-index:99999',
+    'pointer-events:none',
+  ].join(';');
+
+  clone.style.cssText = [
+    'position:absolute',
+    'left:0',
+    'top:0',
+    'width:' + captureWidth + 'px',
+    'height:auto',
+    'max-height:none',
+    'overflow:visible',
+    'padding:14px',
+    'box-sizing:border-box',
+    'background:#0a0a0a',
+    'border-radius:16px',
+    'font-family:monospace',
+    'font-size:14px',
+    'color:#d1d5db',
+    'display:block',
+    'visibility:visible',
+    'opacity:1',
+  ].join(';');
+
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+  void clone.offsetHeight; // force layout so scrollHeight is accurate
 
   let canvas;
   try {
-    canvas = await html2canvas(dashboard, {
+    canvas = await html2canvas(clone, {
       scale: 2,
       backgroundColor: '#0a0a0a',
       logging: false,
       useCORS: true,
+      height:       clone.scrollHeight,
+      width:        clone.scrollWidth,
+      windowWidth:  clone.scrollWidth,
+      windowHeight: clone.scrollHeight,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
     });
   } catch(err) {
     print('Capture failed: ' + err.message, 'err');
     return;
   } finally {
-    // Restore panel immediately after html2canvas — toBlob no longer needs the DOM.
-    dashboard.style.overflow = originalOverflow;
-    if (panelWasHidden && panel) {
-      panel.style.cssText = panel.style.cssText
-        .replace(/display:[^;]+!important;/g, '')
-        .replace(/position:[^;]+!important;/g, '')
-        .replace(/top:[^;]+!important;/g, '')
-        .replace(/visibility:[^;]+!important;/g, '');
-    }
+    document.body.removeChild(wrapper);
   }
 
-  // ── 2. Convert canvas → blob synchronously via Promise ──
+  // 2. Convert canvas to blob
   const filename = `tracker-${today()}.png`;
   let blob;
   try {
