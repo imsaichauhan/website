@@ -758,13 +758,13 @@ input {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    padding: 0;
+    padding: 0 10px;
     margin: 0 0 6px;
   }
 
   #line {
     flex-shrink: 0;
-    padding: 10px 0 14px;
+    padding: 10px 10px 14px;
     gap: 8px;
     margin: 0;
     border-top: 1px solid #2a2a2a;
@@ -1594,8 +1594,11 @@ function generatePersonalHeatmap(workouts, weights) {
       const workoutsForDay = dayMap[key];
       cell.addEventListener('mouseenter', (e) => showHeatmapTooltip(e, workoutsForDay, key));
       cell.addEventListener('mouseleave', hideHeatmapTooltip);
-      cell.addEventListener('touchstart', (e) => { e.preventDefault(); showHeatmapTooltip(e, workoutsForDay, key); }, { passive: false });
-      cell.addEventListener('touchend', hideHeatmapTooltip);
+      cell.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        // Use patched handler on mobile so tooltip stays until tap-away.
+        (window._heatmapTouchShow || showHeatmapTooltip)(e, workoutsForDay, key);
+      }, { passive: false });
     }
     container.appendChild(cell);
     if (key === todayStr) break;
@@ -1611,14 +1614,59 @@ function showHeatmapTooltip(event, workouts, dateStr) {
   const text = `${dateStr}\n${formattedWorkouts}`;
   tooltip.textContent = text;
   tooltip.style.display = 'block';
-  const rect = event.target.getBoundingClientRect();
-  tooltip.style.left = (rect.right + 8) + 'px';
-  tooltip.style.top = rect.top + 'px';
+
+  // Use touch coordinates when available so the tooltip anchors to the finger,
+  // not the cell element (which can be tiny on mobile).
+  let clientX, clientY;
+  if (event.touches && event.touches.length) {
+    clientX = event.touches[0].clientX;
+    clientY = event.touches[0].clientY;
+  } else if (event.changedTouches && event.changedTouches.length) {
+    clientX = event.changedTouches[0].clientX;
+    clientY = event.changedTouches[0].clientY;
+  } else {
+    const rect = event.target.getBoundingClientRect();
+    clientX = rect.right;
+    clientY = rect.top;
+  }
+
+  // Position to the right of the touch; clamp so it never overflows the viewport.
+  const ttRect = tooltip.getBoundingClientRect();
+  const gap = 10;
+  let left = clientX + gap;
+  let top  = clientY - ttRect.height / 2;
+  if (left + ttRect.width > window.innerWidth - 8) left = clientX - ttRect.width - gap;
+  if (top < 8) top = 8;
+  if (top + ttRect.height > window.innerHeight - 8) top = window.innerHeight - ttRect.height - 8;
+  tooltip.style.left = left + 'px';
+  tooltip.style.top  = top  + 'px';
 }
 
 function hideHeatmapTooltip() {
   tooltip.style.display = 'none';
 }
+
+// On mobile: tapping a cell shows the tooltip and it stays until the user taps
+// anywhere else. touchend on the cell itself must NOT dismiss it immediately.
+(function () {
+  let heatmapTooltipOpen = false;
+
+  document.addEventListener('touchstart', (e) => {
+    if (!heatmapTooltipOpen) return;
+    // If the tap is outside the tooltip, close it.
+    if (!tooltip.contains(e.target) && !e.target.classList.contains('cell')) {
+      hideHeatmapTooltip();
+      heatmapTooltipOpen = false;
+    }
+  }, { passive: true });
+
+  // Patch: wrap showHeatmapTooltip to track open state on touch.
+  const _origShow = showHeatmapTooltip;
+  window._heatmapTouchShow = function (event, workouts, dateStr) {
+    _origShow(event, workouts, dateStr);
+    if (event.type === 'touchstart') heatmapTooltipOpen = true;
+  };
+})();
 
 // ---------- Guest dashboard ----------
 const GUEST_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
