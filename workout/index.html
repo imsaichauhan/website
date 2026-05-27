@@ -1687,7 +1687,16 @@ function initRunMap(mapId, run, route) {
       });
       L.marker(latlngs[latlngs.length - 1], { icon: endIcon, interactive: false }).addTo(lmap);
 
-      lmap.fitBounds(poly.getBounds(), { padding: [32, 32] });
+      const bounds = poly.getBounds();
+      lmap.fitBounds(bounds, { padding: [32, 32], maxZoom: 17 });
+      // Clamp zoom: very short routes (<200m) over-zoom, very long ones under-zoom
+      setTimeout(() => {
+        try {
+          const z = lmap.getZoom();
+          if (z > 17) lmap.setZoom(17);
+          if (z < 13) lmap.setZoom(13);
+        } catch(e) {}
+      }, 150);
 
       // Stats overlay chip injected into the map container after it exists in DOM
       const statsOverlay = document.createElement('div');
