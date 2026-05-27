@@ -11,6 +11,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 * { box-sizing: border-box; }
 html { height: 100%; margin: 0; padding: 0; }
@@ -812,6 +814,56 @@ input {
   /* Tooltip tweak */
   .tooltip { max-width: 70vw; }
 }
+
+/* ---- RUNS SECTION ---- */
+.run-entry { margin-bottom: 14px; }
+.run-entry:last-child { margin-bottom: 0; }
+/* Stats line removed — replaced by overlay inside map */
+.run-stat-type { color: #9ca3af; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.run-map-wrap {
+  width: 100%; height: 300px; min-height: 300px;
+  border: 1px solid #2a2a2a; border-radius: 8px;
+  overflow: hidden; position: relative;
+}
+.run-map-wrap .leaflet-container { background: #0a0a0a !important; }
+.run-map-wrap .leaflet-control-attribution { display: none; }
+/* Stats overlay chip — bottom-left inside the map */
+.run-stats-overlay {
+  position: absolute; bottom: 10px; left: 10px; z-index: 800;
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  background: rgba(0,0,0,0.72); border: 1px solid rgba(34,197,94,0.35);
+  border-radius: 6px; padding: 5px 10px; pointer-events: none;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.run-stat-dist { color: #22c55e; font-weight: bold; font-size: 13px; font-family: monospace; }
+.run-stat-dur  { color: #d1d5db; font-size: 12px; font-family: monospace; }
+.run-stat-pace { color: #9ca3af; font-size: 12px; font-family: monospace; }
+.run-stat-sep  { color: #3a3a3a; font-size: 11px; }
+/* S / F label divs used as Leaflet DivIcon */
+.run-marker-label {
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: monospace; font-size: 9px; font-weight: bold;
+  line-height: 1; pointer-events: none;
+}
+.run-marker-label.start { background: #22c55e; color: #000; border: 2px solid #fff; }
+.run-marker-label.end   { background: #111;    color: #fff; border: 2px solid #fff; }
+/* Zoom control — styled to match the dark theme */
+.run-map-wrap .leaflet-control-zoom {
+  border: 1px solid #2a2a2a !important; border-radius: 6px !important;
+  overflow: hidden;
+}
+.run-map-wrap .leaflet-control-zoom a {
+  background: rgba(10,10,10,0.88) !important; color: #9ca3af !important;
+  border-bottom: 1px solid #2a2a2a !important;
+  font-size: 16px !important; line-height: 28px !important;
+  width: 28px !important; height: 28px !important;
+}
+.run-map-wrap .leaflet-control-zoom a:hover { color: #22c55e !important; }
+.run-map-wrap .leaflet-control-zoom-out { border-bottom: none !important; }
+@media (max-width: 600px) {
+  .run-map-wrap { height: 300px; min-height: 300px; }
+}
 </style>
 </head>
 <body>
@@ -857,6 +909,10 @@ input {
       <div class="dashboard-section">
         <div class="dashboard-label">[ WEIGHT ]</div>
         <div id="weight-stats" class="dashboard-content"></div>
+      </div>
+      <div class="dashboard-section" id="runs-section" style="display:none">
+        <div class="dashboard-label">[ RUNS ]</div>
+        <div id="runs-stats" class="dashboard-content"></div>
       </div>
     </div>
   </section>
@@ -963,8 +1019,8 @@ input {
 
 <script>
 // ---------- CONFIG ----------
-const SUPABASE_URL = 'https://ptlccumwheypalpvbhms.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0bGNjdW13aGV5cGFscHZiaG1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NDY4MzQsImV4cCI6MjA5MDAyMjgzNH0.LkvF84QWKntY4-3YHtBvN_ygRsn4QJleFuA5pnpwsvU';
+const SUPABASE_URL = 'https://gmhqtxjqtnmnzctucjqw.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdtaHF0eGpxdG5tbnpjdHVjanF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjY3MTUsImV4cCI6MjA5NTQ0MjcxNX0.YxaqEtzKs7y7qaa6WVjqdiSdMylLIWq7OsfacKVIQm4';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1080,6 +1136,13 @@ db.version(3).stores({
   weights: 'date, value',
   pendingOps: '++id, type, payload, timestamp',
   guestCache: 'key'
+});
+db.version(4).stores({
+  workouts: '++id, name, date, value, name_raw, is_duration',
+  weights: 'date, value',
+  pendingOps: '++id, type, payload, timestamp',
+  guestCache: 'key',
+  runs: 'id, user_id, date, started_at'
 });
 
 function isOnline() { return navigator.onLine; }
@@ -1213,6 +1276,8 @@ async function pullFromSupabase(abortSignal) {
     if (Object.values(agg).length) await db.workouts.bulkAdd(Object.values(agg));
     await db.weights.clear();
     if (wgRes.data) await db.weights.bulkAdd(wgRes.data);
+    // Pull runs in parallel (non-fatal if it fails)
+    await pullRunsFromSupabase().catch(() => {});
     return true;
   } catch(e) {
     if (e.message !== 'Aborted') print(`Pull error: ${e.message}`, 'err');
@@ -1406,6 +1471,9 @@ function updatePersonalDashboard(workouts, weights) {
   weightStatsDiv.classList.remove('guest-layout');
   weightStatsDiv.innerHTML = '';
   weightStatsDiv.appendChild(buildWeightSparkline(weights));
+
+  // Render runs section (async, non-blocking)
+  buildRunsSection().catch(e => console.error('runs section error', e));
 }
 
 function buildWeightSparkline(weights) {
@@ -1564,6 +1632,259 @@ function buildWeightSparkline(weights) {
   return wrap;
 }
 
+// ---------- Runs section ----------
+// Shared Leaflet map initialiser used by both buildRunsSection and showRunsMapForDate.
+// Improvements applied here:
+//   1. Taller map (300px, set in CSS)
+//   2. Touch pinch-zoom enabled; scroll-wheel zoom disabled (no page-scroll hijack)
+//   3. Stats overlay chip (dist · duration · pace) inside the map, bottom-left
+//   4. S / F DivIcon labels on start and end markers (replaces plain coloured dots)
+function initRunMap(mapId, run, route) {
+  requestAnimationFrame(() => {
+    try {
+      const lmap = L.map(mapId, {
+        scrollWheelZoom: false,   // don't hijack page scroll on desktop
+        dragging: true,           // allow panning
+        zoomControl: true,        // show +/- buttons (styled via CSS)
+        attributionControl: false,
+        keyboard: false,
+        doubleClickZoom: true,
+        touchZoom: true,          // pinch-to-zoom on iOS/Android
+        boxZoom: false
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd', maxZoom: 19
+      }).addTo(lmap);
+
+      const latlngs = route.map(p => [p[0], p[1]]);
+
+      // Glow layer underneath for depth
+      L.polyline(latlngs, { color: '#22c55e', weight: 10, opacity: 0.12 }).addTo(lmap);
+      const poly = L.polyline(latlngs, { color: '#22c55e', weight: 3.5, opacity: 0.95 }).addTo(lmap);
+
+      // S label on start
+      const startIcon = L.divIcon({
+        className: '',
+        html: '<div class="run-marker-label start">S</div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+      L.marker(latlngs[0], { icon: startIcon, interactive: false }).addTo(lmap);
+
+      // F label on finish
+      const endIcon = L.divIcon({
+        className: '',
+        html: '<div class="run-marker-label end">F</div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+      L.marker(latlngs[latlngs.length - 1], { icon: endIcon, interactive: false }).addTo(lmap);
+
+      lmap.fitBounds(poly.getBounds(), { padding: [32, 32] });
+
+      // Stats overlay chip injected into the map container after it exists in DOM
+      const statsOverlay = document.createElement('div');
+      statsOverlay.className = 'run-stats-overlay';
+      const typeStr = (run.workout_type && run.workout_type !== 'running')
+        ? `<span class="run-stat-sep">·</span><span class="run-stat-type">${run.workout_type}</span>`
+        : '';
+      statsOverlay.innerHTML =
+        `<span class="run-stat-dist">${fmtDist(run.distance_m)}</span>` +
+        `<span class="run-stat-sep">·</span>` +
+        `<span class="run-stat-dur">${fmtRunDuration(run.duration_s)}</span>` +
+        `<span class="run-stat-sep">·</span>` +
+        `<span class="run-stat-pace">${fmtPace(run.avg_pace_s)}</span>` +
+        typeStr;
+      document.getElementById(mapId).appendChild(statsOverlay);
+
+      // invalidateSize fixes blank tiles on iOS/Android when container wasn't settled
+      setTimeout(() => { try { lmap.invalidateSize(); } catch(e){} }, 120);
+      _runMaps[mapId] = lmap;
+    } catch(e) { console.error('Leaflet init error', e); }
+  });
+}
+
+function fmtRunDuration(s) {
+  const m = Math.floor(s / 60), sec = s % 60;
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+function fmtPace(s) {
+  const m = Math.floor(s / 60), sec = s % 60;
+  return `${m}:${String(sec).padStart(2,'0')}/km`;
+}
+function fmtDist(m) {
+  return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m + ' m';
+}
+
+// Map instance registry — keyed by DOM element id to support invalidation
+const _runMaps = {};
+
+async function buildRunsSection() {
+  const section = document.getElementById('runs-section');
+  const container = document.getElementById('runs-stats');
+  if (!section || !container) return;
+
+  // Destroy any existing Leaflet instances to avoid "map already initialized" errors
+  Object.values(_runMaps).forEach(m => { try { m.remove(); } catch(e){} });
+  Object.keys(_runMaps).forEach(k => delete _runMaps[k]);
+
+  const t = today();
+  let runs = [];
+
+  // Try local cache first
+  try {
+    runs = await db.runs.where('date').equals(t).toArray();
+  } catch(e) { runs = []; }
+
+  // If empty and online, fetch from Supabase
+  if (!runs.length && isOnline() && currentUserId) {
+    try {
+      const { data, error } = await sb.from('runs').select('*')
+        .eq('user_id', currentUserId).eq('date', t);
+      if (!error && data && data.length) {
+        runs = data;
+        // Cache locally
+        try {
+          await db.runs.bulkPut(data);
+        } catch(e) {}
+      }
+    } catch(e) {}
+  }
+
+  if (!runs.length) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = '';
+  container.innerHTML = '';
+
+  runs.forEach((run, idx) => {
+    const entry = document.createElement('div');
+    entry.className = 'run-entry';
+
+    // Map with stats overlay (only if we have route data with ≥2 points)
+    const route = run.route;
+    if (route && route.length >= 2) {
+      const mapId = `run-map-${idx}-${Date.now()}`;
+      const mapWrap = document.createElement('div');
+      mapWrap.className = 'run-map-wrap';
+      mapWrap.id = mapId;
+      entry.appendChild(mapWrap);
+      container.appendChild(entry);
+      initRunMap(mapId, run, route);
+    } else {
+      container.appendChild(entry);
+    }
+  });
+}
+
+// Pull today's runs from Supabase and cache them
+async function pullRunsFromSupabase() {
+  if (!isOnline() || !currentUserId) return;
+  try {
+    const { data, error } = await sb.from('runs').select('*').eq('user_id', currentUserId);
+    if (!error && data) {
+      try {
+        await db.runs.clear();
+        if (data.length) await db.runs.bulkPut(data);
+      } catch(e) {}
+    }
+  } catch(e) {}
+}
+
+// Terminal: runs / runs stats / runs map [YYYY-MM-DD]
+async function cmdRuns(args) {
+  if (!currentUser) { print('Login required', 'err'); return; }
+  const sub = (args[0] || '').toLowerCase();
+
+  if (!sub || sub === 'stats') {
+    setLoading(true);
+    try {
+      const { data, error } = await sb.from('runs').select('*')
+        .eq('user_id', currentUserId).order('started_at', { ascending: false }).limit(10);
+      if (error) { print(`Runs error: ${error.message}`, 'err'); return; }
+      if (!data || !data.length) { print('No runs recorded yet.', 'info'); return; }
+      print('Recent runs:', 'info');
+      data.forEach(r => {
+        print(`  ${r.date}  ${fmtDist(r.distance_m)}  ${fmtRunDuration(r.duration_s)}  ${fmtPace(r.avg_pace_s)}  [${r.workout_type||'running'}]`);
+      });
+    } finally { setLoading(false); }
+    return;
+  }
+
+  if (sub === 'map') {
+    const dateArg = args[1] || today();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateArg)) {
+      print('Usage: runs map [YYYY-MM-DD]', 'err');
+      return;
+    }
+    await showRunsMapForDate(dateArg);
+    return;
+  }
+
+  print('Usage: runs   |   runs stats   |   runs map [YYYY-MM-DD]', 'err');
+}
+
+// Show the [ RUNS ] dashboard section for an arbitrary date
+async function showRunsMapForDate(dateStr) {
+  const section = document.getElementById('runs-section');
+  const container = document.getElementById('runs-stats');
+  const label = section ? section.querySelector('.dashboard-label') : null;
+  if (!section || !container) return;
+
+  // Destroy any existing Leaflet instances
+  Object.values(_runMaps).forEach(m => { try { m.remove(); } catch(e){} });
+  Object.keys(_runMaps).forEach(k => delete _runMaps[k]);
+
+  setLoading(true);
+  let runs = [];
+  try {
+    try { runs = await db.runs.where('date').equals(dateStr).toArray(); } catch(e) { runs = []; }
+    if (!runs.length && isOnline() && currentUserId) {
+      const { data, error } = await sb.from('runs').select('*')
+        .eq('user_id', currentUserId).eq('date', dateStr);
+      if (!error && data && data.length) {
+        runs = data;
+        try { await db.runs.bulkPut(data); } catch(e) {}
+      }
+    }
+  } finally { setLoading(false); }
+
+  if (!runs.length) {
+    print(`No runs found for ${dateStr}`, 'info');
+    return;
+  }
+
+  print(`Showing ${runs.length} run(s) for ${dateStr}`, 'info');
+
+  if (label) {
+    label.textContent = dateStr === today() ? '[ RUNS ]' : `[ RUNS — ${dateStr} ]`;
+  }
+
+  section.style.display = '';
+  container.innerHTML = '';
+
+  runs.forEach((run, idx) => {
+    const entry = document.createElement('div');
+    entry.className = 'run-entry';
+
+    const route = run.route;
+    if (route && route.length >= 2) {
+      const mapId = `run-map-${idx}-${Date.now()}`;
+      const mapWrap = document.createElement('div');
+      mapWrap.className = 'run-map-wrap';
+      mapWrap.id = mapId;
+      entry.appendChild(mapWrap);
+      container.appendChild(entry);
+      initRunMap(mapId, run, route);
+    } else {
+      container.appendChild(entry);
+    }
+  });
+}
+
 function generatePersonalHeatmap(workouts, weights) {
   const container = document.getElementById('heatmap');
   container.innerHTML = '';
@@ -1577,11 +1898,10 @@ function generatePersonalHeatmap(workouts, weights) {
   }
   const dayMap = {};
   workouts.forEach(w => { if(!dayMap[w.date]) dayMap[w.date]=[]; dayMap[w.date].push(w); });
+  const earliestWorkout = workouts.reduce((min,w)=>w.date<min?w.date:min, today());
   let start = heatmapStart ? new Date(heatmapStart) : null;
-  if (!start && workouts.length) {
-    const earliest = workouts.reduce((min,w)=>w.date<min?w.date:min, today());
-    start = new Date(earliest);
-  }
+  // Never start before the earliest actual workout — catches stale localStorage values
+  if (!start || start < new Date(earliestWorkout)) start = new Date(earliestWorkout);
   if (!start) { start = new Date(); start.setDate(start.getDate()-90); }
   const todayStr = today();
   let d = new Date(start);
@@ -1708,9 +2028,10 @@ async function loadGuestDashboard(forceRefresh = false) {
     } catch(e) { print('No guest data available', 'info'); return; }
   }
 
-  renderGuestToday(data.users);
-  renderGuestHeatmap(data.users);
-  renderGuestWeight(data.users);
+  const users = Array.isArray(data) ? data : (data.users || []);
+  renderGuestToday(users);
+  renderGuestHeatmap(users);
+  renderGuestWeight(users);
   dashboardDateSpan.textContent = formatDashboardDate();
 }
 
@@ -1726,19 +2047,34 @@ function renderGuestToday(users) {
   }
   users.forEach((u, ui) => {
     const workouts = u.today_workouts;
+    const run = u.today_run; // { distance_m, avg_pace_s } or null
     const spacer = ui > 0 ? ' dash-user-spacer' : '';
+    let rowCount = 0;
+    const nameCell = (first) => first
+      ? `<span class="guest-name${spacer}">${u.username}</span>`
+      : `<span class="guest-name guest-name-empty"></span>`;
+
     if (workouts && workouts.length) {
-      workouts.forEach((w, index) => {
+      workouts.forEach((w) => {
         const isDur = w.is_duration || durationExercises.has(w.name_raw);
         const display = isDur ? formatDuration(w.value) : w.value;
-        const nameCell = index === 0
-          ? `<span class="guest-name${spacer}">${u.username}</span>`
-          : `<span class="guest-name guest-name-empty"></span>`;
-        // place the username first so it appears left in the row
-        html += `<div class="guest-row">${nameCell}<span class="dash-ex-label">${w.name}</span><span class="dash-ex-value">${display}</span></div>`;
+        html += `<div class="guest-row">${nameCell(rowCount === 0)}<span class="dash-ex-label">${w.name}</span><span class="dash-ex-value">${display}</span></div>`;
+        rowCount++;
       });
-    } else {
-      // username first so it remains left-aligned in the dashboard
+    }
+
+    if (run && run.distance_m) {
+      const distLabel = run.distance_m >= 1000
+        ? (run.distance_m / 1000).toFixed(2) + ' km'
+        : run.distance_m + ' m';
+      const paceLabel = run.avg_pace_s
+        ? `${Math.floor(run.avg_pace_s/60)}:${String(run.avg_pace_s%60).padStart(2,'0')}/km`
+        : '';
+      html += `<div class="guest-row">${nameCell(rowCount === 0)}<span class="dash-ex-label">Run</span><span class="dash-ex-value">${distLabel}${paceLabel ? ' · ' + paceLabel : ''}</span></div>`;
+      rowCount++;
+    }
+
+    if (rowCount === 0) {
       html += `<div class="guest-row"><span class="guest-name${spacer}">${u.username}</span><span class="dash-ex-label">rest day</span><span class="dash-ex-value"></span></div>`;
     }
   });
@@ -1765,13 +2101,19 @@ function renderGuestHeatmap(users) {
     const cellsDiv = document.createElement('div');
     cellsDiv.className = 'cells';
 
+    // Merge workout dates and run dates for heatmap activation
+    const activeDates = new Set(user.last_7_days || []);
+    if (user.last_7_run_dates) {
+      user.last_7_run_dates.forEach(d => activeDates.add(d));
+    }
+
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       const cell = document.createElement('div');
       cell.className = 'cell';
-      if (user.last_7_days && user.last_7_days.includes(dateStr)) {
+      if (activeDates.has(dateStr)) {
         cell.classList.add('active');
       }
       cell.title = dateStr;
@@ -1813,7 +2155,7 @@ function renderGuestWeight(users) {
 async function fetchOtherUserData(username) {
   try {
     // Get the user's profile and ID
-    const { data: profile, error: profileError } = await sb.from('profiles').select('id, username').eq('username', username).single();
+    const { data: profile, error: profileError } = await sb.from('profiles').select('id, username').eq('username', username).maybeSingle();
     if (profileError || !profile) {
       print(`User "${username}" not found`, 'err');
       return null;
@@ -2081,7 +2423,7 @@ function updateAutocompleteSuggestions(input) {
 
   // Normal command autocomplete
   if(!last) return [];
-  const allCmds = ['home','w','wt','list','delete','edit','add-ex','heatmap-start','stats','export','clear','help','tutorial','login','logout','push','pull','resync','pending','plan','exercises','share','view'];
+  const allCmds = ['home','w','wt','list','delete','edit','add-ex','heatmap-start','stats','export','clear','help','tutorial','login','logout','push','pull','resync','pending','plan','exercises','share','view','runs'];
   const types = ['workout','weight'];
   if(words.length===1) return allCmds.filter(c=>c.startsWith(last));
   if(words[0]==='list'&&words.length===2) return types.filter(t=>t.startsWith(last));
@@ -2090,6 +2432,7 @@ function updateAutocompleteSuggestions(input) {
   if((words[0]==='edit'&&words[1]==='workout')&&words.length===3) return Object.keys(map).filter(e=>e.startsWith(last));
   if(words[0]==='w'&&words.length===2) return Object.keys(map).filter(e=>e.startsWith(last));
   if(words[0]==='view'&&words.length===2) return USERNAMES.filter(u=>u.toLowerCase().startsWith(last));
+  if(words[0]==='runs'&&words.length===2) return ['stats','map'].filter(s=>s.startsWith(last));
   return [];
 }
 function positionAutocomplete() {
@@ -2174,7 +2517,7 @@ async function processUsernameInput(username) {
   if (!name) { print('Username cannot be empty', 'err'); awaitingUsername = false; return; }
   setLoading(true);
   try {
-    const { data, error } = await sb.from('profiles').select('email, username').eq('username', name).single();
+    const { data, error } = await sb.from('profiles').select('email, username').eq('username', name).maybeSingle();
     if (error) { print(`Lookup failed: ${error.message}`, 'err'); awaitingUsername = false; return; }
     if (!data) { print(`No profile for "${name}"`, 'err'); awaitingUsername = false; return; }
     loginEmail = data.email;
@@ -2234,7 +2577,7 @@ async function handleVisualLogin() {
 
   setLoading(true);
   try {
-    const { data: profile, error: lookupError } = await sb.from('profiles').select('email, username, role').eq('username', username).single();
+    const { data: profile, error: lookupError } = await sb.from('profiles').select('email, username, role').eq('username', username).maybeSingle();
     if (lookupError || !profile) {
       loginFeedback.textContent = lookupError ? `Lookup failed: ${lookupError.message}` : `No profile for "${username}"`;
       return;
@@ -2285,6 +2628,9 @@ async function handleLogout() {
     currentUser = null; currentUserId = null; currentUsername = null; currentUserRole = null;
     viewingOtherUser = null;
     await db.workouts.clear(); await db.weights.clear(); await db.pendingOps.clear();
+    try { await db.runs.clear(); } catch(e) {}
+    const runsSection = document.getElementById('runs-section');
+    if (runsSection) { runsSection.style.display = 'none'; runsSection.innerHTML = ''; }
     // Robustly wipe guest cache so fresh data is always fetched after logout
     try { await db.guestCache.clear(); } catch(e) {
       try { await db.guestCache.delete('dashboard'); } catch(e2) {}
@@ -2379,7 +2725,7 @@ async function run(input) {
   const parts = input.trim().split(' ');
   const cmdName = parts[0];
   const args = parts.slice(1);
-  const all = new Set(['home','login','logout','help','clear','tutorial','list','stats','export','heatmap-start','pull','push','resync','pending','delete','edit','add-ex','w','wt','plan','exercises','share','view']);
+  const all = new Set(['home','login','logout','help','clear','tutorial','list','stats','export','heatmap-start','pull','push','resync','pending','delete','edit','add-ex','w','wt','plan','exercises','share','view','runs']);
   if (!all.has(cmdName)) { print('Unknown command – type help','err'); return; }
 
   if (cmdName==='home') { window.location.href='/'; return; }
@@ -2401,6 +2747,7 @@ edit workout|weight <...>
 add-ex <shortcode> <fullname>
 stats, export, heatmap-start YYYY-MM-DD
 push, pull, resync, pending
+runs, runs stats, runs map [YYYY-MM-DD]
 logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'advanced' ? '\n\n--- ADVANCED COMMANDS ---\nview [username] - view another user\'s data (read-only)\nview - return to personal data' : ''}`);
     }
     return;
@@ -2597,6 +2944,7 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
     }
     return;
   }
+  if (cmdName==='runs') { await cmdRuns(args); return; }
   if (cmdName==='wt') {
     let val = parseFloat(args[0]);
     let date = args[1] || today();

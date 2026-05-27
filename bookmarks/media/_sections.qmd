@@ -13,19 +13,19 @@
       <p class="music-caption-artist">Begum</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album2.jpg" alt="Album cover: Sifar by Lucky Ali" loading="lazy">
+      <img class="music-cover" src="/_assets/images/music-covers/album2.jpg" alt="Album cover: Room Jhoom by Ali Sethi" loading="lazy">
+      <p class="music-caption-title">Room Jhoom</p>
+      <p class="music-caption-artist">Ali Sethi</p>
+    </div>
+    <div class="music-card">
+      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Sifar by Lucky Ali" loading="lazy">
       <p class="music-caption-title">Sifar</p>
       <p class="music-caption-artist">Lucky Ali</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Haveli by Mukta" loading="lazy">
+      <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Haveli by Mukta" loading="lazy">
       <p class="music-caption-title">Haveli</p>
       <p class="music-caption-artist">Mukta</p>
-    </div>
-    <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Bismillah by Peter Cat Recording Co." loading="lazy">
-      <p class="music-caption-title">Bismillah</p>
-      <p class="music-caption-artist">Peter Cat Recording Co.</p>
     </div>
   </div>
 </div>
@@ -86,6 +86,6 @@
 </div>
 <div class="bm-footer">
   <a class="bm-footer-link" href="../">Bookmarks</a>
-  <span class="bm-footer-date">Built 16 May 2026</span>
+  <span class="bm-footer-date">Built 28 May 2026</span>
 </div>
 ```
