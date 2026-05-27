@@ -862,7 +862,11 @@ input {
 .run-map-wrap .leaflet-control-zoom a:hover { color: #22c55e !important; }
 .run-map-wrap .leaflet-control-zoom-out { border-bottom: none !important; }
 @media (max-width: 600px) {
-  .run-map-wrap { height: 300px; min-height: 300px; }
+  .run-map-wrap { height: 260px; min-height: 260px; }
+  /* Allow vertical page scroll to pass through the map on touch devices */
+  .run-map-wrap .leaflet-container { touch-action: pinch-zoom !important; }
+  /* Hint to browser: only intercept pinch, let vertical swipe scroll the page */
+  .run-map-wrap { touch-action: pan-y pinch-zoom; }
 }
 </style>
 </head>
@@ -1642,14 +1646,16 @@ function buildWeightSparkline(weights) {
 function initRunMap(mapId, run, route) {
   requestAnimationFrame(() => {
     try {
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
       const lmap = L.map(mapId, {
         scrollWheelZoom: false,   // don't hijack page scroll on desktop
-        dragging: true,           // allow panning
+        dragging: !isTouchDevice, // disable drag on touch — prevents scroll hijack
         zoomControl: true,        // show +/- buttons (styled via CSS)
         attributionControl: false,
         keyboard: false,
-        doubleClickZoom: true,
+        doubleClickZoom: !isTouchDevice,
         touchZoom: true,          // pinch-to-zoom on iOS/Android
+        tap: false,               // disable Leaflet tap handler (causes issues on Android)
         boxZoom: false
       });
 
@@ -1699,7 +1705,16 @@ function initRunMap(mapId, run, route) {
       document.getElementById(mapId).appendChild(statsOverlay);
 
       // invalidateSize fixes blank tiles on iOS/Android when container wasn't settled
-      setTimeout(() => { try { lmap.invalidateSize(); } catch(e){} }, 120);
+      // Multiple retries needed on mobile as layout may still be settling
+      [120, 400, 900].forEach(delay => {
+        setTimeout(() => { try { lmap.invalidateSize(); } catch(e){} }, delay);
+      });
+      // ResizeObserver as final fallback for any layout shifts
+      try {
+        const ro = new ResizeObserver(() => { try { lmap.invalidateSize(); } catch(e){} });
+        ro.observe(document.getElementById(mapId));
+        setTimeout(() => ro.disconnect(), 3000);
+      } catch(e) {}
       _runMaps[mapId] = lmap;
     } catch(e) { console.error('Leaflet init error', e); }
   });
