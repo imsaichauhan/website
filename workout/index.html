@@ -1688,15 +1688,24 @@ function initRunMap(mapId, run, route) {
       L.marker(latlngs[latlngs.length - 1], { icon: endIcon, interactive: false }).addTo(lmap);
 
       const bounds = poly.getBounds();
-      lmap.fitBounds(bounds, { padding: [32, 32], maxZoom: 17 });
-      // Clamp zoom: very short routes (<200m) over-zoom, very long ones under-zoom
-      setTimeout(() => {
+
+      // Dynamic fit: wait for container to have real dimensions, then fitBounds
+      // with padding proportional to the container size so S/F markers always show.
+      function fitWithRealSize() {
         try {
-          const z = lmap.getZoom();
-          if (z > 17) lmap.setZoom(17);
-          if (z < 13) lmap.setZoom(13);
+          const el = document.getElementById(mapId);
+          const h = el ? el.offsetHeight : 0;
+          const w = el ? el.offsetWidth  : 0;
+          if (h < 10 || w < 10) return; // not painted yet — retried below
+          const padX = Math.round(w * 0.12);
+          const padY = Math.round(h * 0.12);
+          lmap.invalidateSize();
+          lmap.fitBounds(bounds, { padding: [padY, padX], maxZoom: 17, animate: false });
         } catch(e) {}
-      }, 150);
+      }
+
+      // Try immediately, then retry as layout settles
+      [0, 150, 400, 900].forEach(d => setTimeout(fitWithRealSize, d));
 
       // Stats overlay chip injected into the map container after it exists in DOM
       const statsOverlay = document.createElement('div');
@@ -1713,16 +1722,11 @@ function initRunMap(mapId, run, route) {
         typeStr;
       document.getElementById(mapId).appendChild(statsOverlay);
 
-      // invalidateSize fixes blank tiles on iOS/Android when container wasn't settled
-      // Multiple retries needed on mobile as layout may still be settling
-      [120, 400, 900].forEach(delay => {
-        setTimeout(() => { try { lmap.invalidateSize(); } catch(e){} }, delay);
-      });
-      // ResizeObserver as final fallback for any layout shifts
+      // ResizeObserver re-fits if container resizes (orientation change, etc.)
       try {
-        const ro = new ResizeObserver(() => { try { lmap.invalidateSize(); } catch(e){} });
+        const ro = new ResizeObserver(() => { fitWithRealSize(); });
         ro.observe(document.getElementById(mapId));
-        setTimeout(() => ro.disconnect(), 3000);
+        setTimeout(() => ro.disconnect(), 4000);
       } catch(e) {}
       _runMaps[mapId] = lmap;
     } catch(e) { console.error('Leaflet init error', e); }
