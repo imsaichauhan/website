@@ -1420,9 +1420,10 @@ async function _loadDashboardInner(forceRefresh = false) {
       quickLogToggle.classList.add('hidden-for-other-user');
       const sortedWorkouts = viewingOtherUser.workouts.slice().sort((a, b) => b.date.localeCompare(a.date));
       const sortedWeights = viewingOtherUser.weights.slice().sort((a, b) => b.date.localeCompare(a.date));
-      // Render today section
-      updatePersonalDashboard(sortedWorkouts, sortedWeights);
-      generatePersonalHeatmap(sortedWorkouts, sortedWeights);
+      // Render today section — pass other user's runs so the map section shows theirs
+      const otherRuns = viewingOtherUser.runs || [];
+      updatePersonalDashboard(sortedWorkouts, sortedWeights, otherRuns);
+      await generatePersonalHeatmap(sortedWorkouts, sortedWeights, otherRuns);
       // Explicitly (re-)render the weight sparkline to guarantee it shows
       weightStatsDiv.classList.remove('guest-layout');
       weightStatsDiv.innerHTML = '';
@@ -1435,7 +1436,7 @@ async function _loadDashboardInner(forceRefresh = false) {
       const weights = await db.weights.toArray();
       const sortedWeights = weights.sort((a,b)=>new Date(b.date)-new Date(a.date));
       updatePersonalDashboard(workouts, sortedWeights);
-      generatePersonalHeatmap(workouts, weights);
+      await generatePersonalHeatmap(workouts, weights);
       dashboardDateSpan.textContent = formatDashboardDate();
     }
   } else {
@@ -1443,7 +1444,7 @@ async function _loadDashboardInner(forceRefresh = false) {
   }
 }
 
-function updatePersonalDashboard(workouts, weights) {
+function updatePersonalDashboard(workouts, weights, runsOverride) {
   todayStatsDiv.classList.remove('guest-layout');
   weightStatsDiv.classList.remove('guest-layout');
   const t = today();
@@ -1477,7 +1478,7 @@ function updatePersonalDashboard(workouts, weights) {
   weightStatsDiv.appendChild(buildWeightSparkline(weights));
 
   // Render runs section (async, non-blocking)
-  buildRunsSection().catch(e => console.error('runs section error', e));
+  buildRunsSection(runsOverride).catch(e => console.error('runs section error', e));
 }
 
 function buildWeightSparkline(weights) {
@@ -1748,7 +1749,7 @@ function fmtDist(m) {
 // Map instance registry — keyed by DOM element id to support invalidation
 const _runMaps = {};
 
-async function buildRunsSection() {
+async function buildRunsSection(runsOverride) {
   const section = document.getElementById('runs-section');
   const container = document.getElementById('runs-stats');
   if (!section || !container) return;
@@ -1760,24 +1761,29 @@ async function buildRunsSection() {
   const t = today();
   let runs = [];
 
-  // Try local cache first
-  try {
-    runs = await db.runs.where('date').equals(t).toArray();
-  } catch(e) { runs = []; }
-
-  // If empty and online, fetch from Supabase
-  if (!runs.length && isOnline() && currentUserId) {
+  if (runsOverride) {
+    // Viewing another user — use the pre-fetched runs filtered to today
+    runs = runsOverride.filter(r => r.date === t);
+  } else {
+    // Try local cache first
     try {
-      const { data, error } = await sb.from('runs').select('*')
-        .eq('user_id', currentUserId).eq('date', t);
-      if (!error && data && data.length) {
-        runs = data;
-        // Cache locally
-        try {
-          await db.runs.bulkPut(data);
-        } catch(e) {}
-      }
-    } catch(e) {}
+      runs = await db.runs.where('date').equals(t).toArray();
+    } catch(e) { runs = []; }
+
+    // If empty and online, fetch from Supabase
+    if (!runs.length && isOnline() && currentUserId) {
+      try {
+        const { data, error } = await sb.from('runs').select('*')
+          .eq('user_id', currentUserId).eq('date', t);
+        if (!error && data && data.length) {
+          runs = data;
+          // Cache locally
+          try {
+            await db.runs.bulkPut(data);
+          } catch(e) {}
+        }
+      } catch(e) {}
+    }
   }
 
   if (!runs.length) {
@@ -1815,8 +1821,20 @@ async function pullRunsFromSupabase() {
     const { data, error } = await sb.from('runs').select('*').eq('user_id', currentUserId);
     if (!error && data) {
       try {
-        await db.runs.clear();
-        if (data.length) await db.runs.bulkPut(data);
+        // FIX: Use bulkPut (upsert) instead of clear()+bulkPut so the table is
+        // never momentarily empty. A brief empty window caused buildRunsSection
+        // (running concurrently) to read zero rows and hide the map.
+        if (data.length) {
+          await db.runs.bulkPut(data);
+          // Remove local runs that no longer exist on the server
+          const serverIds = new Set(data.map(r => r.id));
+          const localRuns = await db.runs.toArray();
+          const staleIds = localRuns.filter(r => !serverIds.has(r.id)).map(r => r.id);
+          if (staleIds.length) await db.runs.bulkDelete(staleIds);
+        } else {
+          // Server returned empty — safe to clear because there is nothing to race with
+          await db.runs.clear();
+        }
       } catch(e) {}
     }
   } catch(e) {}
@@ -1913,19 +1931,28 @@ async function showRunsMapForDate(dateStr) {
   });
 }
 
-function generatePersonalHeatmap(workouts, weights) {
+async function generatePersonalHeatmap(workouts, weights, runsOverride) {
   const container = document.getElementById('heatmap');
   container.innerHTML = '';
   container.style.flexDirection = 'row';
   container.style.flexWrap = 'wrap';
   container.style.gap = '4px';
 
-  if (!workouts.length) {
+  const dayMap = {};
+  workouts.forEach(w => { if(!dayMap[w.date]) dayMap[w.date]=[]; dayMap[w.date].push(w); });
+
+  // FIX: Also activate days that have a run logged — previously runs were stored
+  // in db.runs (separate table) but this function only read db.workouts, so
+  // run-only days (like today after a walk/run) stayed grey in the personal heatmap.
+  try {
+    const runs = runsOverride !== undefined ? runsOverride : await db.runs.toArray();
+    runs.forEach(r => { if (!dayMap[r.date]) dayMap[r.date] = []; });
+  } catch(e) {}
+
+  if (!workouts.length && Object.keys(dayMap).length === 0) {
     container.innerHTML = '<div class="heatmap-empty">No workouts logged yet. Log your first session to start tracking.</div>';
     return;
   }
-  const dayMap = {};
-  workouts.forEach(w => { if(!dayMap[w.date]) dayMap[w.date]=[]; dayMap[w.date].push(w); });
   const earliestWorkout = workouts.reduce((min,w)=>w.date<min?w.date:min, today());
   let start = heatmapStart ? new Date(heatmapStart) : null;
   // Never start before the earliest actual workout — catches stale localStorage values
@@ -2098,7 +2125,11 @@ function renderGuestToday(users) {
       const paceLabel = run.avg_pace_s
         ? `${Math.floor(run.avg_pace_s/60)}:${String(run.avg_pace_s%60).padStart(2,'0')}/km`
         : '';
-      html += `<div class="guest-row">${nameCell(rowCount === 0)}<span class="dash-ex-label">Run</span><span class="dash-ex-value">${distLabel}${paceLabel ? ' · ' + paceLabel : ''}</span></div>`;
+      // FIX: was hardcoded "Run" — now uses the actual workout_type (e.g. "Walking")
+      const typeLabel = run.workout_type
+        ? run.workout_type.charAt(0).toUpperCase() + run.workout_type.slice(1)
+        : 'Run';
+      html += `<div class="guest-row">${nameCell(rowCount === 0)}<span class="dash-ex-label">${typeLabel}</span><span class="dash-ex-value">${distLabel}${paceLabel ? ' · ' + paceLabel : ''}</span></div>`;
       rowCount++;
     }
 
@@ -2182,32 +2213,58 @@ function renderGuestWeight(users) {
 // ---------- View Other User (Advanced Role) ----------
 async function fetchOtherUserData(username) {
   try {
-    // Get the user's profile and ID
-    const { data: profile, error: profileError } = await sb.from('profiles').select('id, username').eq('username', username).maybeSingle();
-    if (profileError || !profile) {
+    // Direct profiles query fails for other users because Supabase RLS only
+    // allows each user to read their own row (auth.uid() = id). Instead we
+    // resolve the user_id via get_guest_dashboard which runs as SECURITY DEFINER
+    // and can read all profiles, then fetch that user's workouts/weights using
+    // the resolved ID (the advanced user's JWT grants cross-user read access
+    // on workouts/weights via a separate policy).
+    const { data: guestData, error: guestError } = await sb.rpc('get_guest_dashboard', { client_date: today() });
+    if (guestError) throw new Error(`Profile lookup failed: ${guestError.message}`);
+
+    const users = Array.isArray(guestData) ? guestData : (guestData?.users || []);
+    const match = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+    if (!match) {
       print(`User "${username}" not found`, 'err');
       return null;
     }
 
+    const userId = match.user_id;
+    if (!userId) {
+      // get_guest_dashboard doesn't expose user_id in its response — the Supabase
+      // function needs to include it. Add `user_id` to the SELECT in the SQL function,
+      // or create a separate security-definer RPC for profile lookup.
+      print(`Cannot resolve user ID for "${username}" — ask your Supabase admin to add user_id to get_guest_dashboard's return columns`, 'err');
+      return null;
+    }
+
     // Fetch their workouts
-    const { data: workouts, error: workoutError } = await sb.from('workouts').select('*').eq('user_id', profile.id).order('date', { ascending: false });
+    const { data: workouts, error: workoutError } = await sb.from('workouts').select('*').eq('user_id', userId).order('date', { ascending: false });
     if (workoutError) {
       print(`Error fetching workouts for ${username}: ${workoutError.message}`, 'err');
       return null;
     }
 
     // Fetch their weights
-    const { data: weights, error: weightError } = await sb.from('weights').select('*').eq('user_id', profile.id).order('date', { ascending: false });
+    const { data: weights, error: weightError } = await sb.from('weights').select('*').eq('user_id', userId).order('date', { ascending: false });
     if (weightError) {
       print(`Error fetching weights for ${username}: ${weightError.message}`, 'err');
       return null;
     }
 
-    print(`Loaded @${profile.username}: ${(workouts||[]).length} workouts, ${(weights||[]).length} weight entries`, 'info');
+    // Fetch their runs (non-fatal — RLS policy may not exist yet)
+    let runs = [];
+    try {
+      const { data: runData, error: runError } = await sb.from('runs').select('*').eq('user_id', userId).order('started_at', { ascending: false });
+      if (!runError) runs = runData || [];
+    } catch(e) {}
+
+    print(`Loaded @${match.username}: ${(workouts||[]).length} workouts, ${(weights||[]).length} weight entries, ${runs.length} runs`, 'info');
     return {
-      username: profile.username,
+      username: match.username,
       workouts: workouts || [],
-      weights: weights || []
+      weights: weights || [],
+      runs
     };
   } catch (err) {
     print(`Failed to fetch data for ${username}: ${err.message}`, 'err');
