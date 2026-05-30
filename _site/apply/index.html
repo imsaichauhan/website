@@ -4179,7 +4179,6 @@ async function handleSignOut() {
 
 // Single source of truth — fires on page load with existing session, and on every sign-in/out
 db.auth.onAuthStateChange(async (event, session) => {
-  console.log('[Auth]', event, session?.user?.email ?? 'no user');
   if (session?.user) {
     document.getElementById('auth-overlay').classList.add('hidden');
     document.getElementById('signout-btn').classList.remove('signout-hidden');
