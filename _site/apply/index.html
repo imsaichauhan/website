@@ -1935,6 +1935,7 @@ td select {
   justify-content: center;
 }
 #auth-overlay.hidden { display: none; }
+#signout-btn.signout-hidden { display: none; }
 .auth-box {
   width: 360px;
   background: var(--surface);
@@ -2062,7 +2063,7 @@ td select {
     <button type="button" class="cmd-k-hint" onclick="openCmdPal()"><kbd>⌘K</kbd> Search</button>
     <button type="button" class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
     <button type="button" class="add-btn" onclick="openAddModal()">+ Add</button>
-    <button type="button" class="cmd-k-hint" id="signout-btn" onclick="handleSignOut()" title="Sign out" style="display:none">Sign out</button>
+    <button type="button" class="cmd-k-hint signout-hidden" id="signout-btn" onclick="handleSignOut()" title="Sign out">Sign out</button>
   </div>
 </div>
 
@@ -4172,15 +4173,15 @@ db.auth.onAuthStateChange(async (event, session) => {
   if (session?.user) {
     // Authenticated — hide overlay, show app
     document.getElementById('auth-overlay').classList.add('hidden');
-    document.getElementById('signout-btn').style.display = '';
-    // Only boot the app once per session load
-    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+    document.getElementById('signout-btn').classList.remove('signout-hidden');
+    // Boot the app whenever we have a session but no data yet (covers all event types)
+    if (appData.length === 0) {
       await init();
     }
   } else {
     // Not authenticated — show overlay, clear state
     document.getElementById('auth-overlay').classList.remove('hidden');
-    document.getElementById('signout-btn').style.display = 'none';
+    document.getElementById('signout-btn').classList.add('signout-hidden');
     appData   = [];
     firmsData = [];
   }
