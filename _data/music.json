@@ -1,6 +1,6 @@
 {
-  "fetched_date": "29 May 2026",
-  "fetched_iso": "2026-05-29",
+  "fetched_date": "30 May 2026",
+  "fetched_iso": "2026-05-30",
   "albums": [
     {
       "title": "W.A.E",
@@ -13,13 +13,13 @@
       "file": "album2.jpg"
     },
     {
-      "title": "Sifar",
-      "artist": "Lucky Ali",
+      "title": "Haveli",
+      "artist": "Mukta",
       "file": "album3.jpg"
     },
     {
-      "title": "Haveli",
-      "artist": "Mukta",
+      "title": "Vulture Prince",
+      "artist": "Arooj Aftab",
       "file": "album4.jpg"
     }
   ]

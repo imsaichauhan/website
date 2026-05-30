@@ -48,6 +48,8 @@ format:
       - _assets/favicon
       - resume/*.html
       - resume/*.pdf
+      - apply/*.html
+      - apply/*.pdf
       - workout/index.html
       - lineage/**
       - rss.xml

@@ -1,0 +1,4190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline - Sai Prakash</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8a040'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='serif' fill='%231a0e00'%3E⚡%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════
+   HARD ISOLATION — no Quarto bleed
+══════════════════════════════════════════ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ══════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════ */
+:root {
+  --bg:        #0d0d0b;
+  --surface:   #151512;
+  --surface2:  #1c1c18;
+  --surface3:  #222220;
+  --border:    #2a2a24;
+  --border2:   #383830;
+  --text:      #e8e4da;
+  --text2:     #b0aa9e;
+  --muted:     #7a7568;
+  --accent:    #e8a040;
+  --green:     #4a9e7a;
+  --rust:      #c85a3a;
+  --blue:      #378add;
+  --orange:    #ef9f27;
+  --purple:    #9b72cf;
+  --accent-d:  rgba(232,160,64,0.12);
+  --green-d:   rgba(74,158,122,0.12);
+  --rust-d:    rgba(200,90,58,0.12);
+  --blue-d:    rgba(55,138,221,0.12);
+  --orange-d:  rgba(239,159,39,0.12);
+  --purple-d:  rgba(155,114,207,0.12);
+  --topbar-h:  48px;
+  --tabbar-h:  40px;
+  --sidebar-w: 210px;
+  --radius:    6px;
+  --transition: 0.15s ease;
+}
+
+/* ══════════════════════════════════════════
+   LIGHT THEME
+══════════════════════════════════════════ */
+:root[data-theme="light"] {
+  --bg:        #f5f0e8;
+  --surface:   #faf7f2;
+  --surface2:  #ede8df;
+  --surface3:  #e4ddd2;
+  --border:    #d4cdc2;
+  --border2:   #b8b0a4;
+  --text:      #1c1a16;
+  --text2:     #4a4540;
+  --muted:     #8a8078;
+  --accent:    #c47a18;
+  --green:     #2e7d56;
+  --rust:      #b04828;
+  --blue:      #2060b0;
+  --orange:    #c07020;
+  --purple:    #6a48a8;
+  --accent-d:  rgba(196,122,24,0.10);
+  --green-d:   rgba(46,125,86,0.10);
+  --rust-d:    rgba(176,72,40,0.10);
+  --blue-d:    rgba(32,96,176,0.10);
+  --orange-d:  rgba(192,112,32,0.10);
+  --purple-d:  rgba(106,72,168,0.10);
+}
+
+/* ── THEME TOGGLE BUTTON ─────────────── */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all var(--transition);
+  flex-shrink: 0;
+  line-height: 1;
+}
+.theme-toggle:hover { border-color: var(--border2); color: var(--text2); }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ─────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ══════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════ */
+#topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 12px;
+  z-index: 300;
+}
+#topbar .logo {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--accent);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+#topbar .divider {
+  width: 1px; height: 20px;
+  background: var(--border2);
+  flex-shrink: 0;
+}
+#topbar .name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  flex: 1;
+}
+#topbar .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmd-k-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.cmd-k-hint:hover { border-color: var(--border2); color: var(--text2); }
+.cmd-k-hint kbd {
+  background: var(--border);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  color: var(--text2);
+}
+.add-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  background: var(--accent);
+  color: #1a0e00;
+  border: none;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity var(--transition);
+}
+.add-btn:hover { opacity: 0.85; }
+
+/* ══════════════════════════════════════════
+   TAB BAR
+══════════════════════════════════════════ */
+#tabbar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0; right: 0;
+  height: var(--tabbar-h);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  padding: 0 20px;
+  z-index: 290;
+  overflow-x: auto;
+}
+#tabbar::-webkit-scrollbar { height: 0; }
+.tab-btn {
+  padding: 0 18px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ══════════════════════════════════════════
+   LAYOUT SHELL
+══════════════════════════════════════════ */
+#shell {
+  margin-top: calc(var(--topbar-h) + var(--tabbar-h));
+  min-height: calc(100vh - var(--topbar-h) - var(--tabbar-h));
+  display: flex;
+  overflow-x: hidden;   /* prevent whole-page horizontal scroll */
+}
+
+/* ── SIDEBAR ─────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--tabbar-h));
+  left: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+  z-index: 150;
+  transition: transform 0.25s ease;
+}
+/* FIX: sidebar hidden state - position fixed so it doesn't affect layout at any width.
+   On desktop the sidebar is always visually "outside" main's flow.
+   Hidden just slides it off screen. No layout shift on main. */
+#sidebar.hidden {
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.sidebar-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--border2);
+  padding: 10px 0 3px;
+}
+.sidebar-label:first-child { padding-top: 0; }
+
+#sb-search {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  outline: none;
+  transition: border-color var(--transition);
+}
+#sb-search:focus { border-color: var(--accent); }
+#sb-search::placeholder { color: var(--muted); }
+
+.sb-select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--transition);
+}
+.sb-select:focus { border-color: var(--accent); }
+
+.stage-filter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+  text-align: left;
+  width: 100%;
+}
+.stage-filter-btn:hover { background: var(--surface2); }
+.stage-filter-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-d); }
+.stage-filter-btn .count {
+  font-size: 10px;
+  color: var(--muted);
+  min-width: 18px;
+  text-align: right;
+}
+
+.clear-btn {
+  padding: 5px 8px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: center;
+  margin-top: 4px;
+  width: 100%;
+  transition: all var(--transition);
+}
+.clear-btn:hover { color: var(--text2); border-color: var(--text2); }
+
+/* ── MAIN CONTENT ──────────────────────── */
+#main {
+  flex: 1;
+  min-width: 0;        /* CRITICAL: allows flex child to shrink below content size */
+  min-height: 100%;
+  overflow-x: hidden;  /* prevent horizontal bleed from kanban */
+  transition: margin-left 0.25s ease;
+}
+#main.with-sidebar { margin-left: var(--sidebar-w); }
+
+/* ══════════════════════════════════════════
+   TAB PANELS
+══════════════════════════════════════════ */
+.tab-panel { display: none; padding: 24px 28px; min-width: 0; box-sizing: border-box; width: 100%; }
+.tab-panel.active { display: block; }
+
+/* ══════════════════════════════════════════
+   STATS BAR
+══════════════════════════════════════════ */
+#stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  transition: border-color var(--transition);
+}
+.stat-card:hover { border-color: var(--border2); }
+.stat-card .num {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.stat-card .num.accent { color: var(--accent); }
+.stat-card .num.green  { color: var(--green); }
+.stat-card .num.blue   { color: var(--blue); }
+.stat-card .lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── VIEW TOGGLE ──────────────────────── */
+.view-toggle {
+  display: flex;
+  align-items: center;
+}
+.view-toggle-btn {
+  padding: 6px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.view-toggle-btn:first-child { border-radius: 4px 0 0 4px; }
+.view-toggle-btn:last-child  { border-radius: 0 4px 4px 0; border-left: none; }
+.view-toggle-btn.active { background: var(--accent); color: #1a0e00; border-color: var(--accent); }
+
+/* ── TOOLBAR ROW ─────────────────────── */
+/* toolbar-row needs overflow protection on narrow desktop */
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.toolbar-left  { display: flex; align-items: center; gap: 8px; }
+.toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+.export-btn, .bulk-btn {
+  padding: 6px 14px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.export-btn:hover { color: var(--accent); border-color: var(--accent); }
+.bulk-btn:hover   { color: var(--blue);   border-color: var(--blue); }
+.bulk-btn.active  { color: var(--blue);   border-color: var(--blue); background: var(--blue-d); }
+
+/* ══════════════════════════════════════════
+   KANBAN
+══════════════════════════════════════════ */
+#kanban-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+  width: 100%;
+  padding-bottom: 12px;
+  /* custom thin scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+#kanban-wrap::-webkit-scrollbar { height: 5px; }
+#kanban-wrap::-webkit-scrollbar-track { background: transparent; }
+#kanban-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+#kanban {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: max-content;
+}
+.kanban-col {
+  width: 210px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.kanban-col-header {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  user-select: none;
+}
+.kanban-col-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.kanban-col-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--surface2);
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+.kanban-cards {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 48px;
+}
+/* SortableJS ghost/drag styles */
+.sortable-ghost { opacity: 0.35; }
+.sortable-drag   { opacity: 0.9; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+
+.k-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 11px;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition);
+  position: relative;
+}
+.k-card:hover { border-color: var(--border2); }
+.k-card.selected { border-color: var(--blue); background: rgba(55,138,221,0.06); }
+.k-card .k-select-box {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 14px; height: 14px;
+  border: 1.5px solid var(--border2);
+  border-radius: 3px;
+  background: var(--surface);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px;
+}
+.k-card.selected .k-select-box { background: var(--blue); border-color: var(--blue); color: white; }
+.k-card .k-firm {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+  padding-right: 18px;
+}
+.k-card .k-role {
+  font-size: 10.5px;
+  color: var(--text2);
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.k-card .k-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.k-card select {
+  width: 100%;
+  margin-top: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 3px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* Kanban empty state */
+.k-empty {
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--border2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.k-empty .k-empty-icon { font-size: 20px; margin-bottom: 6px; opacity: 0.4; }
+
+/* ══════════════════════════════════════════
+   LIST VIEW
+══════════════════════════════════════════ */
+#list-view { overflow-x: auto; width: 100%; }
+#list-view table {
+  width: auto;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  table-layout: auto;
+}
+#list-view th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+#list-view th:hover { color: var(--text2); }
+#list-view th .sort-arrow { margin-left: 4px; opacity: 0.4; }
+#list-view th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+#list-view td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  white-space: nowrap;
+}
+#list-view tr:last-child td { border-bottom: none; }
+#list-view tr:hover td { background: var(--surface2); }
+#list-view tr.highlight-row td { background: rgba(232,160,64,0.08) !important; }
+#list-view tr.selected td { background: rgba(55,138,221,0.06) !important; }
+/* Firm */
+.td-firm { font-weight: 500; white-space: normal; width: 140px; min-width: 110px; max-width: 180px; word-break: break-word; }
+/* Role / Team — wraps, never clips */
+.td-role { color: var(--text2); white-space: normal; width: 200px; min-width: 160px; max-width: 260px; word-break: break-word; }
+.td-role small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; white-space: normal; }
+/* City */
+.td-city { white-space: nowrap; color: var(--text2); width: 90px; min-width: 70px; }
+/* Next Action — wraps so long "Apply via..." text doesn't blow out the table */
+.td-next-action { white-space: normal; min-width: 130px; max-width: 220px; word-break: break-word; }
+/* Applied date */
+.td-applied { color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; white-space: nowrap; }
+/* Next action sub-text */
+.td-next-action-text { font-size: 11px; color: var(--text2); display: block; margin-top: 3px; white-space: normal; word-break: break-word; }
+td select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 3px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+}
+.action-btns { display: flex; gap: 5px; }
+.icon-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 3px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all var(--transition);
+}
+.icon-btn:hover         { color: var(--text);  border-color: var(--border2); }
+.icon-btn.del:hover     { color: var(--rust);  border-color: var(--rust); }
+.icon-btn.dup:hover     { color: var(--blue);  border-color: var(--blue); }
+.icon-btn.notes:hover   { color: var(--green); border-color: var(--green); }
+
+/* Bulk select checkbox in table */
+.row-check { width: 14px; height: 14px; cursor: pointer; accent-color: var(--blue); }
+
+/* ══════════════════════════════════════════
+   BADGES & PILLS
+══════════════════════════════════════════ */
+.badge {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.stage-Researching  { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.stage-Applied      { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+.stage-HR-Screen    { background: var(--blue-d);   color: var(--blue); }
+.stage-Technical    { background: var(--orange-d); color: var(--orange); }
+.stage-Final-Round  { background: var(--green-d);  color: var(--green); }
+.stage-Offer        { background: rgba(74,158,122,0.25); color: #2db882; }
+.stage-Rejected     { background: var(--rust-d);   color: var(--rust); }
+.stage-Ghosted      { background: var(--surface2); color: var(--muted); }
+.pathway-Quant      { background: var(--rust-d);   color: var(--rust); }
+.pathway-Climate-ESG{ background: var(--green-d);  color: var(--green); }
+.pathway-Both       { background: var(--accent-d); color: var(--accent); }
+.cv-Q { background: var(--blue-d);  color: var(--blue); }
+.cv-C { background: var(--green-d); color: var(--green); }
+
+.chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.chip-red   { background: var(--rust-d);   color: var(--rust); }
+.chip-amber { background: var(--accent-d); color: var(--accent); }
+.chip-grey  { background: var(--surface2); color: var(--muted); }
+
+/* ══════════════════════════════════════════
+   BULK ACTION BAR
+══════════════════════════════════════════ */
+#bulk-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 16px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  z-index: 400;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+}
+#bulk-bar.visible { display: flex; }
+#bulk-bar .bulk-count { color: var(--blue); }
+#bulk-bar select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+  cursor: pointer;
+}
+#bulk-bar .bulk-apply {
+  padding: 5px 14px;
+  background: var(--blue);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+}
+#bulk-bar .bulk-cancel {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 4px;
+}
+
+/* ══════════════════════════════════════════
+   MODAL — APPLICATION
+══════════════════════════════════════════ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  position: relative;
+}
+.modal-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+  border-radius: 8px 8px 0 0;
+  overflow: hidden;
+}
+.modal-tab-btn {
+  flex: 1;
+  padding: 12px 10px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.modal-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); }
+.modal-tab-body { display: none; padding: 18px 20px; }
+.modal-tab-body.active { display: flex; flex-direction: column; gap: 12px; }
+.modal-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-title {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--text);
+}
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 6px;
+  line-height: 1;
+  border-radius: 3px;
+  transition: all var(--transition);
+}
+.modal-close:hover { color: var(--text); background: var(--surface2); }
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.draft-hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  flex: 1;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field input, .field select, .field textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: 4px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { min-height: 72px; resize: vertical; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+.btn-primary {
+  padding: 8px 18px;
+  background: var(--accent);
+  color: #1a0e00;
+  border: none;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: opacity var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-primary .spinner {
+  width: 12px; height: 12px;
+  border: 2px solid rgba(26,14,0,0.3);
+  border-top-color: #1a0e00;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: none;
+}
+.btn-primary.loading .spinner { display: block; }
+.btn-primary.loading .btn-text { opacity: 0; }
+
+.btn-secondary {
+  padding: 8px 14px;
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-secondary:hover { border-color: var(--text2); color: var(--text); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── INTERVIEW NOTES TAB ─────────────── */
+.round-entry {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+.round-entry .round-delete {
+  position: absolute;
+  top: 8px; right: 8px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.round-entry .round-delete:hover { color: var(--rust); }
+.outcome-select {
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  outline: none;
+}
+.add-round-btn {
+  padding: 7px;
+  background: none;
+  border: 1px dashed var(--border2);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--transition);
+}
+.add-round-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── ACTIVITY LOG TAB ─────────────────── */
+.activity-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  padding-left: 24px;
+}
+.activity-timeline::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 8px; bottom: 8px;
+  width: 1px;
+  background: var(--border);
+}
+.activity-item {
+  position: relative;
+  padding: 8px 0 8px 10px;
+}
+.activity-dot {
+  position: absolute;
+  left: -20px;
+  top: 12px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border2);
+}
+.activity-dot.stage  { border-color: var(--accent); background: var(--accent-d); }
+.activity-dot.note   { border-color: var(--green);  background: var(--green-d); }
+.activity-dot.create { border-color: var(--blue);   background: var(--blue-d); }
+.activity-event {
+  font-size: 12px;
+  color: var(--text2);
+}
+.activity-event strong { color: var(--text); font-weight: 500; }
+.activity-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* ── NEGOTIATION TAB ──────────────────── */
+.neg-flow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.neg-flow .neg-arrow {
+  color: var(--muted);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════
+   CMD+K PALETTE
+══════════════════════════════════════════ */
+#cmdpal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 2000;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+}
+#cmdpal-overlay.open { display: flex; }
+#cmdpal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 520px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+}
+#cmdpal-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+#cmdpal-input-wrap .pal-icon {
+  font-size: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+#cmdpal-input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  outline: none;
+}
+#cmdpal-input::placeholder { color: var(--muted); }
+#cmdpal-results {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.pal-group-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--border2);
+  padding: 8px 16px 4px;
+}
+.pal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.pal-item:hover, .pal-item.active { background: var(--surface2); }
+.pal-item .pal-icon2 {
+  font-size: 12px;
+  color: var(--muted);
+  width: 16px;
+  flex-shrink: 0;
+}
+.pal-item .pal-label { font-size: 13px; color: var(--text); flex: 1; }
+.pal-item .pal-sub   { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+.pal-empty {
+  padding: 20px 16px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+#toast-container {
+  position: fixed;
+  top: 58px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.toast {
+  padding: 9px 14px;
+  border-radius: 5px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  border: 1px solid;
+  animation: toastIn 0.2s ease;
+  max-width: 300px;
+  pointer-events: auto;
+}
+.toast.success { background: var(--green-d); color: var(--green); border-color: var(--green); }
+.toast.error   { background: var(--rust-d);  color: var(--rust);  border-color: var(--rust); }
+.toast.info    { background: var(--accent-d); color: var(--accent); border-color: var(--accent); }
+@keyframes toastIn { from { opacity:0; transform: translateX(12px); } to { opacity:1; transform: translateX(0); } }
+
+/* ══════════════════════════════════════════
+   SKELETON
+══════════════════════════════════════════ */
+.skeleton-bar {
+  height: 12px;
+  background: var(--surface2);
+  border-radius: 3px;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
+.loading-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* error banner */
+.error-banner {
+  background: var(--rust-d);
+  border: 1px solid var(--rust);
+  border-radius: 4px;
+  padding: 10px 16px;
+  color: var(--rust);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  margin-bottom: 16px;
+}
+
+/* ══════════════════════════════════════════
+   TAB 2 — FIRM DIRECTORY
+══════════════════════════════════════════ */
+#tab2 .progress-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.prog-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+}
+.prog-card .prog-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+.prog-bar-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.prog-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+.prog-card .prog-nums {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--text2);
+}
+
+.dir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.dir-filter-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--transition);
+}
+.dir-filter-select:focus { border-color: var(--accent); }
+.dir-search {
+  flex: 1;
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.dir-search:focus { border-color: var(--accent); }
+.dir-search::placeholder { color: var(--muted); }
+.tier1-toggle {
+  padding: 6px 12px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+.tier1-toggle.active { color: var(--accent); border-color: var(--accent); background: var(--accent-d); }
+
+/* Add firm button */
+.add-firm-btn {
+  padding: 6px 14px;
+  background: var(--accent);
+  color: #1a0e00;
+  border: none;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity var(--transition);
+}
+.add-firm-btn:hover { opacity: 0.85; }
+
+.seg-section { margin-bottom: 32px; }
+.seg-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.seg-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.seg-title {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+}
+.seg-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--border2);
+}
+
+.firms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.firm-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: border-color var(--transition);
+  position: relative;
+}
+.firm-card:hover { border-color: var(--border2); }
+.firm-card.pathway-q  { border-left: 3px solid var(--rust); }
+.firm-card.pathway-c  { border-left: 3px solid var(--green); }
+.firm-card.pathway-b  { border-left: 3px solid var(--accent); }
+
+.firm-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.firm-card-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.firm-card-team {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.firm-card-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.firm-edit-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  transition: all var(--transition);
+}
+.firm-edit-btn:hover { color: var(--accent); border-color: var(--accent); }
+.firm-delete-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  transition: all var(--transition);
+}
+.firm-delete-btn:hover { color: var(--rust); border-color: var(--rust); }
+.tier-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tier-badge.t1 { background: var(--accent); color: #1a0e00; }
+.tier-badge.t2 { background: none; border: 1px solid var(--border2); color: var(--muted); }
+
+.firm-card-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.city-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+.firm-card-why {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.firm-card-why.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+.expand-why {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--accent);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.firm-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  background: var(--surface2);
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+.firm-card-status {
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.status-action-text {
+  font-size: 10.5px;
+  color: var(--muted);
+  flex: 1;
+  line-height: 1.3;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.btn-add-tracker {
+  padding: 5px 10px;
+  background: var(--accent);
+  color: #1a0e00;
+  border: none;
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity var(--transition);
+}
+.btn-add-tracker:hover { opacity: 0.85; }
+.btn-view-tracker {
+  padding: 5px 10px;
+  background: none;
+  border: 1px solid var(--green);
+  color: var(--green);
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition);
+}
+.btn-view-tracker:hover { background: var(--green-d); }
+
+/* ══════════════════════════════════════════
+   FIRM MODAL
+══════════════════════════════════════════ */
+#firm-modal {
+  max-width: 520px;
+}
+
+/* ══════════════════════════════════════════
+   TAB 3 — ANALYTICS
+══════════════════════════════════════════ */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.analytics-grid.wide { grid-template-columns: 1fr; }
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+.chart-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chart-wrap {
+  position: relative;
+  height: 200px;
+}
+.chart-wrap.tall { height: 260px; }
+
+/* Analytics stats row */
+.analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.a-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  text-align: center;
+}
+.a-stat .n {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.a-stat .lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.days-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 10px;
+}
+.days-table th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.days-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+}
+.days-table tr:last-child td { border-bottom: none; }
+.days-table td:first-child { color: var(--text); font-weight: 500; }
+
+/* ══════════════════════════════════════════
+   TAB 4 — PLAYBOOK
+══════════════════════════════════════════ */
+#tab4 .live-stats-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  margin-bottom: 24px;
+}
+.live-stats-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.live-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.live-stat {
+  padding: 12px 16px;
+  border-right: 1px solid var(--border);
+  text-align: center;
+}
+.live-stat:last-child { border-right: none; }
+.live-stat .n {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.live-stat .n.warn { color: var(--accent); }
+.live-stat .n.good { color: var(--green); }
+.live-stat .lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.overdue-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--accent-d);
+  border: 1px solid rgba(232,160,64,0.3);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--accent);
+  font-family: 'IBM Plex Mono', monospace;
+}
+.overdue-banner a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.no-apps-banner {
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: var(--text2);
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+/* Playbook checklist progress */
+.checklist-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.checklist-progress .prog-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.checklist-progress .prog-bar-track {
+  flex: 1;
+  height: 4px;
+}
+.checklist-progress .prog-nums {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+/* Playbook sections */
+.pb-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.pb-section.done { opacity: 0.5; }
+.pb-section.done:hover { opacity: 0.75; }
+.pb-section-header {
+  padding: 13px 18px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition);
+}
+.pb-section-header:hover { background: var(--surface2); }
+.pb-sec-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.pb-sec-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+}
+.pb-sec-done-toggle {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  padding: 3px 9px;
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  cursor: pointer;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.pb-sec-done-toggle:hover { border-color: var(--green); color: var(--green); }
+.pb-section.done .pb-sec-done-toggle { border-color: var(--green); color: var(--green); background: var(--green-d); }
+.pb-toggle-icon {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.pb-section.open .pb-toggle-icon { transform: rotate(90deg); }
+.pb-section-body {
+  display: none;
+  padding: 18px 22px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.pb-section.open .pb-section-body { display: block; }
+
+/* Export playbook */
+.pb-export-btn {
+  padding: 6px 14px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: all var(--transition);
+}
+.pb-export-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ── Playbook content components ────── */
+.pb-steps { display: flex; flex-direction: column; gap: 16px; }
+.pb-step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.pb-step-num {
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.pb-step-content h3 { font-size: 13.5px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+.pb-step-content p  { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+.detail-panel {
+  margin-top: 9px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 11px 13px;
+  font-size: 12.5px;
+  color: var(--text2);
+  line-height: 1.7;
+  border-radius: 0 4px 4px 0;
+}
+.detail-panel.green { border-left-color: var(--green); }
+.detail-panel.red   { border-left-color: var(--rust); }
+
+.script-block { margin: 14px 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.script-header {
+  background: var(--surface2);
+  padding: 8px 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.script-label { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.script-ctx   { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--accent); }
+.script-body  { padding: 14px 16px; font-size: 12.5px; line-height: 1.8; color: var(--text2); background: var(--surface); font-style: italic; }
+.script-body strong { font-style: normal; font-weight: 600; color: var(--text); }
+.script-note  { padding: 7px 13px; background: var(--surface2); font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; border-top: 1px solid var(--border); }
+
+.pb-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+.pb-table th { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 7px 11px; text-align: left; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.pb-table td { padding: 7px 11px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text2); line-height: 1.6; }
+.pb-table tr:last-child td { border-bottom: none; }
+.pb-table td:first-child { font-weight: 500; color: var(--text); white-space: nowrap; }
+
+.qa-list { display: flex; flex-direction: column; gap: 8px; }
+.qa-item { border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+.qa-q { padding: 11px 14px; background: var(--surface2); font-size: 12.5px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; user-select: none; transition: background var(--transition); }
+.qa-q:hover { background: var(--surface3); }
+.qa-badge { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; padding: 2px 8px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.08em; flex-shrink: 0; }
+.qa-badge.hr   { background: var(--accent-d); color: var(--accent); }
+.qa-badge.tech { background: var(--rust-d);   color: var(--rust); }
+.qa-badge.clim { background: var(--green-d);  color: var(--green); }
+.qa-badge.beh  { background: var(--purple-d); color: var(--purple); }
+.qa-arrow { font-size: 10px; color: var(--muted); transition: transform 0.2s; flex-shrink: 0; }
+.qa-item.open .qa-arrow { transform: rotate(90deg); }
+.qa-a { padding: 13px 14px; background: var(--surface); font-size: 12.5px; color: var(--text2); line-height: 1.75; display: none; border-top: 1px solid var(--border); }
+.qa-item.open .qa-a { display: block; }
+.qa-a strong { color: var(--text); font-weight: 600; }
+.qa-framework { margin-top: 9px; padding: 9px 13px; background: var(--surface2); border-left: 3px solid var(--accent); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); border-radius: 0 4px 4px 0; }
+
+.timeline { position: relative; padding-left: 26px; display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: var(--border2); }
+.tl-item { position: relative; }
+.tl-dot { position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--border2); }
+.tl-dot.active { border-color: var(--accent); background: var(--accent); }
+.tl-dot.green  { border-color: var(--green); background: var(--green); }
+.tl-week { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 5px; }
+.tl-task { font-size: 12.5px; color: var(--text2); line-height: 1.65; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 9px 13px; }
+
+.callout { padding: 11px 14px; border-radius: 4px; font-size: 12.5px; margin-top: 12px; line-height: 1.65; }
+.callout.note { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+.callout.tip  { background: var(--accent-d); border: 1px solid rgba(232,160,64,0.25); color: var(--text2); }
+.callout.warn { background: var(--accent-d); border: 1px solid rgba(232,160,64,0.3); color: var(--text2); }
+.callout strong { color: var(--text); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.pb-card { background: var(--surface2); border: 1px solid var(--border); padding: 14px; border-radius: 4px; }
+.pb-card h4 { font-size: 11px; font-weight: 600; margin-bottom: 9px; color: var(--text); font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; }
+.pb-card ul { list-style: none; padding: 0; }
+.pb-card ul li { padding: 3px 0 3px 13px; font-size: 12px; color: var(--text2); line-height: 1.6; position: relative; }
+.pb-card ul li::before { content: '·'; position: absolute; left: 0; color: var(--accent); }
+.pb-card.green { border-left: 3px solid var(--green); }
+.pb-card.amber { border-left: 3px solid var(--accent); }
+
+.code-block { display: block; background: var(--bg); padding: 13px; border-radius: 4px; white-space: pre; font-size: 11.5px; overflow-x: auto; font-family: 'IBM Plex Mono', monospace; color: var(--text2); line-height: 1.6; margin-top: 9px; }
+
+.checklist { display: flex; flex-direction: column; gap: 7px; }
+.check-item { display: flex; align-items: center; gap: 10px; padding: 7px 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: background var(--transition); }
+.check-item:hover { background: var(--surface2); }
+.check-item.checked { opacity: 0.55; }
+.check-box { width: 15px; height: 15px; border: 1.5px solid var(--border2); border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
+.check-item.checked .check-box { background: var(--green); border-color: var(--green); }
+.check-item.checked .check-box::after { content: '✓'; font-size: 9px; color: white; }
+.check-item span.ci-text { flex: 1; font-size: 12px; color: var(--text2); line-height: 1.4; }
+.check-item.checked .ci-text { text-decoration: line-through; color: var(--muted); }
+.priority-tag { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; letter-spacing: 0.06em; }
+.pt-crit { background: var(--rust-d);   color: var(--rust); }
+.pt-high { background: var(--accent-d); color: var(--accent); }
+.pt-low  { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+/* ══════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════ */
+.confetti-piece {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 9998;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════
+   MOBILE RESPONSIVE
+══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-w: 0px;
+    --topbar-h: 48px;
+  }
+  #topbar .name { display: none; }
+  .cmd-k-hint { display: none; }
+  /* sidebar is a full overlay drawer on mobile - never shift main */
+  #main, #main.with-sidebar { margin-left: 0 !important; }
+  #sidebar {
+    transform: translateX(-100%);
+    width: 240px;
+    z-index: 500;
+    box-shadow: 4px 0 20px rgba(0,0,0,0.5);
+  }
+  #sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .tab-panel { padding: 14px 16px; }
+  #stats-bar { grid-template-columns: 1fr 1fr; }
+  .analytics-grid { grid-template-columns: 1fr; }
+  .analytics-stats { grid-template-columns: 1fr 1fr; }
+  .live-stats-grid { grid-template-columns: 1fr; }
+  .live-stat { border-right: none; border-bottom: 1px solid var(--border); }
+  .live-stat:last-child { border-bottom: none; }
+  #tab2 .progress-summary { grid-template-columns: 1fr; }
+  .field-row, .field-row-3 { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+  .toolbar-row { flex-direction: column; align-items: flex-start; }
+  #kanban { gap: 8px; }
+  .kanban-col { width: 180px; }
+  .modal { max-width: 100%; margin: 8px; }
+  #cmdpal { max-width: calc(100vw - 32px); }
+  .firms-grid { grid-template-columns: 1fr; }
+  .mobile-menu-btn { display: flex !important; }
+  /* sidebar should not push anything on mobile */
+  #sidebar.hidden { transform: translateX(-100%); }
+}
+
+/* Medium desktop: sidebar + 4-col stats gets tight */
+@media (max-width: 1100px) and (min-width: 769px) {
+  #stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .kanban-col { width: 195px; }
+}
+
+/* Mobile menu button */
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px; height: 32px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.mobile-menu-btn:hover { color: var(--text2); border-color: var(--border2); }
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 499;
+}
+.sidebar-backdrop.visible { display: block; }
+
+/* ══════════════════════════════════════════
+   AUTH OVERLAY
+══════════════════════════════════════════ */
+#auth-overlay {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg);
+  align-items: center;
+  justify-content: center;
+}
+#auth-overlay.hidden { display: none; }
+.auth-box {
+  width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 36px 32px 28px;
+}
+.auth-logo {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 22px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.auth-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 28px;
+  text-transform: uppercase;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.auth-field label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auth-field input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 4px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--transition);
+  width: 100%;
+  box-sizing: border-box;
+}
+.auth-field input:focus { border-color: var(--accent); }
+.auth-error {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--rust);
+  background: var(--rust-d);
+  border: 1px solid var(--rust);
+  border-radius: 4px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  display: none;
+}
+.auth-error.visible { display: block; }
+.auth-btn {
+  width: 100%;
+  padding: 10px;
+  background: var(--accent);
+  color: #1a0e00;
+  border: none;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: opacity var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.auth-btn:hover { opacity: 0.85; }
+.auth-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.auth-btn .auth-spinner {
+  width: 11px; height: 11px;
+  border: 2px solid rgba(26,14,0,0.3);
+  border-top-color: #1a0e00;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: none;
+}
+.auth-btn.loading .auth-spinner { display: block; }
+.auth-btn.loading .auth-btn-text { opacity: 0.5; }
+</style>
+</head>
+<body>
+<!-- ══════ AUTH OVERLAY ══════ -->
+<div id="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-logo">Pipeline</div>
+    <div class="auth-sub">Sign in to continue</div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-field">
+      <label>Username</label>
+      <input type="text" id="auth-email" placeholder="Username" autocomplete="username">
+    </div>
+    <div class="auth-field">
+      <label>Password</label>
+      <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password"
+        onkeydown="if(event.key==='Enter')handleSignIn()">
+    </div>
+    <button class="auth-btn" id="auth-signin-btn" onclick="handleSignIn()">
+      <span class="auth-spinner"></span>
+      <span class="auth-btn-text">SIGN IN</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══════ TOPBAR ══════ -->
+<div id="topbar">
+  <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" title="Filters">☰</button>
+  <span class="logo">Pipeline</span>
+  <div class="divider"></div>
+  <span class="name">Sai Prakash · Application Command Centre</span>
+  <div class="top-actions">
+    <button type="button" class="cmd-k-hint" onclick="openCmdPal()"><kbd>⌘K</kbd> Search</button>
+    <button type="button" class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+    <button type="button" class="add-btn" onclick="openAddModal()">+ Add</button>
+    <button type="button" class="cmd-k-hint" id="signout-btn" onclick="handleSignOut()" title="Sign out" style="display:none">Sign out</button>
+  </div>
+</div>
+
+<!-- ══════ TAB BAR ══════ -->
+<div id="tabbar">
+  <button type="button" class="tab-btn active" onclick="switchTab(1)">Pipeline</button>
+  <button type="button" class="tab-btn" onclick="switchTab(2)">Firm Directory</button>
+  <button type="button" class="tab-btn" onclick="switchTab(3)">Analytics</button>
+  <button type="button" class="tab-btn" onclick="switchTab(4)">Playbook</button>
+</div>
+
+<!-- ══════ SIDEBAR ══════ -->
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar()"></div>
+<div id="sidebar">
+  <div class="sidebar-label">Search</div>
+  <input type="text" id="sb-search" placeholder="Firm, role, notes…" oninput="applyFilters()">
+  <div class="sidebar-label">Pathway</div>
+  <select class="sb-select" id="sb-pathway" onchange="applyFilters()">
+    <option value="">All pathways</option>
+    <option value="Quant">Quant</option>
+    <option value="Climate-ESG">Climate-ESG</option>
+    <option value="Both">Both</option>
+  </select>
+  <div class="sidebar-label">City</div>
+  <select class="sb-select" id="sb-city" onchange="applyFilters()">
+    <option value="">All cities</option>
+  </select>
+  <div class="sidebar-label">Stages</div>
+  <div id="stage-filters"></div>
+  <button type="button" class="clear-btn" onclick="clearFilters()">Clear filters</button>
+</div>
+
+<!-- ══════ TOAST ══════ -->
+<div id="toast-container"></div>
+
+<!-- ══════ BULK BAR ══════ -->
+<div id="bulk-bar">
+  <span class="bulk-count" id="bulk-count-label">0 selected</span>
+  <span style="color:var(--muted)">→ Move to:</span>
+  <select id="bulk-stage-sel">
+    <option value="">— stage —</option>
+  </select>
+  <button type="button" class="bulk-apply" onclick="applyBulkStage()">Apply</button>
+  <button type="button" class="bulk-cancel" onclick="clearSelection()">✕</button>
+</div>
+
+<!-- ══════ APPLICATION MODAL ══════ -->
+<div class="modal-overlay" id="app-modal-overlay" onclick="handleOverlayClick(event,'app-modal-overlay')">
+  <div class="modal" id="app-modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Add Application</span>
+      <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-tabs" id="modal-tabs">
+      <button type="button" class="modal-tab-btn active" onclick="switchModalTab('main')">Details</button>
+      <button type="button" class="modal-tab-btn" id="mtab-notes-btn" onclick="switchModalTab('notes')" style="display:none">Interview Notes</button>
+      <button type="button" class="modal-tab-btn" id="mtab-activity-btn" onclick="switchModalTab('activity')" style="display:none">Activity</button>
+      <button type="button" class="modal-tab-btn" id="mtab-neg-btn" onclick="switchModalTab('negotiation')" style="display:none">Negotiation</button>
+    </div>
+
+    <!-- DETAILS TAB -->
+    <div class="modal-tab-body active" id="mtab-main">
+      <input type="hidden" id="modal-id">
+      <div class="field-row">
+        <div class="field"><label>Firm *</label><input type="text" id="m-firm" placeholder="Goldman Sachs" oninput="validateModal();autosaveDraft()"></div>
+        <div class="field"><label>Role *</label><input type="text" id="m-role" placeholder="Risk Analytics Analyst" oninput="validateModal();autosaveDraft()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Team</label><input type="text" id="m-team" placeholder="Credit Risk Strats" oninput="autosaveDraft()"></div>
+        <div class="field"><label>City</label>
+          <select id="m-city" onchange="autosaveDraft()">
+            <option value="">— select —</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>CV Version</label>
+          <select id="m-cv" onchange="autosaveDraft()">
+            <option value="">— select —</option>
+            <option value="Q">Q — Quant</option>
+            <option value="C">C — Climate</option>
+          </select>
+        </div>
+        <div class="field"><label>Pathway</label>
+          <select id="m-pathway" onchange="autosaveDraft()">
+            <option value="">— select —</option>
+            <option>Quant</option><option>Climate-ESG</option><option>Both</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Stage</label>
+          <select id="m-stage" onchange="autosaveDraft()">
+            <option>Researching</option><option>Applied</option><option>HR Screen</option>
+            <option>Technical</option><option>Final Round</option><option>Offer</option>
+            <option>Rejected</option><option>Ghosted</option>
+          </select>
+        </div>
+        <div class="field"><label>Applied Date</label><input type="date" id="m-applied" onchange="autosaveDraft()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Next Action Date</label><input type="date" id="m-nextdate" onchange="autosaveDraft()"></div>
+        <div class="field"><label>Salary Range</label><input type="text" id="m-salary" placeholder="₹10–13 LPA" oninput="autosaveDraft()"></div>
+      </div>
+      <div class="field"><label>Next Action</label><input type="text" id="m-nextaction" placeholder="Follow up with HR" oninput="autosaveDraft()"></div>
+      <div class="field-row">
+        <div class="field"><label>Contact Name</label><input type="text" id="m-contact" oninput="autosaveDraft()"></div>
+        <div class="field"><label>Contact LinkedIn</label><input type="text" id="m-contacturl" placeholder="https://linkedin.com/in/…" oninput="autosaveDraft()"></div>
+      </div>
+      <div class="field"><label>Rejection Reason</label><input type="text" id="m-rejection" placeholder="Overqualified / No headcount / etc." oninput="autosaveDraft()"></div>
+      <div class="field"><label>Notes</label><textarea id="m-notes" placeholder="JD highlights, interview format…" oninput="autosaveDraft()"></textarea></div>
+    </div>
+
+    <!-- INTERVIEW NOTES TAB -->
+    <div class="modal-tab-body" id="mtab-notes">
+      <div id="rounds-container"></div>
+      <button type="button" class="add-round-btn" onclick="addRound()">+ Add Interview Round</button>
+    </div>
+
+    <!-- ACTIVITY TAB -->
+    <div class="modal-tab-body" id="mtab-activity">
+      <div class="activity-timeline" id="activity-container">
+        <div style="color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px">No activity yet.</div>
+      </div>
+    </div>
+
+    <!-- NEGOTIATION TAB -->
+    <div class="modal-tab-body" id="mtab-negotiation">
+      <p style="font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:14px">Track offer, counter-offer, and final accepted compensation.</p>
+      <div class="field"><label>Offer Amount</label><input type="text" id="m-offer" placeholder="₹12 LPA base + ₹1L joining bonus"></div>
+      <div class="field"><label>Counter Amount</label><input type="text" id="m-counter" placeholder="₹13.5 LPA"></div>
+      <div class="field"><label>Final Accepted Salary</label><input type="text" id="m-final" placeholder="₹13 LPA base + ₹1L joining"></div>
+      <div class="callout note" style="margin-top:10px;font-size:12px">
+        <strong>Script:</strong> "Having reviewed the full package, I was hoping we could discuss the base component. Given my background and the market range I've seen, could we land at [counter]?"
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <span class="draft-hint" id="draft-hint"></span>
+      <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button type="button" class="btn-primary" id="modal-save-btn" onclick="saveApplication()" disabled>
+        <span class="spinner"></span>
+        <span class="btn-text">Save</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ FIRM MODAL ══════ -->
+<div class="modal-overlay" id="firm-modal-overlay" onclick="handleOverlayClick(event,'firm-modal-overlay')">
+  <div class="modal" id="firm-modal">
+    <div class="modal-header">
+      <span class="modal-title" id="firm-modal-title">Add Firm</span>
+      <button type="button" class="modal-close" onclick="closeFirmModal()">✕</button>
+    </div>
+    <div class="modal-tab-body active" style="padding:18px 20px;display:flex;flex-direction:column;gap:11px">
+      <input type="hidden" id="fm-id">
+      <div class="field-row">
+        <div class="field"><label>Firm Name *</label><input type="text" id="fm-name" placeholder="CRISIL" oninput="validateFirmModal()"></div>
+        <div class="field"><label>Segment</label>
+          <select id="fm-segment">
+            <option value="">— select —</option>
+            <option>Global Bank GCC</option><option>Indian Bank</option>
+            <option>NBFC / Fintech</option><option>Rating Agency / Financial Data</option>
+            <option>Big 4 / Consulting</option><option>Development Finance Institution</option>
+            <option>Climate Risk / ESG Data</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Team / Practice</label><input type="text" id="fm-team" placeholder="Climate & ESG Analytics / Credit Analytics"></div>
+      <div class="field-row">
+        <div class="field"><label>Pathway</label>
+          <select id="fm-pathway">
+            <option value="">— select —</option>
+            <option>Quant</option><option>Climate-ESG</option><option>Both</option>
+          </select>
+        </div>
+        <div class="field"><label>Tier</label>
+          <select id="fm-tier">
+            <option value="1">Tier 1</option>
+            <option value="2">Tier 2</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>CV Recommend</label>
+          <select id="fm-cv">
+            <option value="">— select —</option>
+            <option value="Q">Q — Quant</option>
+            <option value="C">C — Climate</option>
+          </select>
+        </div>
+        <div class="field"><label>Cities (comma-separated)</label><input type="text" id="fm-cities" placeholder="Mumbai, Bangalore"></div>
+      </div>
+      <div class="field"><label>Tags (comma-separated)</label><input type="text" id="fm-tags" placeholder="Credit Risk, ESG, Python"></div>
+      <div class="field"><label>Why this firm (your notes)</label><textarea id="fm-why" placeholder="Why this firm is relevant to your profile…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" onclick="closeFirmModal()">Cancel</button>
+      <button type="button" class="btn-primary" id="firm-save-btn" onclick="saveFirm()" disabled>
+        <span class="spinner"></span>
+        <span class="btn-text">Save Firm</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ CMD+K PALETTE ══════ -->
+<div id="cmdpal-overlay" onclick="handleOverlayClick(event,'cmdpal-overlay')">
+  <div id="cmdpal">
+    <div id="cmdpal-input-wrap">
+      <span class="pal-icon">⌕</span>
+      <input type="text" id="cmdpal-input" placeholder="Search applications, firms, or jump to…" oninput="renderPalette()" autocomplete="off">
+    </div>
+    <div id="cmdpal-results"></div>
+  </div>
+</div>
+
+<!-- ══════ SHELL ══════ -->
+<div id="shell">
+  <div id="main" class="with-sidebar">
+
+    <!-- ─── TAB 1: PIPELINE ─────────────────── -->
+    <div id="tab1" class="tab-panel active">
+      <div id="error-banner" class="error-banner" style="display:none;"></div>
+      <div id="stats-bar">
+        <div class="stat-card"><div class="num" id="stat-total">—</div><div class="lbl">Total Applications</div></div>
+        <div class="stat-card"><div class="num accent" id="stat-active">—</div><div class="lbl">Active Pipeline</div></div>
+        <div class="stat-card"><div class="num blue" id="stat-screen">—</div><div class="lbl">In Screening</div></div>
+        <div class="stat-card"><div class="num green" id="stat-offers">—</div><div class="lbl">Offers</div></div>
+      </div>
+      <div class="toolbar-row">
+        <div class="toolbar-left">
+          <div class="view-toggle">
+            <button type="button" class="view-toggle-btn active" id="btn-kanban" onclick="setView('kanban')">Kanban</button>
+            <button type="button" class="view-toggle-btn" id="btn-list" onclick="setView('list')">List</button>
+          </div>
+          <button type="button" class="bulk-btn" id="bulk-mode-btn" onclick="toggleBulkMode()">Bulk Select</button>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <!-- Kanban -->
+      <div id="kanban-view">
+        <div id="kanban-wrap"><div id="kanban"></div></div>
+      </div>
+      <!-- List -->
+      <div id="list-view" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th id="th-check" style="display:none;width:28px"><input type="checkbox" id="select-all-cb" onchange="toggleSelectAll(this)"></th>
+              <th data-sort="firm" onclick="sortBy('firm')">Firm <span class="sort-arrow">↕</span></th>
+              <th data-sort="role" onclick="sortBy('role')">Role / Team <span class="sort-arrow">↕</span></th>
+              <th data-sort="city" onclick="sortBy('city')">City <span class="sort-arrow">↕</span></th>
+              <th>CV</th>
+              <th data-sort="pathway" onclick="sortBy('pathway')">Pathway <span class="sort-arrow">↕</span></th>
+              <th data-sort="stage" onclick="sortBy('stage')">Stage <span class="sort-arrow">↕</span></th>
+              <th data-sort="applied_date" onclick="sortBy('applied_date')">Applied <span class="sort-arrow">↕</span></th>
+              <th data-sort="next_action_date" onclick="sortBy('next_action_date')">Next Action <span class="sort-arrow">↕</span></th>
+              <th>Contact</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="list-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── TAB 2: FIRM DIRECTORY ────────────── -->
+    <div id="tab2" class="tab-panel">
+      <div class="progress-summary" id="dir-progress"></div>
+      <div class="dir-filters">
+        <input type="text" class="dir-search" id="dir-search" placeholder="Search firms, tags, why text…" oninput="renderDir()">
+        <select class="dir-filter-select" id="dir-seg" onchange="renderDir()">
+          <option value="">All segments</option>
+          <option>Global Bank GCC</option><option>Indian Bank</option>
+          <option>NBFC / Fintech</option><option>Rating Agency / Financial Data</option>
+          <option>Big 4 / Consulting</option><option>Development Finance Institution</option>
+          <option>Climate Risk / ESG Data</option>
+        </select>
+        <select class="dir-filter-select" id="dir-pathway" onchange="renderDir()">
+          <option value="">All pathways</option>
+          <option>Quant</option><option>Climate-ESG</option><option>Both</option>
+        </select>
+        <select class="dir-filter-select" id="dir-tier" onchange="renderDir()">
+          <option value="">All tiers</option>
+          <option value="1">Tier 1</option><option value="2">Tier 2</option>
+        </select>
+        <select class="dir-filter-select" id="dir-status" onchange="renderDir()">
+          <option value="">All statuses</option>
+          <option value="not-applied">Not applied</option>
+          <option value="applied">Applied / In progress</option>
+          <option value="rejected">Rejected / Ghosted</option>
+        </select>
+        <button type="button" class="tier1-toggle" id="tier1-toggle" onclick="toggleTier1Only()">Tier 1 only</button>
+        <button type="button" class="add-firm-btn" onclick="openFirmModal()">+ Add Firm</button>
+      </div>
+      <div id="dir-content"></div>
+    </div>
+
+    <!-- ─── TAB 3: ANALYTICS ─────────────────── -->
+    <div id="tab3" class="tab-panel">
+      <div class="analytics-stats" id="analytics-stats"></div>
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="chart-title">Conversion Funnel</div>
+          <div class="chart-wrap"><canvas id="chart-funnel"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Response Rate by Pathway</div>
+          <div class="chart-wrap"><canvas id="chart-pathway"></canvas></div>
+        </div>
+      </div>
+      <div class="analytics-grid wide">
+        <div class="chart-card">
+          <div class="chart-title">Weekly Application Cadence <span style="color:var(--muted);font-size:9px">vs target (6/week)</span></div>
+          <div class="chart-wrap tall"><canvas id="chart-cadence"></canvas></div>
+        </div>
+      </div>
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="chart-title">Applications by Pathway</div>
+          <div class="chart-wrap"><canvas id="chart-pie"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Avg Days Between Stages</div>
+          <div id="days-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── TAB 4: PLAYBOOK ──────────────────── -->
+    <div id="tab4" class="tab-panel">
+      <div id="pb-banner"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div class="checklist-progress" id="checklist-progress" style="flex:1;min-width:200px"></div>
+        <button type="button" class="pb-export-btn" onclick="window.open('./projects.pdf','_blank')">⎗ Open Projects PDF</button>
+      </div>
+      <div id="playbook-content"></div>
+    </div>
+
+  </div><!-- #main -->
+</div><!-- #shell -->
+
+<script>
+/* ══════════════════════════════════════════
+   SUPABASE
+══════════════════════════════════════════ */
+const { createClient } = supabase;
+const db = createClient(
+  'https://rfzniefdkcbsbeeyelyj.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmem5pZWZka2Nic2JlZXllbHlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxMDYxNzIsImV4cCI6MjA5NTY4MjE3Mn0.lF9LUQcB8sp7AFbhU0QkqUZgXxhveBDaoEsH2yHDt-Y'
+);
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let appData     = [];
+let firmsData   = [];
+let currentView = 'kanban';
+let sortCol     = 'next_action_date';
+let sortAsc     = true;
+let activeFilters   = {};
+let tier1Only       = false;
+let editingId       = null;
+let editingFirmId   = null;
+let highlightFirmId = null;
+let bulkMode        = false;
+let selectedIds     = new Set();
+let palActiveIdx    = -1;
+let chartsInitialised = false;
+let chartInstances  = {};
+let roundsData      = []; // rounds being edited in modal
+let activityData    = {}; // keyed by application_id
+
+const STAGES = ['Researching','Applied','HR Screen','Technical','Final Round','Offer','Rejected','Ghosted'];
+const SEGMENT_ORDER = ['Global Bank GCC','Indian Bank','NBFC / Fintech','Rating Agency / Financial Data','Big 4 / Consulting','Development Finance Institution','Climate Risk / ESG Data'];
+
+/* ══════════════════════════════════════════
+   INIT + REALTIME
+══════════════════════════════════════════ */
+async function init() {
+  showSkeleton();
+  await Promise.all([loadApps(), loadFirms()]);
+  populateCityDropdowns();
+  setupRealtime();
+  renderAll();
+  restoreChecklist();
+  renderPlaybook();
+}
+
+async function loadApps() {
+  try {
+    const { data, error } = await db.from('applications').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    appData = data || [];
+    populateCityDropdowns();
+  } catch(e) {
+    console.error(e);
+    showError('Could not connect to database. Check your Supabase credentials.');
+    appData = [];
+  }
+}
+
+function populateCityDropdowns() {
+  const citySet = new Set();
+  // Baseline list — always present
+  ['Mumbai','Bangalore','Hyderabad','Pune','Chennai','Delhi NCR',
+   'Gurgaon','New Delhi','Noida','Remote'].forEach(c => citySet.add(c));
+  // Add any city from existing applications
+  appData.forEach(r => { if (r.city) citySet.add(r.city); });
+  // Add cities from firm directory
+  firmsData.forEach(f => (f.cities || []).forEach(c => citySet.add(c)));
+
+  const sorted = [...citySet].sort();
+  const optHtml = sorted.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  const sbCity = document.getElementById('sb-city');
+  if (sbCity) {
+    const sbVal = sbCity.value;
+    sbCity.innerHTML = `<option value="">All cities</option>${optHtml}`;
+    sbCity.value = sbVal; // restore selection
+  }
+  const mCity = document.getElementById('m-city');
+  if (mCity) {
+    const mVal = mCity.value;
+    mCity.innerHTML = `<option value="">— select —</option>${optHtml}`;
+    mCity.value = mVal;  // restore selection
+  }
+}
+
+async function loadFirms() {
+  try {
+    const { data, error } = await db.from('firms').select('*').order('tier').order('name');
+    if (error) throw error;
+    firmsData = data || [];
+    populateCityDropdowns();
+  } catch(e) {
+    console.error(e);
+    firmsData = [];
+  }
+}
+
+function setupRealtime() {
+  db.channel('applications-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, async () => {
+      await loadApps();
+      renderAll();
+    })
+    .subscribe();
+  db.channel('firms-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'firms' }, async () => {
+      await loadFirms();
+      renderDir();
+      renderDirProgress();
+    })
+    .subscribe();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg;
+  el.style.display = '';
+}
+
+function showSkeleton() {
+  document.getElementById('kanban').innerHTML = STAGES.map(s => `
+    <div class="kanban-col">
+      <div class="kanban-col-header"><span class="kanban-col-title" style="color:var(--muted)">${s}</span></div>
+      <div class="kanban-cards"><div class="loading-box"><div class="skeleton-bar" style="width:70%"></div><div class="skeleton-bar" style="width:50%"></div></div></div>
+    </div>`).join('');
+}
+
+function renderAll() {
+  renderTab1();
+  renderDirProgress();
+  renderDir();
+  renderAnalytics();
+  renderTab4();
+  populateCityDropdowns();
+}
+
+/* ══════════════════════════════════════════
+   TAB SWITCHING
+══════════════════════════════════════════ */
+function switchTab(n) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===n-1));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===n-1));
+  const sidebar  = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  const main     = document.getElementById('main');
+  if (n === 1) {
+    sidebar.classList.remove('hidden');
+    main.classList.add('with-sidebar');
+  } else {
+    sidebar.classList.add('hidden');
+    sidebar.classList.remove('mobile-open');
+    backdrop.classList.remove('visible');
+    main.classList.remove('with-sidebar');
+  }
+  if (n === 3) renderAnalytics();
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function stageClass(s) { return 'stage-' + s.replace(/\s+/g,'-'); }
+function pathwayClass(p) { return 'pathway-' + (p||'').replace(/[-\s]/g,'-'); }
+function cvClass(v) { return v ? 'cv-' + v : ''; }
+
+function urgencyChip(dateStr) {
+  if (!dateStr) return '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff < 0)   return `<span class="chip chip-red">${Math.abs(diff)}d overdue</span>`;
+  if (diff === 0)  return `<span class="chip chip-amber">today</span>`;
+  if (diff <= 3)   return `<span class="chip chip-amber">in ${diff}d</span>`;
+  return `<span class="chip chip-grey">${d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span>`;
+}
+
+function stageSel(id, curStage, onChangeFn) {
+  return `<select onchange="${onChangeFn}" data-id="${id}">${STAGES.map(s=>`<option${s===curStage?' selected':''}>${s}</option>`).join('')}</select>`;
+}
+
+function formatDate(s) {
+  if (!s) return '—';
+  return new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'});
+}
+
+function getFiltered() {
+  let data = [...appData];
+  const q    = (document.getElementById('sb-search').value||'').toLowerCase();
+  const pw   = document.getElementById('sb-pathway').value;
+  const city = document.getElementById('sb-city').value;
+  if (activeFilters.stage)   data = data.filter(r => r.stage === activeFilters.stage);
+  if (activeFilters.overdue) { const today = new Date(); today.setHours(0,0,0,0); data = data.filter(r => r.next_action_date && new Date(r.next_action_date) < today); }
+  if (q)    data = data.filter(r => [r.firm,r.role,r.team,r.notes].join(' ').toLowerCase().includes(q));
+  if (pw)   data = data.filter(r => r.pathway === pw);
+  if (city) data = data.filter(r => r.city === city);
+  return data;
+}
+
+function getSorted(data) {
+  return [...data].sort((a,b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ?  1 : -1;
+    return 0;
+  });
+}
+
+/* ══════════════════════════════════════════
+   TAB 1 RENDER
+══════════════════════════════════════════ */
+function renderTab1() {
+  renderStats();
+  renderStageSidebar();
+  if (currentView === 'kanban') renderKanban();
+  else renderList();
+  renderBulkBar();
+  // populate bulk stage select
+  const sel = document.getElementById('bulk-stage-sel');
+  sel.innerHTML = '<option value="">— stage —</option>' + STAGES.map(s=>`<option>${s}</option>`).join('');
+}
+
+function renderStats() {
+  const d = appData;
+  const active  = d.filter(r => !['Rejected','Ghosted'].includes(r.stage)).length;
+  const screen  = d.filter(r => ['HR Screen','Technical','Final Round'].includes(r.stage)).length;
+  const offers  = d.filter(r => r.stage === 'Offer').length;
+  document.getElementById('stat-total').textContent  = d.length;
+  document.getElementById('stat-active').textContent = active;
+  document.getElementById('stat-screen').textContent = screen;
+  document.getElementById('stat-offers').textContent = offers;
+}
+
+function renderStageSidebar() {
+  const counts = {};
+  STAGES.forEach(s => counts[s] = 0);
+  appData.forEach(r => { if (counts[r.stage] !== undefined) counts[r.stage]++; });
+  document.getElementById('stage-filters').innerHTML = STAGES.map(s => `
+    <button type="button" class="stage-filter-btn ${activeFilters.stage===s?'active':''}" onclick="filterByStage('${s}')">
+      <span>${s}</span><span class="count">${counts[s]}</span>
+    </button>`).join('');
+}
+
+function filterByStage(s) {
+  if (activeFilters.stage === s) delete activeFilters.stage;
+  else activeFilters.stage = s;
+  delete activeFilters.overdue;
+  renderTab1();
+}
+
+function applyFilters() { renderTab1(); }
+
+function clearFilters() {
+  activeFilters = {};
+  document.getElementById('sb-search').value  = '';
+  document.getElementById('sb-pathway').value = '';
+  document.getElementById('sb-city').value    = '';
+  renderTab1();
+}
+
+/* ── KANBAN ───────────────────────────── */
+function renderKanban() {
+  const filtered = getFiltered();
+  const byStage = {};
+  STAGES.forEach(s => byStage[s] = []);
+  filtered.forEach(r => { if (byStage[r.stage]) byStage[r.stage].push(r); });
+
+  document.getElementById('kanban').innerHTML = STAGES.map(s => `
+    <div class="kanban-col" data-stage="${s}">
+      <div class="kanban-col-header">
+        <span class="kanban-col-title">${s}</span>
+        <span class="kanban-col-count">${byStage[s].length}</span>
+      </div>
+      <div class="kanban-cards" id="kcol-${s.replace(/\s/g,'_')}" data-stage="${s}">
+        ${byStage[s].length === 0
+          ? `<div class="k-empty"><div class="k-empty-icon">○</div><div>empty</div></div>`
+          : byStage[s].map(r => renderKCard(r)).join('')}
+      </div>
+    </div>`).join('');
+
+  // Init SortableJS on each column
+  STAGES.forEach(s => {
+    const el = document.getElementById('kcol-' + s.replace(/\s/g,'_'));
+    if (el) {
+      Sortable.create(el, {
+        group: 'kanban',
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        dragClass: 'sortable-drag',
+        onEnd: async (evt) => {
+          const cardId = parseInt(evt.item.dataset.id);
+          const newStage = evt.to.dataset.stage;
+          if (!cardId || !newStage) return;
+          await updateStage(cardId, newStage);
+        }
+      });
+    }
+  });
+}
+
+function renderKCard(r) {
+  const selected = selectedIds.has(r.id);
+  return `<div class="k-card ${selected?'selected':''}" data-id="${r.id}" onclick="kCardClick(event,${r.id})">
+    ${bulkMode ? `<div class="k-select-box" onclick="event.stopPropagation();toggleSelect(${r.id})">${selected?'✓':''}</div>` : ''}
+    <div class="k-firm">${r.firm}</div>
+    <div class="k-role">${r.role}${r.team?`<br><span style="font-size:9.5px;color:var(--muted)">${r.team}</span>`:''}</div>
+    <div class="k-meta">
+      ${r.city ? `<span class="badge" style="background:var(--surface);color:var(--muted);border:1px solid var(--border);font-size:9px">${r.city}</span>` : ''}
+      ${r.cv_version ? `<span class="badge ${cvClass(r.cv_version)}">CV-${r.cv_version}</span>` : ''}
+      ${urgencyChip(r.next_action_date)}
+    </div>
+    ${stageSel(r.id, r.stage, 'event.stopPropagation();quickStage(this)')}
+  </div>`;
+}
+
+function kCardClick(event, id) {
+  if (bulkMode) { toggleSelect(id); return; }
+  openEditModal(id);
+}
+
+/* ── LIST VIEW ────────────────────────── */
+function renderList() {
+  const filtered = getSorted(getFiltered());
+  const thCheck = document.getElementById('th-check');
+  if (thCheck) thCheck.style.display = bulkMode ? '' : 'none';
+
+  document.getElementById('list-tbody').innerHTML = filtered.map(r => `
+    <tr id="row-${r.id}" class="${highlightFirmId===r.id?'highlight-row':''} ${selectedIds.has(r.id)?'selected':''}">
+      ${bulkMode ? `<td><input type="checkbox" class="row-check" ${selectedIds.has(r.id)?'checked':''} onchange="toggleSelect(${r.id})" onclick="event.stopPropagation()"></td>` : ''}
+      <td class="td-firm">${r.firm}</td>
+      <td class="td-role">${r.role}<small>${r.team||''}</small></td>
+      <td class="td-city">${r.city||'—'}</td>
+      <td>${r.cv_version?`<span class="badge ${cvClass(r.cv_version)}">CV-${r.cv_version}</span>`:''}</td>
+      <td>${r.pathway?`<span class="badge ${pathwayClass(r.pathway)}">${r.pathway}</span>`:''}</td>
+      <td>${stageSel(r.id, r.stage, 'quickStage(this)')}</td>
+      <td class="td-applied">${formatDate(r.applied_date)}</td>
+      <td class="td-next-action">${urgencyChip(r.next_action_date)}${r.next_action?`<span class="td-next-action-text">${r.next_action}</span>`:''}</td>
+      <td>${r.contact_name?`<a href="${r.contact_url||'#'}" target="_blank" style="color:var(--blue);font-size:11px;text-decoration:none">${r.contact_name}</a>`:'—'}</td>
+      <td>
+        <div class="action-btns">
+          <button type="button" class="icon-btn notes" onclick="openEditModal(${r.id},'notes')" title="Interview notes" aria-label="Interview notes">✎</button>
+          <button type="button" class="icon-btn dup" onclick="duplicateApp(${r.id})" title="Duplicate" aria-label="Duplicate application">⎘</button>
+          <button type="button" class="icon-btn del" onclick="deleteApp(${r.id},'${r.firm.replace(/'/g,"\\'")}')" aria-label="Delete application" title="Delete">✕</button>
+        </div>
+      </td>
+    </tr>`).join('');
+
+  if (highlightFirmId) {
+    setTimeout(() => {
+      const row = document.getElementById('row-'+highlightFirmId);
+      if (row) row.scrollIntoView({behavior:'smooth',block:'center'});
+      highlightFirmId = null;
+      setTimeout(() => document.querySelectorAll('.highlight-row').forEach(r=>r.classList.remove('highlight-row')), 2000);
+    }, 100);
+  }
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-kanban').classList.toggle('active', v==='kanban');
+  document.getElementById('btn-list').classList.toggle('active', v==='list');
+  document.getElementById('kanban-view').style.display  = v==='kanban' ? '' : 'none';
+  document.getElementById('list-view').style.display    = v==='list'   ? '' : 'none';
+  renderTab1();
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = true; }
+  document.querySelectorAll('#list-view th').forEach(th => {
+    th.classList.remove('sorted');
+    const a = th.querySelector('.sort-arrow');
+    if (a) a.textContent = '↕';
+  });
+  // Find the th by its data-sort attribute rather than fragile index arithmetic
+  const targetTh = document.querySelector(`#list-view th[data-sort="${col}"]`);
+  if (targetTh) {
+    targetTh.classList.add('sorted');
+    const a = targetTh.querySelector('.sort-arrow');
+    if (a) a.textContent = sortAsc ? '↑' : '↓';
+  }
+  renderList();
+}
+
+/* ══════════════════════════════════════════
+   BULK OPERATIONS
+══════════════════════════════════════════ */
+function toggleBulkMode() {
+  bulkMode = !bulkMode;
+  selectedIds.clear();
+  document.getElementById('bulk-mode-btn').classList.toggle('active', bulkMode);
+  renderTab1();
+}
+
+function toggleSelect(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  renderBulkBar();
+  if (currentView === 'kanban') renderKanban();
+  else renderList();
+}
+
+function toggleSelectAll(cb) {
+  const filtered = getFiltered();
+  if (cb.checked) filtered.forEach(r => selectedIds.add(r.id));
+  else selectedIds.clear();
+  renderBulkBar();
+  renderList();
+}
+
+function renderBulkBar() {
+  const bar = document.getElementById('bulk-bar');
+  if (selectedIds.size > 0) {
+    bar.classList.add('visible');
+    document.getElementById('bulk-count-label').textContent = `${selectedIds.size} selected`;
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+async function applyBulkStage() {
+  const stage = document.getElementById('bulk-stage-sel').value;
+  if (!stage || selectedIds.size === 0) return;
+  const ids = [...selectedIds];
+  const { error } = await db.from('applications').update({ stage }).in('id', ids);
+  if (error) { showToast('Bulk update failed','error'); return; }
+  ids.forEach(id => {
+    const idx = appData.findIndex(r => r.id === id);
+    if (idx !== -1) appData[idx].stage = stage;
+  });
+  showToast(`${ids.length} applications moved to ${stage}`, 'success');
+  clearSelection();
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  bulkMode = false;
+  document.getElementById('bulk-mode-btn').classList.remove('active');
+  renderBulkBar();
+  renderTab1();
+}
+
+/* ══════════════════════════════════════════
+   STAGE CHANGE
+══════════════════════════════════════════ */
+async function quickStage(sel) {
+  const id    = parseInt(sel.dataset.id);
+  const stage = sel.value;
+  await updateStage(id, stage);
+}
+
+async function updateStage(id, stage) {
+  const old = appData.find(r => r.id === id);
+  const oldStage = old ? old.stage : null;
+  const { error } = await db.from('applications').update({ stage }).eq('id', id);
+  if (error) { showToast('Failed to update stage', 'error'); return; }
+  const idx = appData.findIndex(r => r.id === id);
+  if (idx !== -1) appData[idx].stage = stage;
+  // Log activity
+  if (oldStage && oldStage !== stage) {
+    await db.from('activity_log').insert([{
+      application_id: id, event_type: 'stage_change',
+      old_value: oldStage, new_value: stage
+    }]);
+    if (stage === 'Offer') launchConfetti();
+  }
+  renderAll();
+  showToast('Stage updated', 'success');
+}
+
+/* ══════════════════════════════════════════
+   MODAL — APPLICATION
+══════════════════════════════════════════ */
+function openAddModal(prefill = {}) {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add Application';
+  clearModalFields();
+  if (prefill.firm)       document.getElementById('m-firm').value      = prefill.firm;
+  if (prefill.team)       document.getElementById('m-team').value      = prefill.team;
+  if (prefill.city)       document.getElementById('m-city').value      = prefill.city;
+  if (prefill.pathway)    document.getElementById('m-pathway').value   = prefill.pathway;
+  if (prefill.cv_version) document.getElementById('m-cv').value        = prefill.cv_version;
+  // Load draft if exists
+  const draft = getDraft();
+  if (!prefill.firm && draft) {
+    restoreDraft(draft);
+    document.getElementById('draft-hint').textContent = 'Draft restored';
+  }
+  switchModalTab('main');
+  hideEditOnlyTabs(true);
+  validateModal();
+  document.getElementById('app-modal-overlay').classList.add('open');
+}
+
+async function openEditModal(id, startTab = 'main') {
+  const r = appData.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit — ' + r.firm;
+  clearModalFields();
+  document.getElementById('m-firm').value       = r.firm || '';
+  document.getElementById('m-role').value       = r.role || '';
+  document.getElementById('m-team').value       = r.team || '';
+  document.getElementById('m-city').value       = r.city || '';
+  document.getElementById('m-cv').value         = r.cv_version || '';
+  document.getElementById('m-pathway').value    = r.pathway || '';
+  document.getElementById('m-stage').value      = r.stage || 'Applied';
+  document.getElementById('m-applied').value    = r.applied_date || '';
+  document.getElementById('m-nextdate').value   = r.next_action_date || '';
+  document.getElementById('m-nextaction').value = r.next_action || '';
+  document.getElementById('m-contact').value    = r.contact_name || '';
+  document.getElementById('m-contacturl').value = r.contact_url || '';
+  document.getElementById('m-salary').value     = r.salary_range || '';
+  document.getElementById('m-notes').value      = r.notes || '';
+  document.getElementById('m-rejection').value  = r.rejection_reason || '';
+  document.getElementById('m-offer').value      = r.offer_amount || '';
+  document.getElementById('m-counter').value    = r.counter_amount || '';
+  document.getElementById('m-final').value      = r.final_salary || '';
+  hideEditOnlyTabs(false);
+  // Load rounds + activity
+  await loadRounds(id);
+  await loadActivity(id);
+  switchModalTab(startTab);
+  document.getElementById('draft-hint').textContent = '';
+  validateModal();
+  document.getElementById('app-modal-overlay').classList.add('open');
+}
+
+function hideEditOnlyTabs(hide) {
+  ['mtab-notes-btn','mtab-activity-btn','mtab-neg-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = hide ? 'none' : '';
+  });
+}
+
+function switchModalTab(tab) {
+  document.querySelectorAll('.modal-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(`'${tab}'`));
+  });
+  document.querySelectorAll('.modal-tab-body').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('mtab-' + tab);
+  if (target) target.classList.add('active');
+}
+
+function clearModalFields() {
+  ['m-firm','m-role','m-team','m-nextaction','m-contact','m-contacturl','m-salary','m-notes','m-rejection','m-offer','m-counter','m-final'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['m-city','m-cv','m-pathway'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('m-stage').value   = 'Applied';
+  document.getElementById('m-applied').value = '';
+  document.getElementById('m-nextdate').value = '';
+  document.getElementById('rounds-container').innerHTML = '';
+  document.getElementById('activity-container').innerHTML = '<div style="color:var(--muted);font-family:\'IBM Plex Mono\',monospace;font-size:11px">No activity yet.</div>';
+  roundsData = [];
+}
+
+function closeModal() {
+  document.getElementById('app-modal-overlay').classList.remove('open');
+  editingId = null;
+  clearDraft();
+}
+
+function validateModal() {
+  const firm = (document.getElementById('m-firm').value||'').trim();
+  const role = (document.getElementById('m-role').value||'').trim();
+  document.getElementById('modal-save-btn').disabled = !(firm && role);
+}
+
+/* ── DRAFT AUTOSAVE ──────────────────── */
+const DRAFT_KEY = 'app_modal_draft';
+function autosaveDraft() {
+  if (editingId) return; // don't draft when editing
+  const draft = {
+    firm: document.getElementById('m-firm').value,
+    role: document.getElementById('m-role').value,
+    team: document.getElementById('m-team').value,
+    city: document.getElementById('m-city').value,
+    cv: document.getElementById('m-cv').value,
+    pathway: document.getElementById('m-pathway').value,
+    stage: document.getElementById('m-stage').value,
+    applied: document.getElementById('m-applied').value,
+    nextdate: document.getElementById('m-nextdate').value,
+    nextaction: document.getElementById('m-nextaction').value,
+    notes: document.getElementById('m-notes').value,
+  };
+  if (draft.firm || draft.role) {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    document.getElementById('draft-hint').textContent = 'Draft auto-saved';
+  }
+}
+function getDraft()  { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch(e){ return null; } }
+function clearDraft(){ localStorage.removeItem(DRAFT_KEY); }
+function restoreDraft(d) {
+  if (!d) return;
+  if (d.firm)       document.getElementById('m-firm').value       = d.firm;
+  if (d.role)       document.getElementById('m-role').value       = d.role;
+  if (d.team)       document.getElementById('m-team').value       = d.team;
+  if (d.city)       document.getElementById('m-city').value       = d.city;
+  if (d.cv)         document.getElementById('m-cv').value         = d.cv;
+  if (d.pathway)    document.getElementById('m-pathway').value    = d.pathway;
+  if (d.stage)      document.getElementById('m-stage').value      = d.stage;
+  if (d.applied)    document.getElementById('m-applied').value    = d.applied;
+  if (d.nextdate)   document.getElementById('m-nextdate').value   = d.nextdate;
+  if (d.nextaction) document.getElementById('m-nextaction').value = d.nextaction;
+  if (d.notes)      document.getElementById('m-notes').value      = d.notes;
+}
+
+/* ── SAVE APPLICATION ────────────────── */
+async function saveApplication() {
+  const btn = document.getElementById('modal-save-btn');
+  btn.classList.add('loading'); btn.disabled = true;
+  const payload = {
+    firm:             (document.getElementById('m-firm').value||'').trim(),
+    role:             (document.getElementById('m-role').value||'').trim(),
+    team:             document.getElementById('m-team').value.trim() || null,
+    city:             document.getElementById('m-city').value || null,
+    cv_version:       document.getElementById('m-cv').value || null,
+    pathway:          document.getElementById('m-pathway').value || null,
+    stage:            document.getElementById('m-stage').value,
+    applied_date:     document.getElementById('m-applied').value || null,
+    next_action_date: document.getElementById('m-nextdate').value || null,
+    next_action:      document.getElementById('m-nextaction').value.trim() || null,
+    contact_name:     document.getElementById('m-contact').value.trim() || null,
+    contact_url:      document.getElementById('m-contacturl').value.trim() || null,
+    salary_range:     document.getElementById('m-salary').value.trim() || null,
+    notes:            document.getElementById('m-notes').value.trim() || null,
+    rejection_reason: document.getElementById('m-rejection').value.trim() || null,
+    offer_amount:     document.getElementById('m-offer').value.trim() || null,
+    counter_amount:   document.getElementById('m-counter').value.trim() || null,
+    final_salary:     document.getElementById('m-final').value.trim() || null,
+  };
+  try {
+    if (editingId) {
+      const { error } = await db.from('applications').update(payload).eq('id', editingId);
+      if (error) throw error;
+      // Save rounds
+      await saveRounds(editingId);
+      showToast('Application updated', 'success');
+    } else {
+      const { data, error } = await db.from('applications').insert([payload]).select();
+      if (error) throw error;
+      const newId = data[0].id;
+      // Log creation
+      await db.from('activity_log').insert([{ application_id: newId, event_type: 'created', new_value: payload.firm }]);
+      await saveRounds(newId);
+      showToast('Application added', 'success');
+    }
+    clearDraft();
+    closeModal();
+    await loadApps();
+    populateCityDropdowns();
+    renderAll();
+  } catch(e) {
+    showToast('Save failed: ' + e.message, 'error');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+/* ── ROUNDS ──────────────────────────── */
+async function loadRounds(appId) {
+  const { data } = await db.from('interview_notes').select('*').eq('application_id', appId).order('created_at');
+  roundsData = data || [];
+  renderRounds();
+}
+
+function renderRounds() {
+  const container = document.getElementById('rounds-container');
+  container.innerHTML = '';
+  roundsData.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'round-entry';
+    div.innerHTML = `
+      <button type="button" class="round-delete" onclick="removeRound(${i})">✕</button>
+      <div class="field-row">
+        <div class="field"><label>Round</label><input type="text" value="${r.round_name||''}" oninput="roundsData[${i}].round_name=this.value" placeholder="HR Screen"></div>
+        <div class="field"><label>Date</label><input type="date" value="${r.date||''}" oninput="roundsData[${i}].date=this.value"></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea oninput="roundsData[${i}].notes=this.value" placeholder="What was discussed, questions asked…">${r.notes||''}</textarea></div>
+      <div class="field"><label>Outcome</label>
+        <select class="outcome-select" onchange="roundsData[${i}].outcome=this.value">
+          ${['Pending','Passed','Rejected'].map(o=>`<option${o===r.outcome?' selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function addRound() {
+  roundsData.push({ round_name:'', date:'', notes:'', outcome:'Pending' });
+  renderRounds();
+}
+
+function removeRound(i) {
+  roundsData.splice(i, 1);
+  renderRounds();
+}
+
+async function saveRounds(appId) {
+  // Delete old rounds for this app, re-insert
+  await db.from('interview_notes').delete().eq('application_id', appId);
+  const toInsert = roundsData.filter(r => r.round_name).map(r => ({
+    application_id: appId,
+    round_name: r.round_name,
+    date: r.date || null,
+    notes: r.notes || null,
+    outcome: r.outcome || 'Pending'
+  }));
+  if (toInsert.length > 0) {
+    await db.from('interview_notes').insert(toInsert);
+  }
+}
+
+/* ── ACTIVITY ─────────────────────────── */
+async function loadActivity(appId) {
+  const { data } = await db.from('activity_log').select('*').eq('application_id', appId).order('created_at', { ascending: false });
+  const items = data || [];
+  const container = document.getElementById('activity-container');
+  if (!items.length) {
+    container.innerHTML = '<div style="color:var(--muted);font-family:\'IBM Plex Mono\',monospace;font-size:11px">No activity recorded yet.</div>';
+    return;
+  }
+  container.innerHTML = items.map(item => {
+    const dot = item.event_type === 'stage_change' ? 'stage' : item.event_type === 'created' ? 'create' : 'note';
+    const desc = item.event_type === 'stage_change'
+      ? `Stage changed: <strong>${item.old_value}</strong> → <strong>${item.new_value}</strong>`
+      : item.event_type === 'created'
+      ? `Application created for <strong>${item.new_value}</strong>`
+      : `Note added`;
+    const time = new Date(item.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+    return `<div class="activity-item">
+      <div class="activity-dot ${dot}"></div>
+      <div class="activity-event">${desc}</div>
+      <div class="activity-time">${time}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── DELETE / DUPLICATE ──────────────── */
+async function deleteApp(id, firm) {
+  if (!confirm(`Delete "${firm}"? This cannot be undone.`)) return;
+  const { error } = await db.from('applications').delete().eq('id', id);
+  if (error) { showToast('Delete failed', 'error'); return; }
+  showToast('Deleted', 'success');
+  await loadApps();
+  renderAll();
+}
+
+/* duplicateApp and exportCSV defined below in BOOT section */
+
+/* ══════════════════════════════════════════
+   TAB 2 — FIRM DIRECTORY
+══════════════════════════════════════════ */
+function getAppForFirm(firmName) {
+  return appData.find(r => r.firm.toLowerCase() === firmName.toLowerCase());
+}
+
+function renderDirProgress() {
+  const t1    = firmsData.filter(f => f.tier === 1);
+  const t2    = firmsData.filter(f => f.tier === 2);
+  const t1app = t1.filter(f => getAppForFirm(f.name)).length;
+  const t2app = t2.filter(f => getAppForFirm(f.name)).length;
+  document.getElementById('dir-progress').innerHTML = `
+    <div class="prog-card">
+      <div class="prog-label">Tier 1 firms applied</div>
+      <div class="prog-bar-track"><div class="prog-bar-fill" style="width:${t1.length?t1app/t1.length*100:0}%"></div></div>
+      <div class="prog-nums">${t1app} of ${t1.length}</div>
+    </div>
+    <div class="prog-card">
+      <div class="prog-label">Tier 2 firms applied</div>
+      <div class="prog-bar-track"><div class="prog-bar-fill" style="width:${t2.length?t2app/t2.length*100:0}%;background:var(--green)"></div></div>
+      <div class="prog-nums">${t2app} of ${t2.length}</div>
+    </div>`;
+}
+
+function renderDir() {
+  const q      = (document.getElementById('dir-search').value||'').toLowerCase();
+  const seg    = document.getElementById('dir-seg').value;
+  const pw     = document.getElementById('dir-pathway').value;
+  const tier   = document.getElementById('dir-tier').value;
+  const status = document.getElementById('dir-status').value;
+
+  let firms = firmsData.filter(f => {
+    if (tier1Only && f.tier !== 1) return false;
+    if (seg  && f.segment !== seg)  return false;
+    if (pw   && f.pathway !== pw)   return false;
+    if (tier && f.tier !== parseInt(tier)) return false;
+    if (q) {
+      const blob = [f.name, f.team, f.why, ...(f.tags||[])].join(' ').toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    if (status) {
+      const app = getAppForFirm(f.name);
+      if (status === 'not-applied'  && app) return false;
+      if (status === 'applied'      && (!app || ['Rejected','Ghosted'].includes(app.stage))) return false;
+      if (status === 'rejected'     && (!app || !['Rejected','Ghosted'].includes(app.stage))) return false;
+    }
+    return true;
+  });
+
+  const segments = [...new Set(firms.map(f => f.segment))];
+  segments.sort((a,b) => SEGMENT_ORDER.indexOf(a) - SEGMENT_ORDER.indexOf(b));
+
+  const el = document.getElementById('dir-content');
+  if (!firms.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-family:\'IBM Plex Mono\',monospace;font-size:12px;padding:20px 0">No firms match your filters.</div>';
+    return;
+  }
+  el.innerHTML = segments.map((seg, si) => {
+    const segFirms = firms.filter(f => f.segment === seg);
+    return `<div class="seg-section">
+      <div class="seg-header">
+        <span class="seg-num">0${si+1}</span>
+        <span class="seg-title">${seg}</span>
+        <span class="seg-count">${segFirms.length} firms</span>
+      </div>
+      <div class="firms-grid">${segFirms.map(f => renderFirmCard(f)).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderFirmCard(f) {
+  const app   = getAppForFirm(f.name);
+  const pwClass = f.pathway==='Quant'?'pathway-q':f.pathway==='Climate-ESG'?'pathway-c':'pathway-b';
+  const stageB  = app ? `<span class="badge ${stageClass(app.stage)}">${app.stage}</span>` : '';
+  const actionBtn = app
+    ? `<button type="button" class="btn-view-tracker" onclick="viewInTracker('${f.name.replace(/'/g,"\\'")}')">View in tracker</button>`
+    : `<button type="button" class="btn-add-tracker" onclick="addFirmToTracker('${f.name.replace(/'/g,"\\'")}','${(f.team||'').replace(/'/g,"\\'")}','${(f.cities||[])[0]||''}','${f.pathway||''}','${f.cv_recommend||''}')">Add to tracker</button>`;
+  const whyId  = 'why-'  + f.id;
+  const whyBtn = 'whybtn-' + f.id;
+  return `<div class="firm-card ${pwClass}">
+    <div class="firm-card-top">
+      <div style="flex:1;min-width:0">
+        <div class="firm-card-name">${f.name}</div>
+        <div class="firm-card-team">${f.team||''}</div>
+      </div>
+      <div class="firm-card-actions">
+        <span class="tier-badge ${f.tier===1?'t1':'t2'}">T${f.tier}</span>
+        <button type="button" class="firm-edit-btn" onclick="openFirmModal(${f.id})" title="Edit">✎</button>
+        <button type="button" class="firm-delete-btn" onclick="deleteFirm(${f.id},'${f.name.replace(/'/g,"\\'")}')">✕</button>
+      </div>
+    </div>
+    <div class="firm-card-pills">
+      <span class="badge ${f.pathway==='Quant'?'pathway-Quant':f.pathway==='Climate-ESG'?'pathway-Climate-ESG':'pathway-Both'}">${f.pathway||''}</span>
+      ${f.cv_recommend?`<span class="badge ${f.cv_recommend==='Q'?'cv-Q':'cv-C'}">CV-${f.cv_recommend}</span>`:''}
+      ${(f.cities||[]).map(c=>`<span class="city-pill">${c}</span>`).join('')}
+    </div>
+    <div>
+      <div class="firm-card-why" id="${whyId}">${f.why||''}</div>
+      <button type="button" class="expand-why" id="${whyBtn}" onclick="toggleWhy('${whyId}','${whyBtn}')">read more</button>
+    </div>
+    <div class="firm-card-tags">${(f.tags||[]).map(t=>`<span class="tag-pill">${t}</span>`).join('')}</div>
+    <div class="firm-card-status">
+      <div>${stageB}</div>
+      ${actionBtn}
+    </div>
+  </div>`;
+}
+
+function toggleWhy(whyId, btnId) {
+  const el  = document.getElementById(whyId);
+  const btn = document.getElementById(btnId);
+  el.classList.toggle('expanded');
+  btn.textContent = el.classList.contains('expanded') ? 'read less' : 'read more';
+}
+
+function addFirmToTracker(name, team, city, pathway, cv) {
+  switchTab(1);
+  setTimeout(() => openAddModal({ firm: name, team, city, pathway, cv_version: cv }), 100);
+}
+
+function viewInTracker(name) {
+  const app = getAppForFirm(name);
+  if (!app) return;
+  switchTab(1);
+  setView('list');
+  highlightFirmId = app.id;
+  renderList();
+}
+
+function toggleTier1Only() {
+  tier1Only = !tier1Only;
+  document.getElementById('tier1-toggle').classList.toggle('active', tier1Only);
+  renderDir();
+}
+
+/* ── FIRM MODAL ──────────────────────── */
+function openFirmModal(id = null) {
+  editingFirmId = id;
+  document.getElementById('firm-modal-title').textContent = id ? 'Edit Firm' : 'Add Firm';
+  const savebtn = document.getElementById('firm-save-btn');
+  if (id) {
+    const f = firmsData.find(x => x.id === id);
+    if (!f) return;
+    document.getElementById('fm-name').value    = f.name || '';
+    document.getElementById('fm-segment').value = f.segment || '';
+    document.getElementById('fm-team').value    = f.team || '';
+    document.getElementById('fm-pathway').value = f.pathway || '';
+    document.getElementById('fm-tier').value    = f.tier || 2;
+    document.getElementById('fm-cv').value      = f.cv_recommend || '';
+    document.getElementById('fm-cities').value  = (f.cities||[]).join(', ');
+    document.getElementById('fm-tags').value    = (f.tags||[]).join(', ');
+    document.getElementById('fm-why').value     = f.why || '';
+    savebtn.querySelector('.btn-text').textContent = 'Save Changes';
+  } else {
+    ['fm-name','fm-team','fm-cities','fm-tags','fm-why'].forEach(id => { document.getElementById(id).value = ''; });
+    ['fm-segment','fm-pathway','fm-cv'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('fm-tier').value = '1';
+    savebtn.querySelector('.btn-text').textContent = 'Save Firm';
+  }
+  validateFirmModal();
+  document.getElementById('firm-modal-overlay').classList.add('open');
+}
+
+function closeFirmModal() {
+  document.getElementById('firm-modal-overlay').classList.remove('open');
+  editingFirmId = null;
+}
+
+function validateFirmModal() {
+  const name = (document.getElementById('fm-name').value||'').trim();
+  document.getElementById('firm-save-btn').disabled = !name;
+}
+
+async function saveFirm() {
+  const btn = document.getElementById('firm-save-btn');
+  btn.classList.add('loading'); btn.disabled = true;
+  const cities = document.getElementById('fm-cities').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const tags   = document.getElementById('fm-tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const payload = {
+    name:         document.getElementById('fm-name').value.trim(),
+    segment:      document.getElementById('fm-segment').value || null,
+    team:         document.getElementById('fm-team').value.trim() || null,
+    pathway:      document.getElementById('fm-pathway').value || null,
+    tier:         parseInt(document.getElementById('fm-tier').value) || 2,
+    cv_recommend: document.getElementById('fm-cv').value || null,
+    cities:       cities.length ? cities : null,
+    tags:         tags.length ? tags : null,
+    why:          document.getElementById('fm-why').value.trim() || null,
+  };
+  try {
+    if (editingFirmId) {
+      const { error } = await db.from('firms').update(payload).eq('id', editingFirmId);
+      if (error) throw error;
+      showToast('Firm updated', 'success');
+    } else {
+      const { error } = await db.from('firms').insert([payload]);
+      if (error) throw error;
+      showToast('Firm added', 'success');
+    }
+    closeFirmModal();
+    await loadFirms();
+    renderDir();
+    renderDirProgress();
+  } catch(e) {
+    showToast('Save failed: ' + e.message, 'error');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+async function deleteFirm(id, name) {
+  if (!confirm(`Remove "${name}" from directory?`)) return;
+  const { error } = await db.from('firms').delete().eq('id', id);
+  if (error) { showToast('Delete failed','error'); return; }
+  showToast('Firm removed', 'success');
+  await loadFirms();
+  renderDir();
+  renderDirProgress();
+}
+
+/* ══════════════════════════════════════════
+   MODAL OVERLAY HANDLER
+══════════════════════════════════════════ */
+function handleOverlayClick(e, overlayId) {
+  if (e.target === document.getElementById(overlayId)) {
+    if (overlayId === 'app-modal-overlay') closeModal();
+    else if (overlayId === 'firm-modal-overlay') closeFirmModal();
+    else if (overlayId === 'cmdpal-overlay') closeCmdPal();
+  }
+}
+
+/* ══════════════════════════════════════════
+   TAB 3 — ANALYTICS
+══════════════════════════════════════════ */
+function renderAnalytics() {
+  renderAnalyticsStats();
+  renderFunnelChart();
+  renderPathwayChart();
+  renderCadenceChart();
+  renderPieChart();
+  renderDaysTable();
+}
+
+function renderAnalyticsStats() {
+  const d       = appData;
+  const active  = d.filter(r => !['Rejected','Ghosted'].includes(r.stage)).length;
+  const respRate = d.length > 0 ? Math.round(d.filter(r => r.stage !== 'Applied' && r.stage !== 'Researching').length / d.length * 100) : 0;
+  const offers  = d.filter(r => r.stage === 'Offer').length;
+  document.getElementById('analytics-stats').innerHTML = `
+    <div class="a-stat"><div class="n" style="color:var(--text)">${d.length}</div><div class="lbl">Total Applications</div></div>
+    <div class="a-stat"><div class="n" style="color:var(--accent)">${active}</div><div class="lbl">Active Pipeline</div></div>
+    <div class="a-stat"><div class="n" style="color:${respRate>20?'var(--green)':'var(--text)'}">${respRate}%</div><div class="lbl">Response Rate</div></div>`;
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function getChartDefaults() {
+  const style = getComputedStyle(document.documentElement);
+  const gridCol  = style.getPropertyValue('--border').trim() || '#2a2a24';
+  const tickCol  = style.getPropertyValue('--muted').trim()  || '#7a7568';
+  return {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridCol }, ticks: { color: tickCol, font: { family: "'IBM Plex Mono', monospace", size: 10 } } },
+      y: { grid: { color: gridCol }, ticks: { color: tickCol, font: { family: "'IBM Plex Mono', monospace", size: 10 } } }
+    }
+  };
+}
+// Keep a static reference for code that spreads chartDefaults directly
+const chartDefaults = {
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: 'rgba(42,42,36,0.8)' }, ticks: { color: '#7a7568', font: { family: "'IBM Plex Mono', monospace", size: 10 } } },
+    y: { grid: { color: 'rgba(42,42,36,0.8)' }, ticks: { color: '#7a7568', font: { family: "'IBM Plex Mono', monospace", size: 10 } } }
+  }
+};
+
+function renderFunnelChart() {
+  destroyChart('funnel');
+  const counts = STAGES.map(s => appData.filter(r => r.stage === s).length);
+  const ctx = document.getElementById('chart-funnel');
+  if (!ctx) return;
+  const cd = getChartDefaults();
+  chartInstances['funnel'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: STAGES,
+      datasets: [{ data: counts, backgroundColor: ['#2a2a24','#38383050','rgba(55,138,221,0.35)','rgba(239,159,39,0.35)','rgba(74,158,122,0.35)','rgba(74,158,122,0.6)','rgba(200,90,58,0.35)','#2a2a24'], borderWidth: 0 }]
+    },
+    options: { ...cd, indexAxis: 'y', plugins: { legend: { display: false } } }
+  });
+}
+
+function renderPathwayChart() {
+  destroyChart('pathway');
+  const pathways = ['Quant','Climate-ESG','Both'];
+  const colors   = ['rgba(200,90,58,0.7)','rgba(74,158,122,0.7)','rgba(232,160,64,0.7)'];
+  const data     = pathways.map(pw => {
+    const apps = appData.filter(r => r.pathway === pw);
+    const resp = apps.filter(r => !['Researching','Applied','Rejected','Ghosted'].includes(r.stage)).length;
+    return apps.length > 0 ? Math.round(resp / apps.length * 100) : 0;
+  });
+  const ctx = document.getElementById('chart-pathway');
+  if (!ctx) return;
+  const cd = getChartDefaults();
+  chartInstances['pathway'] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: pathways, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: { ...cd, plugins: { legend: { display: false } }, scales: { ...cd.scales, y: { ...cd.scales.y, max: 100, ticks: { ...cd.scales.y.ticks, callback: v => v + '%' } } } }
+  });
+}
+
+function renderCadenceChart() {
+  destroyChart('cadence');
+  // Build weekly buckets for last 12 weeks
+  const weeks = [];
+  const now   = new Date(); now.setHours(0,0,0,0);
+  for (let i = 11; i >= 0; i--) {
+    const start = new Date(now); start.setDate(now.getDate() - now.getDay() - i*7);
+    const end   = new Date(start); end.setDate(start.getDate() + 7);
+    const count = appData.filter(r => {
+      if (!r.applied_date) return false;
+      const d = new Date(r.applied_date);
+      return d >= start && d < end;
+    }).length;
+    weeks.push({ label: start.toLocaleDateString('en-IN',{day:'numeric',month:'short'}), count });
+  }
+  const ctx = document.getElementById('chart-cadence');
+  if (!ctx) return;
+  const cd = getChartDefaults();
+  const tickCol = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#7a7568';
+  chartInstances['cadence'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: weeks.map(w => w.label),
+      datasets: [
+        { label: 'Applications', data: weeks.map(w => w.count), backgroundColor: 'rgba(232,160,64,0.5)', borderColor: 'rgba(232,160,64,0.8)', borderWidth: 1 },
+        { label: 'Target (6)', data: weeks.map(() => 6), type: 'line', borderColor: 'rgba(74,158,122,0.6)', borderDash: [4,4], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: { ...cd, plugins: { legend: { display: true, labels: { color: tickCol, font: { family: "'IBM Plex Mono'", size: 10 }, boxWidth: 12 } } } }
+  });
+}
+
+function renderPieChart() {
+  destroyChart('pie');
+  const pathways = ['Quant','Climate-ESG','Both','(none)'];
+  const data = pathways.map(pw => pw === '(none)'
+    ? appData.filter(r => !r.pathway).length
+    : appData.filter(r => r.pathway === pw).length
+  );
+  const ctx = document.getElementById('chart-pie');
+  if (!ctx) return;
+  const tickCol = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#7a7568';
+  chartInstances['pie'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: pathways, datasets: [{ data, backgroundColor: ['rgba(200,90,58,0.7)','rgba(74,158,122,0.7)','rgba(232,160,64,0.7)','rgba(42,42,36,0.9)'], borderWidth: 0, hoverOffset: 4 }] },
+    options: { plugins: { legend: { display: true, position: 'bottom', labels: { color: tickCol, font: { family: "'IBM Plex Mono'", size: 10 }, boxWidth: 12, padding: 12 } } } }
+  });
+}
+
+function renderDaysTable() {
+  const wrap = document.getElementById('days-table-wrap');
+  if (!wrap) return;
+  // For each stage transition pair, get average days from applied_date
+  const stagePairs = [
+    ['Applied','HR Screen'],
+    ['HR Screen','Technical'],
+    ['Technical','Final Round'],
+    ['Final Round','Offer'],
+  ];
+  // Use activity log data if available — otherwise show placeholder
+  const rows = stagePairs.map(([from, to]) => {
+    const relevant = appData.filter(r => STAGES.indexOf(r.stage) >= STAGES.indexOf(to));
+    return `<tr><td>${from} → ${to}</td><td style="color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px">${relevant.length > 0 ? relevant.length + ' reached' : '—'}</td></tr>`;
+  });
+  wrap.innerHTML = `<table class="days-table">
+    <thead><tr><th>Transition</th><th>Count reached</th></tr></thead>
+    <tbody>${rows.join('')}</tbody>
+  </table>
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--muted);margin-top:10px">Avg days per stage available once you log stage transitions via the activity log.</div>`;
+}
+
+/* ══════════════════════════════════════════
+   TAB 4 — PLAYBOOK
+══════════════════════════════════════════ */
+function renderTab4() {
+  const today   = new Date(); today.setHours(0,0,0,0);
+  const overdue = appData.filter(r => r.next_action_date && new Date(r.next_action_date) < today).length;
+  const banner  = document.getElementById('pb-banner');
+  if (appData.length === 0) {
+    banner.innerHTML = `<div class="no-apps-banner">No applications yet — start from <a href="#" onclick="switchTab(2)" style="color:var(--accent)">Firm Directory</a>.</div>`;
+  } else if (overdue > 0) {
+    banner.innerHTML = `<div class="overdue-banner">⚠ ${overdue} overdue follow-up${overdue>1?'s':''}. <a onclick="switchToOverdue()">Action them →</a></div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+}
+
+function switchToOverdue() {
+  activeFilters = { overdue: true };
+  switchTab(1);
+  setView('list');
+  renderTab1();
+}
+
+/* ══════════════════════════════════════════
+   PLAYBOOK RENDER
+══════════════════════════════════════════ */
+function renderPlaybook() {
+  const sections = getPlaybookSections();
+  const el = document.getElementById('playbook-content');
+  el.innerHTML = sections.map((s, i) => `
+    <div class="pb-section${i===0?' open':''}" id="pb-sec-${i}">
+      <div class="pb-section-header" onclick="togglePbSection(${i})">
+        <span class="pb-sec-num">${String(i+1).padStart(2,'0')}</span>
+        <span class="pb-sec-title">${s.title}</span>
+        <button type="button" class="pb-sec-done-toggle" onclick="event.stopPropagation();togglePbDone(${i})" id="pb-done-${i}">Mark done</button>
+        <span class="pb-toggle-icon">▶</span>
+      </div>
+      <div class="pb-section-body">${s.content}</div>
+    </div>`).join('');
+  restoreChecklist();
+  renderChecklistProgress();
+}
+
+function togglePbSection(i) { document.getElementById('pb-sec-'+i).classList.toggle('open'); }
+
+function togglePbDone(i) {
+  const el  = document.getElementById('pb-sec-'+i);
+  const btn = document.getElementById('pb-done-'+i);
+  el.classList.toggle('done');
+  btn.textContent = el.classList.contains('done') ? 'Mark undone' : 'Mark done';
+  if (el.classList.contains('done') && el.classList.contains('open')) el.classList.remove('open');
+  const done = JSON.parse(localStorage.getItem('pb_done') || '{}');
+  done[i] = el.classList.contains('done');
+  localStorage.setItem('pb_done', JSON.stringify(done));
+}
+
+function restoreChecklist() {
+  const checked = JSON.parse(localStorage.getItem('checklist') || '{}');
+  Object.keys(checked).forEach(k => {
+    if (checked[k]) {
+      const el = document.querySelector(`[data-check="${k}"]`);
+      if (el) el.classList.add('checked');
+    }
+  });
+  const done = JSON.parse(localStorage.getItem('pb_done') || '{}');
+  Object.keys(done).forEach(i => {
+    if (done[i]) {
+      const el  = document.getElementById('pb-sec-'+i);
+      const btn = document.getElementById('pb-done-'+i);
+      if (el)  { el.classList.add('done'); if (el.classList.contains('open')) el.classList.remove('open'); }
+      if (btn) btn.textContent = 'Mark undone';
+    }
+  });
+}
+
+function toggleCheck(k) {
+  const el = document.querySelector(`[data-check="${k}"]`);
+  if (!el) return;
+  el.classList.toggle('checked');
+  const checked = JSON.parse(localStorage.getItem('checklist') || '{}');
+  checked[k] = el.classList.contains('checked');
+  localStorage.setItem('checklist', JSON.stringify(checked));
+  renderChecklistProgress();
+}
+
+// Total checklist items defined in getPlaybookSections — update if items are added/removed
+const CHECKLIST_TOTAL = 15;
+
+function renderChecklistProgress() {
+  const checked = JSON.parse(localStorage.getItem('checklist') || '{}');
+  const done  = Object.values(checked).filter(Boolean).length;
+  // Use DOM count if Playbook has been rendered, fall back to constant
+  const domCount = document.querySelectorAll('[data-check]').length;
+  const all   = domCount > 0 ? domCount : CHECKLIST_TOTAL;
+  const pct   = all > 0 ? Math.round(done/all*100) : 0;
+  const el    = document.getElementById('checklist-progress');
+  if (!el) return;
+  el.innerHTML = `
+    <span class="prog-label">Pre-launch checklist</span>
+    <div class="prog-bar-track"><div class="prog-bar-fill" style="width:${pct}%;background:${pct===100?'var(--green)':'var(--accent)'}"></div></div>
+    <span class="prog-nums">${done}/${all}</span>`;
+}
+
+/* ══════════════════════════════════════════
+   CMD+K PALETTE
+══════════════════════════════════════════ */
+function openCmdPal() {
+  document.getElementById('cmdpal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('cmdpal-input').focus(), 50);
+  renderPalette();
+}
+function closeCmdPal() {
+  document.getElementById('cmdpal-overlay').classList.remove('open');
+  document.getElementById('cmdpal-input').value = '';
+  palActiveIdx = -1; // Bug 5 fix: reset cursor state on close
+}
+
+function renderPalette() {
+  const q   = (document.getElementById('cmdpal-input').value||'').toLowerCase();
+  const res = document.getElementById('cmdpal-results');
+  const actions = [
+    { icon:'+', label:'Add new application', sub:'', action:'openAddModal()' },
+    { icon:'⊞', label:'Switch to Kanban view', sub:'Tab 1', action:"switchTab(1);setView('kanban')" },
+    { icon:'≡', label:'Switch to List view',   sub:'Tab 1', action:"switchTab(1);setView('list')" },
+    { icon:'⊕', label:'Add new firm to directory', sub:'', action:'openFirmModal()' },
+    { icon:'↓', label:'Export CSV',            sub:'Current filter', action:'exportCSV()' },
+  ];
+
+  let html = '';
+
+  if (!q) {
+    // Quick actions
+    html += `<div class="pal-group-label">Quick Actions</div>`;
+    html += actions.map(a => `<div class="pal-item" onclick="${a.action};closeCmdPal()"><span class="pal-icon2">${a.icon}</span><span class="pal-label">${a.label}</span><span class="pal-sub">${a.sub}</span></div>`).join('');
+    // Recent applications
+    const recent = appData.slice(0,5);
+    if (recent.length) {
+      html += `<div class="pal-group-label">Recent Applications</div>`;
+      html += recent.map(r => `<div class="pal-item" onclick="openEditModal(${r.id});closeCmdPal()"><span class="pal-icon2">◎</span><span class="pal-label">${r.firm}</span><span class="pal-sub">${r.stage}</span></div>`).join('');
+    }
+  } else {
+    // Search apps
+    const matchApps = appData.filter(r => [r.firm,r.role,r.team].join(' ').toLowerCase().includes(q)).slice(0,6);
+    // Search firms
+    const matchFirms = firmsData.filter(f => [f.name,f.team].join(' ').toLowerCase().includes(q)).slice(0,4);
+    // Filter actions
+    const matchActions = actions.filter(a => a.label.toLowerCase().includes(q));
+
+    if (matchApps.length) {
+      html += `<div class="pal-group-label">Applications</div>`;
+      html += matchApps.map(r => `<div class="pal-item" onclick="openEditModal(${r.id});closeCmdPal()"><span class="pal-icon2">◎</span><span class="pal-label">${r.firm} — ${r.role}</span><span class="pal-sub">${r.stage}</span></div>`).join('');
+    }
+    if (matchFirms.length) {
+      html += `<div class="pal-group-label">Firms</div>`;
+      html += matchFirms.map(f => `<div class="pal-item" onclick="closeCmdPal();switchTab(2)"><span class="pal-icon2">⬡</span><span class="pal-label">${f.name}</span><span class="pal-sub">${f.segment||''}</span></div>`).join('');
+    }
+    if (matchActions.length) {
+      html += `<div class="pal-group-label">Actions</div>`;
+      html += matchActions.map(a => `<div class="pal-item" onclick="${a.action};closeCmdPal()"><span class="pal-icon2">${a.icon}</span><span class="pal-label">${a.label}</span></div>`).join('');
+    }
+    if (!matchApps.length && !matchFirms.length && !matchActions.length) {
+      html = `<div class="pal-empty">No results for "${q}"</div>`;
+    }
+  }
+  res.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════ */
+function launchConfetti() {
+  const colours = ['#e8a040','#4a9e7a','#378add','#ef9f27','#c85a3a'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random()*100}vw;
+      top: -10px;
+      background: ${colours[Math.floor(Math.random()*colours.length)]};
+      animation-duration: ${1.5 + Math.random()*2}s;
+      animation-delay: ${Math.random()*0.5}s;
+      transform: rotate(${Math.random()*360}deg);
+      width: ${6+Math.random()*6}px;
+      height: ${6+Math.random()*6}px;
+    `;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3500);
+  }
+  showToast('🎉 Offer received! Congratulations!', 'success');
+}
+
+/* ══════════════════════════════════════════
+   MOBILE SIDEBAR
+══════════════════════════════════════════ */
+function toggleMobileSidebar() {
+  const sidebar   = document.getElementById('sidebar');
+  const backdrop  = document.getElementById('sidebar-backdrop');
+  const isOpen    = sidebar.classList.contains('mobile-open');
+  if (isOpen) {
+    sidebar.classList.remove('mobile-open');
+    backdrop.classList.remove('visible');
+  } else {
+    sidebar.classList.remove('hidden');
+    sidebar.classList.add('mobile-open');
+    backdrop.classList.add('visible');
+  }
+}
+
+/* ══════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName);
+
+  // Cmd/Ctrl+K → palette
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    const palOpen = document.getElementById('cmdpal-overlay').classList.contains('open');
+    if (palOpen) closeCmdPal(); else openCmdPal();
+    return;
+  }
+  // Cmd/Ctrl+S → save modal
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    e.preventDefault();
+    if (document.getElementById('app-modal-overlay').classList.contains('open')) {
+      const btn = document.getElementById('modal-save-btn');
+      if (!btn.disabled) saveApplication();
+    }
+    return;
+  }
+  // Escape → close any open overlay
+  if (e.key === 'Escape') {
+    if (document.getElementById('cmdpal-overlay').classList.contains('open'))     { closeCmdPal(); return; }
+    if (document.getElementById('firm-modal-overlay').classList.contains('open')) { closeFirmModal(); return; }
+    if (document.getElementById('app-modal-overlay').classList.contains('open'))  { closeModal(); return; }
+  }
+  // N → add application (when not in input)
+  if (e.key === 'n' && !inInput && !document.querySelector('.modal-overlay.open')) {
+    openAddModal();
+  }
+  // Arrow keys in palette
+  if (document.getElementById('cmdpal-overlay').classList.contains('open')) {
+    const items = document.querySelectorAll('.pal-item');
+    if (e.key === 'ArrowDown') { palActiveIdx = Math.min(palActiveIdx+1, items.length-1); items.forEach((el,i)=>el.classList.toggle('active',i===palActiveIdx)); }
+    if (e.key === 'ArrowUp')   { palActiveIdx = Math.max(palActiveIdx-1, 0);             items.forEach((el,i)=>el.classList.toggle('active',i===palActiveIdx)); }
+    if (e.key === 'Enter' && palActiveIdx >= 0 && items[palActiveIdx]) items[palActiveIdx].click();
+  }
+});
+
+/* ══════════════════════════════════════════
+   PLAYBOOK CONTENT
+══════════════════════════════════════════ */
+function getPlaybookSections() {
+  return [
+    {
+      title: "Building Your Documents",
+      content: `<div class="pb-steps">
+        <div class="pb-step"><div class="pb-step-num">01</div><div class="pb-step-content">
+          <h3>Two CV versions — CV-Q and CV-C</h3>
+          <p>Build two identical-length CVs from the same master document. CV-Q leads with quantitative risk projects. CV-C leads with climate and sustainability projects.</p>
+          <div class="detail-panel"><strong>CV-Q order:</strong> Credit Scorecard (WoE logistic, 307K apps, Gini 45.2%) → GARCH-VaR (Basel backtested, persistence 0.915) → Options Pricing → TCFD Portfolio Study → MicroSave internship<br><br><strong>CV-C order:</strong> MicroSave internship (UNDP CAFS, Scope 3 GHG) → TCFD/NGFS Physical Risk Study (Climate VaR 5.97%–8.96%) → Credit Scorecard → GARCH-VaR</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">02</div><div class="pb-step-content">
+          <h3>CV Formatting Rules for India Finance</h3>
+          <div class="detail-panel">• <strong>Length:</strong> 1 page for fresh graduates. GCC HR screeners routinely discard 2-page CVs from fresh graduates.<br>• <strong>Format:</strong> Clean reverse-chronological. No photos, no objective statement. Date format: Month YYYY.<br>• <strong>Quantify everything:</strong> "Built WoE logistic scorecard on 307,000 loan applications; Gini 45.2%, calibrated with Platt scaling" — not "Developed a logistic regression model."<br>• <strong>ATS-proof:</strong> Save as PDF. Standard section headings. Avoid tables inside PDF.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">03</div><div class="pb-step-content">
+          <h3>Cover Letter Architecture</h3>
+          <div class="detail-panel"><strong>Paragraph 1 — The hook:</strong> Identify the specific team and why the role fits. Reference something specific about the firm.<br><br><strong>Paragraph 2 — The evidence:</strong> One or two specific project outputs that match the role. Lead with metrics.<br><br><strong>Paragraph 3 — The close:</strong> Express genuine interest in the firm specifically.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">04</div><div class="pb-step-content">
+          <h3>LinkedIn Architecture</h3>
+          <div class="detail-panel">• <strong>Headline:</strong> "Quantitative Finance | Credit Risk · Market Risk · Climate-ESG Analytics | Python · statsmodels · NGFS | MSE · IIT Madras"<br>• <strong>About:</strong> 3-sentence professional positioning statement covering quant + climate profile.<br>• <strong>Featured:</strong> Pin GitHub repo for credit scorecard or TCFD project.<br>• <strong>Open to Work:</strong> Set to "Recruiters only."</div>
+        </div></div>
+      </div>`
+    },
+    {
+      title: "Where and How to Find Roles",
+      content: `<table class="pb-table">
+        <thead><tr><th>Channel</th><th>Best For</th><th>How to Use It</th><th>Rating</th></tr></thead>
+        <tbody>
+          <tr><td>LinkedIn Jobs</td><td>GCCs, Big 4, Rating agencies</td><td>Set alerts: "quantitative analyst India", "credit risk analyst India", "climate risk analyst India". Apply within 24 hours.</td><td style="color:var(--green)">★★★★★</td></tr>
+          <tr><td>Company portals</td><td>GCCs (Goldman, JPM, Wells)</td><td>Bookmark direct careers pages. Some roles don't appear on LinkedIn aggregators.</td><td style="color:var(--green)">★★★★★</td></tr>
+          <tr><td>Naukri.com</td><td>Indian banks, NBFCs, ICRA</td><td>Upload both CV versions. Set alerts. Indian banks post primarily here.</td><td style="color:var(--accent)">★★★★☆</td></tr>
+          <tr><td>LinkedIn outreach</td><td>Warm applications, referrals</td><td>Search "[Firm] + credit risk analyst + India" → filter current employees 2–4 years in → personalised connection request.</td><td style="color:var(--green)">★★★★★</td></tr>
+          <tr><td>MSE placements</td><td>Structured first-time hiring</td><td>Many GCCs run campus drives. Lowest-friction channel — use it fully.</td><td style="color:var(--green)">★★★★★</td></tr>
+          <tr><td>MicroSave network</td><td>DFIs, NGOs, climate consulting</td><td>Tell your supervisor directly. Ask for intros to IFC, UNDP, ADB contacts.</td><td style="color:var(--green)">★★★★★</td></tr>
+        </tbody>
+      </table>
+      <div class="callout note" style="margin-top:14px"><strong>The 80/20 Rule:</strong> 80% of sourcing time on LinkedIn direct applications + outreach. 20% on everything else.</div>`
+    },
+    {
+      title: "LinkedIn & Email Outreach Scripts",
+      content: `
+        <div class="script-block">
+          <div class="script-header"><span class="script-label">Script A · LinkedIn Connection Request</span><span class="script-ctx">Under 300 chars</span></div>
+          <div class="script-body">Hi [Name] — <strong>I'm Sai Prakash, MA Applied Quantitative Finance (MSE) + DS (IIT Madras).</strong> Targeting [Firm]'s [Team] and your profile looks like exactly the work I'm building toward. Would appreciate a 15-minute chat. Happy to connect either way.</div>
+          <div class="script-note">// No flattery. No CV attached. Direct ask.</div>
+        </div>
+        <div class="script-block">
+          <div class="script-header"><span class="script-label">Script B · Follow-Up After Acceptance</span><span class="script-ctx">Send within 24hrs</span></div>
+          <div class="script-body">Thanks for connecting, [Name]. <strong>Quick context:</strong> I finished MA Applied Quantitative Finance (MSE) + MicroSave internship on a UNDP-funded climate adaptation finance study. My quant work: WoE credit scorecards, ARIMA-GARCH-VaR, TCFD climate risk quantification. <strong>Open to a 15-minute call this week?</strong></div>
+          <div class="script-note">// Brief. One specific ask. Nothing attached.</div>
+        </div>
+        <div class="script-block">
+          <div class="script-header"><span class="script-label">Script C · Cold Email to Hiring Manager</span><span class="script-ctx">For DFIs, consulting</span></div>
+          <div class="script-body"><strong>Subject: Application — [Role] | Quantitative Finance & Climate Risk | Sai Prakash (MSE, IIT Madras)</strong><br><br>Dear [Name],<br><br>I'm writing to express strong interest in [role] at [Firm]. MA Applied Quantitative Finance from MSE, with a MicroSave internship on a UNDP climate adaptation finance study.<br><br>My work spans: credit risk modelling (WoE scorecard, 307K applications, Gini 45.2%), ARIMA-GARCH VaR (Basel backtested, persistence 0.915), and TCFD physical climate risk quantification (NGFS scenarios, Climate VaR 5.97%–8.96%).<br><br>[Firm]'s [team] stood out because [one specific reason]. CV attached.<br><br>Best regards, Sai Prakash</div>
+          <div class="script-note">// Subject line format matters — include name and institutions.</div>
+        </div>
+        <div class="script-block">
+          <div class="script-header"><span class="script-label">Script D · MicroSave Supervisor Referral</span><span class="script-ctx">Direct conversation</span></div>
+          <div class="script-body">"[Manager], I really valued the UNDP climate adaptation study and MFI risk datasets work. As I finish my degree, I wanted to reach out directly before applying through portals. I'm targeting IFC, UNDP, NaBFID, ADB, and CRISIL's sustainability practice. <strong>Would you be comfortable either considering me at MicroSave, or connecting me with anyone in your network?</strong>"</div>
+          <div class="script-note">// Ask for two things — conversion + referrals. People find it easier to say yes to one.</div>
+        </div>`
+    },
+    {
+      title: "The Application Framework",
+      content: `<div class="callout note"><strong>Core Principle:</strong> Every application should take 20–40 minutes. Not 2 minutes (spray-and-pray) and not 3 hours (over-tailored paralysis).</div>
+      <div class="pb-steps" style="margin-top:18px">
+        <div class="pb-step"><div class="pb-step-num">A</div><div class="pb-step-content">
+          <h3>Before You Apply (5–10 min)</h3>
+          <div class="detail-panel">1. Read the JD carefully once. Highlight: specific team, 2–3 technical skills mentioned first, any frameworks named (Basel, IFRS 9, NGFS).<br>2. Search LinkedIn for the firm + team. Find 2–3 people currently in that role.<br>3. Decide CV-Q or CV-C.<br>4. Check if you have a warm contact. If yes, reach out before applying.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">B</div><div class="pb-step-content">
+          <h3>The Application (10–15 min)</h3>
+          <div class="detail-panel">• Submit through two channels where possible: company portal AND LinkedIn.<br>• If the JD mentions specific tools (Aladdin, Python, Bloomberg), use those exact words in your CV.<br>• Paste the cover letter in the "additional information" box, not just as attachment.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">C</div><div class="pb-step-content">
+          <h3>After You Apply (5–10 min)</h3>
+          <div class="detail-panel">• Log it in Pipeline immediately.<br>• If you found a person at the firm, send a LinkedIn connection request the same day.<br>• Set a follow-up reminder for Day 10.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">D</div><div class="pb-step-content">
+          <h3>Cadence and Volume</h3>
+          <div class="detail-panel"><strong>Target:</strong> 5–8 high-quality applications per week during Weeks 3–8.<br><br>Week 3–4: Tier 1 GCCs + CRISIL + MicroSave return<br>Week 5–6: Big 4 + MSCI + Moody's + Indian banks<br>Week 7–8: Tier 2 GCCs + NBFCs + DFIs</div>
+          <div class="detail-panel red"><strong>Common mistake:</strong> Applying to 40+ roles in week 1 and then having nothing left. Stagger so you always have new irons in the fire.</div>
+        </div></div>
+      </div>`
+    },
+    {
+      title: "8-Week Campaign Timeline",
+      content: `<div class="timeline">
+        <div class="tl-item"><div class="tl-dot active"></div><div class="tl-week">Week 1–2 · Prepare</div><div class="tl-task"><strong>Build the foundation.</strong> Finalise CV-Q and CV-C. Write 3 cover letter templates. Set up LinkedIn. Create tracker. Research Tier 1 targets. Reach out to MicroSave supervisor. Set up Naukri profile.</div></div>
+        <div class="tl-item"><div class="tl-dot active"></div><div class="tl-week">Week 3–4 · Tier 1 Applications</div><div class="tl-task"><strong>Launch primary applications.</strong> Goldman Sachs, JPMorgan, Barclays, HSBC, Wells Fargo, CRISIL. 5–8 apps/week. LinkedIn outreach to 2–3 people per firm simultaneously.</div></div>
+        <div class="tl-item"><div class="tl-dot"></div><div class="tl-week">Week 5–6 · Tier 1B + Consulting</div><div class="tl-task"><strong>Broaden the funnel.</strong> S&P Global, MSCI, Moody's, EY CCaSS, Deloitte, PwC, HDFC, ICICI, SBI. Technical prep intensifies — expect first technical screens.</div></div>
+        <div class="tl-item"><div class="tl-dot"></div><div class="tl-week">Week 7–8 · Tier 2 + DFIs</div><div class="tl-task"><strong>Maintain pipeline health.</strong> Deutsche Bank, UBS, BNP, Bajaj Finance, NaBFID, IFC, NABARD. Follow up on Week 3–4 applications that haven't responded.</div></div>
+        <div class="tl-item"><div class="tl-dot green"></div><div class="tl-week">Week 9+ · Convert</div><div class="tl-task"><strong>Interview execution and negotiation.</strong> Keep applying until you have a signed offer — processes can collapse suddenly.</div></div>
+      </div>`
+    },
+    {
+      title: "HR Screening Calls",
+      content: `<div class="qa-list">
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Tell me about yourself."</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge hr">HR</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>Script:</strong> "I'm a quantitative finance graduate from MSE completing a data science degree at IIT Madras. My work is at the intersection of credit risk, market risk, and climate finance. I've built a production-grade credit scorecard on 300,000+ loan applications, developed ARIMA-GARCH-VaR models with Basel-aligned backtesting, and completed a TCFD physical climate risk quantification study using NGFS scenarios. Most recently I did a research internship at MicroSave on a UNDP climate adaptation finance study. I'm looking for a role in [credit risk analytics / climate risk / model validation] where I can apply that quantitative work in a live financial context."</p><div class="qa-framework">// Practise until it sounds natural, not rehearsed. Under 90 seconds.</div></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Why this firm specifically?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge hr">HR</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p>A generic answer ("great brand," "learning opportunities") signals you haven't done homework. For CRISIL: "Your climate physical risk analytics practice is one of the few in India working on NGFS-scenario-based methodology at the asset level — exactly what I've been building in my own research."</p></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"What are your salary expectations?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge hr">HR</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>If asked early:</strong> "I'm keeping an open mind and want to understand the full role before discussing compensation. Could you share the band?"<br><br><strong>If forced:</strong> GCC analyst Bangalore/Hyderabad: ₹8–14 LPA. Indian private banks: ₹7–12 LPA. Big 4: ₹7–10 LPA. MSCI/Moody's: ₹8–13 LPA. DFIs: ₹6–10 LPA.</p><div class="qa-framework">// Always give a range. The bottom of your range is your walk-away floor.</div></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Do you have other offers / what's your timeline?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge hr">HR</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>If you have other processes:</strong> "I'm in active conversations with a few firms and expecting to hear back in the next few weeks. [This firm] is one of my higher priorities."<br><br><strong>If you don't:</strong> "I'm being selective — [this firm] is a priority target. I'm looking to transition within the next couple of months."</p><div class="qa-framework">// Never lie about having an offer. But "other processes" is true even if early-stage.</div></div></div>
+      </div>`
+    },
+    {
+      title: "Technical Interview Q&A",
+      content: `<div class="qa-list">
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Walk me through your credit scorecard from raw data to a PD output."</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge tech">Technical</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>1. Data prep:</strong> Feature selection, missing value treatment, outlier handling on 307K applications.<br><strong>2. WoE transformation:</strong> WoE = ln(Distribution of Events / Distribution of Non-Events) per bin. IV > 0.02 useful, > 0.5 suspicious.<br><strong>3. Logistic regression:</strong> Why not tree-based? Interpretability, regulatory requirement under Basel, WoE-transformed variables satisfy logistic assumptions.<br><strong>4. Platt scaling:</strong> Raw logistic output may not be well-calibrated — Platt scaling fits a sigmoid to produce reliable PD estimates.<br><strong>5. Validation:</strong> Gini = 2×AUC−1 = 45.2%. K-S statistic. PSI for monitoring.</p><div class="qa-framework">// Common follow-up: "What would you change?" Honest answer: "Segmented models by loan type, add behaviour data if available."</div></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Explain your GARCH model — what does persistence of 0.915 mean?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge tech">Technical</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>GARCH(1,1):</strong> σ²_t = ω + α·ε²_{t-1} + β·σ²_{t-1}. Persistence = α + β = 0.915. A volatility shock decays slowly — roughly half-life of ~8 days. High persistence means conditional VaR remains elevated longer after a shock, leading to higher capital requirements vs constant-volatility assumptions.<br><br><strong>Basel backtest:</strong> Kupiec test for unconditional coverage. Christoffersen test for independence. At 99% VaR, expect ~2.5 exceptions per year on 252 trading days.</p><div class="qa-framework">// Extension: EGARCH for leverage effects, GJR-GARCH for asymmetry, GARCH-EVT for fat tails relevant to ES under Basel IV.</div></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"How did you compute Climate VaR in your TCFD project?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge clim">Climate</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>Physical risk pathway:</strong> Map each stock to physical assets. Use NGFS scenario outputs (RCP 2.6, RCP 8.5) for hazard projections at asset location level. Convert hazard exposure to financial impact via damage functions. Discount to present value. Aggregate with correlation assumptions.<br><br><strong>Result:</strong> Climate VaR 5.97%–8.96% = expected portfolio loss from physical climate risk under stated scenario horizon. Range reflects scenario uncertainty.</p><div class="qa-framework">// Honesty: "Main limitation is reliance on global hazard databases rather than downscaled India-specific projections."</div></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"What is IFRS 9 and how does it differ from IAS 39?"</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge tech">Technical</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><p><strong>IAS 39 (old):</strong> Incurred loss model — provision only when a loss event has occurred. Criticised post-2008 for being backward-looking.<br><br><strong>IFRS 9 (current):</strong> Expected Credit Loss — forward-looking. Stage 1 (performing, 12-month ECL), Stage 2 (significant credit risk increase, lifetime ECL), Stage 3 (credit-impaired, lifetime ECL). ECL = PD × LGD × EAD × Discount factor.<br><br><strong>For modellers:</strong> IFRS 9 requires point-in-time PD models (not through-the-cycle). Your WoE scorecard produces a point-in-time PD — right for IFRS 9 Stage allocation.</p></div></div>
+        <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)"><span>"Write a Python function to calculate rolling VaR."</span><div style="display:flex;align-items:center;gap:8px"><span class="qa-badge tech">Technical</span><span class="qa-arrow">▶</span></div></div><div class="qa-a"><code class="code-block">import numpy as np
+import pandas as pd
+
+def rolling_var(returns: pd.Series, window: int = 252,
+                confidence: float = 0.99) -> pd.Series:
+    """Historical simulation VaR. Returns positive number (loss convention)."""
+    return returns.rolling(window).quantile(1 - confidence) * -1
+
+def parametric_var(returns: pd.Series, window: int = 252,
+                   confidence: float = 0.99) -> pd.Series:
+    from scipy.stats import norm
+    roll_mean = returns.rolling(window).mean()
+    roll_std  = returns.rolling(window).std()
+    z = norm.ppf(1 - confidence)
+    return -(roll_mean + z * roll_std)</code></div></div>
+      </div>`
+    },
+    {
+      title: "Behavioural & Fit Questions",
+      content: `<p style="color:var(--text2);margin-bottom:12px;font-size:13px">Use <strong>STAR</strong> for every behavioural answer: <strong>S</strong>ituation → <strong>T</strong>ask → <strong>A</strong>ction → <strong>R</strong>esult. Keep to 90–120 seconds. Prepare 6–8 STAR stories adaptable across questions.</p>
+      <div class="two-col">
+        <div class="pb-card amber"><h4>Your STAR Story Bank</h4><ul>
+          <li><strong>Credit scorecard project:</strong> Large dataset, methodology choice, validation. Use for: analytical rigour, problem-solving.</li>
+          <li><strong>TCFD/NGFS project:</strong> Self-directed research, novel methodology. Use for: initiative, intellectual curiosity.</li>
+          <li><strong>MicroSave internship:</strong> Real stakeholders, UNDP deliverables. Use for: teamwork, dealing with imperfect data.</li>
+          <li><strong>RICE IAM simulation:</strong> Complex modelling, Pyomo/IPOPT. Use for: technical depth, advanced tools.</li>
+          <li><strong>Options pricing from first principles:</strong> NSE IV smile. Use for: self-motivated learning.</li>
+        </ul></div>
+        <div class="pb-card green"><h4>Most Common Questions</h4><ul>
+          <li>"Describe a time you worked with messy data."</li>
+          <li>"Tell me about a project where you learned a new skill quickly."</li>
+          <li>"Give an example of a time you disagreed with an approach."</li>
+          <li>"Describe explaining a technical concept to a non-technical audience."</li>
+          <li>"What's the most complex quantitative problem you've solved?"</li>
+          <li>"Where do you see yourself in 3–5 years?"</li>
+        </ul></div>
+      </div>
+      <div class="script-block" style="margin-top:18px">
+        <div class="script-header"><span class="script-label">"Where do you see yourself in 3–5 years?"</span><span class="script-ctx">Works for both pathways</span></div>
+        <div class="script-body">"In three to five years, I want to be doing technically deep work at the intersection of quantitative risk and climate-adjusted finance — <strong>building models that help financial institutions actually price and manage climate risk, not just disclose it.</strong> In the near term, I want to deepen my credit and market risk technical skills. I see [this role] as the right technical foundation for that trajectory."</div>
+        <div class="script-note">// Signals ambition without being threatening. Shows career architecture thinking.</div>
+      </div>
+      <div class="callout warn" style="margin-top:14px"><strong>Questions to Ask:</strong> "What does success look like in the first 6 months?" / "How does the India team collaborate with global?" / "What's the most interesting problem the team is working on?" / "What do you wish you'd known before joining?"</div>`
+    },
+    {
+      title: "Negotiation Framework",
+      content: `<div class="pb-steps">
+        <div class="pb-step"><div class="pb-step-num">N1</div><div class="pb-step-content">
+          <h3>Never Accept or Decline on the Call</h3>
+          <div class="detail-panel">"Thank you — I'm genuinely excited about this. I'd like to review the full written offer and get back to you by [specific date, 3–5 business days]. Is that timeline workable?"</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">N2</div><div class="pb-step-content">
+          <h3>What's Actually Negotiable</h3>
+          <div class="detail-panel"><strong>GCC analyst roles:</strong> Base salary has some flex (5–15%). Joining bonus is often most negotiable.<br><br><strong>Big 4:</strong> Grade/title can sometimes be negotiated (Analyst 2 vs Analyst 1) — affects promotion timeline significantly.<br><br><strong>Indian banks / DFIs:</strong> Less base flex, but location, title, and start date are often flexible.</div>
+        </div></div>
+        <div class="pb-step"><div class="pb-step-num">N3</div><div class="pb-step-content">
+          <h3>The Counter-Offer Script</h3>
+          <div class="detail-panel">"Having reviewed the full package, I was hoping we could discuss the base. Given my background — two complementary degrees, production-grade project work, UNDP internship — and market range I've seen, could we land at [₹X] rather than [offered amount]?"<br><br>— If no: "Could we look at a joining bonus or earlier performance review at 6 months?"</div>
+          <div class="detail-panel red"><strong>Competing offer leverage:</strong> Only use if it's real. Fabricating an offer is discoverable and ends your candidacy.</div>
+        </div></div>
+      </div>`
+    },
+    {
+      title: "Pre-Launch Checklist",
+      content: `<p style="color:var(--text2);margin-bottom:14px;font-size:13px">Check these off before sending your first application. State saves across page reloads.</p>
+      <div class="checklist">
+        ${[
+          ['cl1','CV-Q finalised (1 page, quant projects lead, ATS-safe PDF)','pt-crit'],
+          ['cl2','CV-C finalised (1 page, climate projects lead, ATS-safe PDF)','pt-crit'],
+          ['cl3','LinkedIn profile updated (headline, about, featured project pinned)','pt-crit'],
+          ['cl4','Naukri.com profile live with CV uploaded','pt-crit'],
+          ['cl5','Pipeline tracker set up and working','pt-crit'],
+          ['cl6','MicroSave supervisor conversation had — referral/conversion ask made','pt-crit'],
+          ['cl7','3 cover letter templates written (GCC quant / rating agency / DFI)','pt-high'],
+          ['cl8','Job alerts set on LinkedIn + Naukri (quantitative analyst, credit risk, climate risk, ESG analyst, model validation — India)','pt-high'],
+          ['cl9','GitHub or portfolio link clean and project-documented','pt-high'],
+          ['cl10','STAR stories prepared for 5 core behavioural questions','pt-high'],
+          ['cl11','Technical prep: can explain every line of credit scorecard and GARCH model without notes','pt-crit'],
+          ['cl12','Market salary research done: know ₹X–Y band for target roles in each city','pt-high'],
+          ['cl13','Referees identified and briefed','pt-low'],
+          ['cl14','GARP FRM Part 1 registration considered','pt-low'],
+          ['cl15','GARP SCR registration considered (SBI SCO, CRISIL climate, MSCI)','pt-low'],
+        ].map(([k,text,cls]) => `
+          <div class="check-item" data-check="${k}" onclick="toggleCheck('${k}')">
+            <div class="check-box"></div>
+            <span class="ci-text">${text}</span>
+            <span class="priority-tag ${cls}">${cls==='pt-crit'?'Critical':cls==='pt-high'?'High':'Good to Have'}</span>
+          </div>`).join('')}
+      </div>
+      <div class="callout tip" style="margin-top:22px"><strong>One final principle:</strong> Run the search as a system, not a series of desperate individual tries. Track everything. Follow up on everything. Treat every rejection as a data point. Your profile — MSE + IIT Madras + scorecard + GARCH-VaR + TCFD + MicroSave/UNDP — is genuinely rare for 2026 India. The job is execution.</div>`
+    }
+  ];
+}
+
+function toggleQA(q) { q.parentElement.classList.toggle('open'); }
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+function showToast(msg, type='info') {
+  const t   = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+/* ══════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   CSV EXPORT
+══════════════════════════════════════════ */
+function exportCSV() {
+  const data = appData; // always export full dataset
+  const cols = ['id','firm','role','team','city','pathway','cv_version','stage',
+                'applied_date','next_action_date','next_action','contact_name',
+                'salary_range','rejection_reason','offer_amount','counter_amount',
+                'final_salary','notes'];
+  const esc  = v => v == null ? '' : '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [cols.join(','), ...data.map(r => cols.map(c => esc(r[c])).join(','))];
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `pipeline_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`Exported ${data.length} rows`, 'success');
+}
+
+/* ══════════════════════════════════════════
+   DUPLICATE APPLICATION
+══════════════════════════════════════════ */
+let _duplicating = false;
+async function duplicateApp(id) {
+  if (_duplicating) return;
+  _duplicating = true;
+  const src = appData.find(r => r.id === id);
+  if (!src) { _duplicating = false; return; }
+  const payload = {
+    firm:             src.firm,
+    role:             src.role,
+    team:             src.team            || null,
+    city:             src.city            || null,
+    cv_version:       src.cv_version      || null,
+    pathway:          src.pathway         || null,
+    stage:            'Researching',
+    applied_date:     null,
+    next_action_date: null,
+    next_action:      null,
+    contact_name:     src.contact_name    || null,
+    contact_url:      src.contact_url     || null,
+    salary_range:     src.salary_range    || null,
+    notes:            src.notes ? `[Copy] ${src.notes}` : null,
+    rejection_reason: null,
+    offer_amount:     null,
+    counter_amount:   null,
+    final_salary:     null,
+  };
+  try {
+    const { data, error } = await db.from('applications').insert([payload]).select();
+    if (error) throw error;
+    await db.from('activity_log').insert([{
+      application_id: data[0].id,
+      event_type: 'created',
+      new_value: `Duplicate of ${src.firm}`
+    }]);
+    showToast(`Duplicated — ${src.firm} added as Researching`, 'success');
+    await loadApps();
+    renderAll();
+  } catch(e) {
+    showToast('Duplicate failed: ' + e.message, 'error');
+  } finally {
+    _duplicating = false;
+  }
+}
+
+/* ══════════════════════════════════════════
+   THEME TOGGLE
+══════════════════════════════════════════ */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+  // Re-render charts so they pick up new CSS variable values
+  if (Object.keys(chartInstances).length > 0) renderAnalytics();
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', next);
+  applyTheme(next);
+}
+
+// Apply saved theme immediately on load (before init)
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  applyTheme(saved);
+})();
+
+/* ══════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════ */
+// Username → email map. Add more entries here if ever needed.
+const USERNAME_MAP = {
+  'imsaichauhan': 'imsaichauhan@gmail.com',
+};
+
+function resolveEmail(input) {
+  const lower = input.toLowerCase().trim();
+  return USERNAME_MAP[lower] || input; // fall back to raw input (allows email login too)
+}
+
+function clearAuthFields() {
+  document.getElementById('auth-email').value    = '';
+  document.getElementById('auth-password').value = '';
+  clearAuthError();
+}
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function clearAuthError() {
+  const el = document.getElementById('auth-error');
+  el.textContent = '';
+  el.classList.remove('visible');
+}
+
+async function handleSignIn() {
+  const raw      = document.getElementById('auth-email').value.trim();
+  const email    = resolveEmail(raw);
+  const password = document.getElementById('auth-password').value;
+  if (!email || !password) { showAuthError('Please enter your email and password.'); return; }
+  clearAuthError();
+  const btn = document.getElementById('auth-signin-btn');
+  btn.classList.add('loading'); btn.disabled = true;
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  btn.classList.remove('loading'); btn.disabled = false;
+  if (error) showAuthError(error.message);
+  // Success is handled by onAuthStateChange below
+}
+
+async function handleSignOut() {
+  await db.auth.signOut();
+  clearAuthFields();
+  // onAuthStateChange will show the overlay again
+}
+
+// Single source of truth — fires on page load with existing session, and on every sign-in/out
+db.auth.onAuthStateChange(async (event, session) => {
+  if (session?.user) {
+    // Authenticated — hide overlay, show app
+    document.getElementById('auth-overlay').classList.add('hidden');
+    document.getElementById('signout-btn').style.display = '';
+    // Only boot the app once per session load
+    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+      await init();
+    }
+  } else {
+    // Not authenticated — show overlay, clear state
+    document.getElementById('auth-overlay').classList.remove('hidden');
+    document.getElementById('signout-btn').style.display = 'none';
+    appData   = [];
+    firmsData = [];
+  }
+});
+</script>
+</body>
+</html>
