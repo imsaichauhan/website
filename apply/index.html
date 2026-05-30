@@ -2417,7 +2417,16 @@ td select {
 const { createClient } = supabase;
 const db = createClient(
   'https://rfzniefdkcbsbeeyelyj.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmem5pZWZka2Nic2JlZXllbHlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxMDYxNzIsImV4cCI6MjA5NTY4MjE3Mn0.lF9LUQcB8sp7AFbhU0QkqUZgXxhveBDaoEsH2yHDt-Y'
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmem5pZWZka2Nic2JlZXllbHlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxMDYxNzIsImV4cCI6MjA5NTY4MjE3Mn0.lF9LUQcB8sp7AFbhU0QkqUZgXxhveBDaoEsH2yHDt-Y',
+  {
+    auth: {
+      persistSession: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage,
+      storageKey: 'pipeline-auth',
+      autoRefreshToken: true,
+    }
+  }
 );
 
 /* ══════════════════════════════════════════
@@ -4170,16 +4179,15 @@ async function handleSignOut() {
 
 // Single source of truth — fires on page load with existing session, and on every sign-in/out
 db.auth.onAuthStateChange(async (event, session) => {
+  console.log('[Auth]', event, session?.user?.email ?? 'no user');
   if (session?.user) {
-    // Authenticated — hide overlay, show app
     document.getElementById('auth-overlay').classList.add('hidden');
     document.getElementById('signout-btn').classList.remove('signout-hidden');
-    // Boot the app whenever we have a session but no data yet (covers all event types)
-    if (appData.length === 0) {
+    // Always init on sign-in; on token refresh only if data is missing
+    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || appData.length === 0) {
       await init();
     }
   } else {
-    // Not authenticated — show overlay, clear state
     document.getElementById('auth-overlay').classList.remove('hidden');
     document.getElementById('signout-btn').classList.add('signout-hidden');
     appData   = [];
