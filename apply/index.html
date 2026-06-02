@@ -2657,7 +2657,7 @@ function getFiltered() {
   const pw   = document.getElementById('sb-pathway').value;
   const city = document.getElementById('sb-city').value;
   if (activeFilters.stage)   data = data.filter(r => r.stage === activeFilters.stage);
-  if (activeFilters.overdue) { const today = new Date(); today.setHours(0,0,0,0); data = data.filter(r => r.next_action_date && new Date(r.next_action_date) < today); }
+  if (activeFilters.overdue) { const today = new Date(); today.setHours(0,0,0,0); data = data.filter(r => r.next_action_date && parseLocalDate(r.next_action_date) < today); }
   if (q)    data = data.filter(r => [r.firm,r.role,r.team,r.notes].join(' ').toLowerCase().includes(q));
   if (pw)   data = data.filter(r => r.pathway === pw);
   if (city) data = data.filter(r => r.city === city);
@@ -3550,7 +3550,7 @@ function renderCadenceChart() {
     const end   = new Date(start); end.setDate(start.getDate() + 7);
     const count = appData.filter(r => {
       if (!r.applied_date) return false;
-      const d = new Date(r.applied_date);
+      const d = parseLocalDate(r.applied_date);
       return d >= start && d < end;
     }).length;
     const _sd=start,_sdD=String(_sd.getDate()).padStart(2,'0'),_sdM=String(_sd.getMonth()+1).padStart(2,'0');
@@ -3617,7 +3617,7 @@ function renderDaysTable() {
 ══════════════════════════════════════════ */
 function renderTab4() {
   const today   = new Date(); today.setHours(0,0,0,0);
-  const overdue = appData.filter(r => r.next_action_date && new Date(r.next_action_date) < today).length;
+  const overdue = appData.filter(r => r.next_action_date && parseLocalDate(r.next_action_date) < today).length;
   const banner  = document.getElementById('pb-banner');
   if (appData.length === 0) {
     banner.innerHTML = `<div class="no-apps-banner">No applications yet — start from <a href="#" onclick="switchTab(2)" style="color:var(--accent)">Firm Directory</a>.</div>`;
@@ -4237,59 +4237,57 @@ async function handleSignOut() {
   }
 }
 
-// Single source of truth — fires on page load with existing session, and on every sign-in/out
-db.auth.onAuthStateChange(async (event, session) => {
-  if (session?.user) {
-    // ── Authenticated ────────────────────────────────────────────────────────
-    document.getElementById('auth-overlay').classList.add('hidden');
-    document.getElementById('signout-btn').classList.remove('signout-hidden');
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function showApp() {
+  document.getElementById('auth-overlay').classList.add('hidden');
+  document.getElementById('signout-btn').classList.remove('signout-hidden');
+}
+function showLogin() {
+  document.getElementById('auth-overlay').classList.remove('hidden');
+  document.getElementById('signout-btn').classList.add('signout-hidden');
+}
 
-    // Run init() on first load (INITIAL_SESSION / SIGNED_IN) and never again unless
-    // it previously failed (_initialized is still false).
-    // TOKEN_REFRESHED fires every ~50 min automatically — must NOT re-init unless
-    // init() never ran (e.g. previous INITIAL_SESSION had null session while token refreshed).
-    if (!_initialized || event === 'SIGNED_IN') {
-      await init();
-    }
-
-  } else {
-    // ── No session ───────────────────────────────────────────────────────────
-    // SIGNED_OUT  → explicit sign-out or Supabase could not refresh the token.
-    //              Wipe state and show login.
-    // INITIAL_SESSION null → page loaded with no stored session (first visit,
-    //              cleared storage, or truly expired). Show login, nothing to wipe.
-    // Any other null-session event (edge case) → also show login defensively.
-
-    const shouldWipeData = (event === 'SIGNED_OUT');
-    document.getElementById('auth-overlay').classList.remove('hidden');
-    document.getElementById('signout-btn').classList.add('signout-hidden');
-
-    if (shouldWipeData) {
-      appData        = [];
-      firmsData      = [];
-      _initialized   = false;   // allow init() to run again after next sign-in
-      teardownRealtime();       // unsubscribe channels so they don't stack on next sign-in
-    }
-  }
-});
-
-// ── Refresh-page safety net ───────────────────────────────────────────────────
-// Supabase v2 can fire INITIAL_SESSION(null) while a valid refresh token is still
-// being exchanged, then only emit TOKEN_REFRESHED — which triggers init() correctly
-// via the !_initialized guard above. But if TOKEN_REFRESHED never fires (network
-// hiccup, already-current token), call getSession() explicitly so a real session
-// is never missed. We wait a tick so onAuthStateChange can run first.
-setTimeout(async () => {
-  if (_initialized) return;   // init() already ran — nothing to do
+// ── PRIMARY BOOT: getSession() directly on page load ──────────────────────────
+// This is the reliable way to check for an existing session on refresh.
+// onAuthStateChange(INITIAL_SESSION) is async and can fire null while a token
+// refresh is in progress; getSession() awaits the full result before proceeding.
+(async () => {
   try {
     const { data: { session } } = await db.auth.getSession();
-    if (session?.user && !_initialized) {
-      document.getElementById('auth-overlay').classList.add('hidden');
-      document.getElementById('signout-btn').classList.remove('signout-hidden');
+    if (session?.user) {
+      showApp();
       await init();
     }
-  } catch(_) { /* silent — network failure handled by loadApps/loadFirms error UI */ }
-}, 500);
+    // No session → auth overlay stays visible (default HTML state). Nothing to do.
+  } catch(e) {
+    // Storage unavailable or other critical error — show login so user can retry.
+    console.error('Boot getSession failed:', e);
+  }
+})();
+
+// ── LIVE AUTH EVENTS: sign-in, sign-out, token refresh ────────────────────────
+// Does NOT handle INITIAL_SESSION — that is covered above by the direct getSession() call.
+db.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'INITIAL_SESSION') return; // handled by direct boot above
+
+  if (session?.user) {
+    // SIGNED_IN or TOKEN_REFRESHED with a valid session
+    showApp();
+    if (!_initialized) {
+      // init() hasn't run yet (sign-in after being on the login screen)
+      await init();
+    }
+    // TOKEN_REFRESHED with _initialized=true: nothing extra needed
+
+  } else {
+    // SIGNED_OUT (explicit) or token truly expired and couldn't refresh
+    showLogin();
+    appData        = [];
+    firmsData      = [];
+    _initialized   = false;
+    teardownRealtime();
+  }
+});
 </script>
 </body>
 </html>
