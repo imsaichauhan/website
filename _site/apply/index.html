@@ -98,6 +98,22 @@
 }
 .theme-toggle:hover { border-color: var(--border2); color: var(--text2); }
 
+/* Sync status badge */
+.sync-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 4px 8px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: color var(--transition);
+}
+.sync-badge.syncing { color: var(--blue); animation: pulse 1s infinite; }
+.sync-badge.error { color: var(--rust); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
 html, body {
   height: 100%;
   background: var(--bg);
@@ -1922,140 +1938,10 @@ td select {
 }
 .sidebar-backdrop.visible { display: block; }
 
-/* ══════════════════════════════════════════
-   AUTH OVERLAY
-══════════════════════════════════════════ */
-#auth-overlay {
-  display: flex;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: var(--bg);
-  align-items: center;
-  justify-content: center;
-}
-#auth-overlay.hidden { display: none; }
-#signout-btn.signout-hidden { display: none; }
-/* signout-btn must be visible on all screen sizes once the user is authenticated;
-   override the mobile .cmd-k-hint { display:none } rule that would hide it */
-#signout-btn:not(.signout-hidden) { display: flex !important; }
-.auth-box {
-  width: 360px;
-  background: var(--surface);
-  border: 1px solid var(--border2);
-  border-radius: 8px;
-  padding: 36px 32px 28px;
-}
-.auth-logo {
-  font-family: 'Playfair Display', serif;
-  font-style: italic;
-  font-size: 22px;
-  color: var(--accent);
-  margin-bottom: 4px;
-}
-.auth-sub {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-bottom: 28px;
-  text-transform: uppercase;
-}
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.auth-field label {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.auth-field input {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 9px 12px;
-  border-radius: 4px;
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 13px;
-  outline: none;
-  transition: border-color var(--transition);
-  width: 100%;
-  box-sizing: border-box;
-}
-.auth-field input:focus { border-color: var(--accent); }
-.auth-error {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  color: var(--rust);
-  background: var(--rust-d);
-  border: 1px solid var(--rust);
-  border-radius: 4px;
-  padding: 8px 10px;
-  margin-bottom: 14px;
-  display: none;
-}
-.auth-error.visible { display: block; }
-.auth-btn {
-  width: 100%;
-  padding: 10px;
-  background: var(--accent);
-  color: #1a0e00;
-  border: none;
-  border-radius: 4px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  margin-top: 6px;
-  transition: opacity var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.auth-btn:hover { opacity: 0.85; }
-.auth-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.auth-btn .auth-spinner {
-  width: 11px; height: 11px;
-  border: 2px solid rgba(26,14,0,0.3);
-  border-top-color: #1a0e00;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  display: none;
-}
-.auth-btn.loading .auth-spinner { display: block; }
-.auth-btn.loading .auth-btn-text { opacity: 0.5; }
+
 </style>
 </head>
 <body>
-<!-- ══════ AUTH OVERLAY ══════ -->
-<div id="auth-overlay">
-  <div class="auth-box">
-    <div class="auth-logo">Pipeline</div>
-    <div class="auth-sub">Sign in to continue</div>
-    <div class="auth-error" id="auth-error"></div>
-    <div class="auth-field">
-      <label>Username</label>
-      <input type="text" id="auth-email" placeholder="Username" autocomplete="username">
-    </div>
-    <div class="auth-field">
-      <label>Password</label>
-      <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password"
-        onkeydown="if(event.key==='Enter')handleSignIn()">
-    </div>
-    <button class="auth-btn" id="auth-signin-btn" onclick="handleSignIn()">
-      <span class="auth-spinner"></span>
-      <span class="auth-btn-text">SIGN IN</span>
-    </button>
-  </div>
-</div>
-
 <!-- ══════ TOPBAR ══════ -->
 <div id="topbar">
   <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" title="Filters">☰</button>
@@ -2065,8 +1951,8 @@ td select {
   <div class="top-actions">
     <button type="button" class="cmd-k-hint" onclick="openCmdPal()"><kbd>⌘K</kbd> Search</button>
     <button type="button" class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+    <span class="sync-badge" id="sync-badge" title="Sync status">✓ synced</span>
     <button type="button" class="add-btn" onclick="openAddModal()">+ Add</button>
-    <button type="button" class="cmd-k-hint signout-hidden" id="signout-btn" onclick="handleSignOut()" title="Sign out">Sign out</button>
   </div>
 </div>
 
@@ -2425,8 +2311,6 @@ const db = createClient(
     auth: {
       persistSession: true,
       detectSessionInUrl: true,
-      storage: window.localStorage,
-      storageKey: 'pipeline-auth',
       autoRefreshToken: true,
     }
   }
@@ -2457,6 +2341,7 @@ let activityData    = {}; // keyed by application_id
 let _initRunning    = false;  // true while init() is in flight
 let _initialized    = false;  // true after first successful init() completes
 let _realtimeSetup  = false;  // true once realtime channels are subscribed
+let _modalHasChanges = false; // true if user edited any modal field without saving
 
 const STAGES = ['Researching','Applied','HR Screen','Technical','Final Round','Offer','Rejected','Ghosted'];
 const SEGMENT_ORDER = ['Global Bank GCC','Indian Bank','NBFC / Fintech','Rating Agency / Financial Data','Big 4 / Consulting','Development Finance Institution','Climate Risk / ESG Data'];
@@ -2475,6 +2360,8 @@ async function init() {
     renderAll();
     restoreChecklist();
     renderPlaybook();
+    restoreWorkspaceState();         // restore view, sort, filters after render
+    attachModalChangeListeners();    // attach change listeners to modal fields
     _initialized = true;
   } finally {
     _initRunning = false;
@@ -2483,11 +2370,14 @@ async function init() {
 
 async function loadApps() {
   try {
+    updateSyncStatus('syncing');
     const { data, error } = await db.from('applications').select('*').order('created_at', { ascending: false });
     if (error) throw error;
     appData = data || [];
+    updateSyncStatus('synced');
   } catch(e) {
     console.error(e);
+    updateSyncStatus('error');
     showError('Could not connect to database. Check your Supabase credentials.');
     appData = [];
   }
@@ -2715,6 +2605,7 @@ function filterByStage(s) {
   else activeFilters.stage = s;
   delete activeFilters.overdue;
   renderTab1();
+  saveWorkspaceState();
 }
 
 function applyFilters() { renderTab1(); }
@@ -2725,6 +2616,7 @@ function clearFilters() {
   document.getElementById('sb-pathway').value = '';
   document.getElementById('sb-city').value    = '';
   renderTab1();
+  saveWorkspaceState();
 }
 
 /* ── KANBAN ───────────────────────────── */
@@ -2831,6 +2723,7 @@ function setView(v) {
   document.getElementById('kanban-view').style.display  = v==='kanban' ? '' : 'none';
   document.getElementById('list-view').style.display    = v==='list'   ? '' : 'none';
   renderTab1();
+  saveWorkspaceState();
 }
 
 function sortBy(col) {
@@ -2848,6 +2741,7 @@ function sortBy(col) {
     if (a) a.textContent = sortAsc ? '↑' : '↓';
   }
   renderList();
+  saveWorkspaceState();
 }
 
 /* ══════════════════════════════════════════
@@ -2940,6 +2834,7 @@ async function updateStage(id, stage) {
    MODAL — APPLICATION
 ══════════════════════════════════════════ */
 function openAddModal(prefill = {}) {
+  _modalHasChanges = false;  // reset changes flag when opening modal
   editingId = null;
   document.getElementById('modal-title').textContent = 'Add Application';
   clearModalFields();
@@ -2961,6 +2856,7 @@ function openAddModal(prefill = {}) {
 }
 
 async function openEditModal(id, startTab = 'main') {
+  _modalHasChanges = false;  // reset changes flag when opening modal
   const r = appData.find(x => x.id === id);
   if (!r) return;
   editingId = id;
@@ -3028,9 +2924,11 @@ function clearModalFields() {
 }
 
 function closeModal() {
+  if (_modalHasChanges && !confirm('You have unsaved changes. Discard them?')) return;
   document.getElementById('app-modal-overlay').classList.remove('open');
   editingId = null;
   clearDraft();
+  _modalHasChanges = false;
 }
 
 function validateModal() {
@@ -3082,6 +2980,7 @@ function restoreDraft(d) {
 async function saveApplication() {
   const btn = document.getElementById('modal-save-btn');
   btn.classList.add('loading'); btn.disabled = true;
+  updateSyncStatus('syncing');
   const payload = {
     firm:             (document.getElementById('m-firm').value||'').trim(),
     role:             (document.getElementById('m-role').value||'').trim(),
@@ -3359,6 +3258,7 @@ function toggleTier1Only() {
   tier1Only = !tier1Only;
   document.getElementById('tier1-toggle').classList.toggle('active', tier1Only);
   renderDir();
+  saveWorkspaceState();
 }
 
 /* ── FIRM MODAL ──────────────────────── */
@@ -4086,11 +3986,14 @@ function showToast(msg, type='info') {
 /* ══════════════════════════════════════════
    BOOT
 ══════════════════════════════════════════ */
+    _modalHasChanges = false;
+    updateSyncStatus('synced');
 /* ══════════════════════════════════════════
    CSV EXPORT
 ══════════════════════════════════════════ */
 function exportCSV() {
   const data = appData; // always export full dataset
+    updateSyncStatus('error');
   const cols = ['id','firm','role','team','city','pathway','cv_version','stage',
                 'applied_date','next_action_date','next_action','contact_name',
                 'salary_range','rejection_reason','offer_amount','counter_amount',
@@ -4165,129 +4068,80 @@ function applyTheme(theme) {
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark';
-  const next = current === 'dark' ? 'light' : 'dark';
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = current === 'light' ? 'dark' : 'light';
   localStorage.setItem('theme', next);
   applyTheme(next);
 }
 
 // Apply saved theme immediately on load (before init)
 (function() {
-  const saved = localStorage.getItem('theme') || 'dark';
+  const saved = localStorage.getItem('theme') || 'light';
   applyTheme(saved);
 })();
 
 /* ══════════════════════════════════════════
-   AUTH
+   WORKSPACE STATE + SYNC STATUS
 ══════════════════════════════════════════ */
-// Username → email map. Add more entries here if ever needed.
-const USERNAME_MAP = {
-  'imsaichauhan': 'imsaichauhan@gmail.com',
-};
-
-function resolveEmail(input) {
-  const lower = input.toLowerCase().trim();
-  return USERNAME_MAP[lower] || input; // fall back to raw input (allows email login too)
+function saveWorkspaceState() {
+  const state = {
+    view: currentView,
+    sortCol,
+    sortAsc,
+    filters: activeFilters,
+    tier1Only,
+  };
+  try { localStorage.setItem('ws_state', JSON.stringify(state)); } catch (_) {}
 }
 
-function clearAuthFields() {
-  document.getElementById('auth-email').value    = '';
-  document.getElementById('auth-password').value = '';
-  clearAuthError();
-}
-function showAuthError(msg) {
-  const el = document.getElementById('auth-error');
-  el.textContent = msg;
-  el.classList.add('visible');
-}
-
-function clearAuthError() {
-  const el = document.getElementById('auth-error');
-  el.textContent = '';
-  el.classList.remove('visible');
-}
-
-async function handleSignIn() {
-  const raw      = document.getElementById('auth-email').value.trim();
-  const email    = resolveEmail(raw);
-  const password = document.getElementById('auth-password').value;
-  if (!email || !password) { showAuthError('Please enter your email and password.'); return; }
-  clearAuthError();
-  const btn = document.getElementById('auth-signin-btn');
-  btn.classList.add('loading'); btn.disabled = true;
-  const { error } = await db.auth.signInWithPassword({ email, password });
-  btn.classList.remove('loading'); btn.disabled = false;
-  if (error) showAuthError(error.message);
-  // Success is handled by onAuthStateChange below
-}
-
-async function handleSignOut() {
-  const btn = document.getElementById('signout-btn');
-  btn.disabled = true;
-  btn.textContent = 'Signing out…';
+function restoreWorkspaceState() {
   try {
-    const { error } = await db.auth.signOut();
-    if (error) throw error;
-    clearAuthFields();
-    // onAuthStateChange will show the overlay again
-  } catch(e) {
-    showToast('Sign out failed: ' + e.message, 'error');
-    btn.disabled = false;
-    btn.textContent = 'Sign out';
-  }
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-function showApp() {
-  document.getElementById('auth-overlay').classList.add('hidden');
-  document.getElementById('signout-btn').classList.remove('signout-hidden');
-}
-function showLogin() {
-  document.getElementById('auth-overlay').classList.remove('hidden');
-  document.getElementById('signout-btn').classList.add('signout-hidden');
-}
-
-// ── PRIMARY BOOT: getSession() directly on page load ──────────────────────────
-// This is the reliable way to check for an existing session on refresh.
-// onAuthStateChange(INITIAL_SESSION) is async and can fire null while a token
-// refresh is in progress; getSession() awaits the full result before proceeding.
-(async () => {
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    if (session?.user) {
-      showApp();
-      await init();
+    const saved = JSON.parse(localStorage.getItem('ws_state') || '{}');
+    if (saved.view === 'kanban' || saved.view === 'list') {
+      currentView = saved.view;
+      document.getElementById('btn-kanban').classList.toggle('active', currentView === 'kanban');
+      document.getElementById('btn-list').classList.toggle('active', currentView === 'list');
+      document.getElementById('kanban-view').style.display = currentView === 'kanban' ? '' : 'none';
+      document.getElementById('list-view').style.display = currentView === 'list' ? '' : 'none';
     }
-    // No session → auth overlay stays visible (default HTML state). Nothing to do.
-  } catch(e) {
-    // Storage unavailable or other critical error — show login so user can retry.
-    console.error('Boot getSession failed:', e);
-  }
-})();
+    if (saved.sortCol) sortCol = saved.sortCol;
+    if (typeof saved.sortAsc === 'boolean') sortAsc = saved.sortAsc;
+    if (saved.filters && typeof saved.filters === 'object') activeFilters = saved.filters;
+    if (typeof saved.tier1Only === 'boolean') tier1Only = saved.tier1Only;
+    document.getElementById('tier1-toggle').classList.toggle('active', !!tier1Only);
+    renderTab1();
+    renderDir();
+  } catch (_) {}
+}
 
-// ── LIVE AUTH EVENTS: sign-in, sign-out, token refresh ────────────────────────
-// Does NOT handle INITIAL_SESSION — that is covered above by the direct getSession() call.
-db.auth.onAuthStateChange(async (event, session) => {
-  if (event === 'INITIAL_SESSION') return; // handled by direct boot above
+function updateSyncStatus(status) {
+  const badge = document.getElementById('sync-badge');
+  if (!badge) return;
+  badge.className = `sync-badge ${status || ''}`;
+  if (status === 'syncing') badge.textContent = '⟳ Syncing...';
+  else if (status === 'error') badge.textContent = '✕ Error';
+  else badge.textContent = '✓ synced';
+}
 
-  if (session?.user) {
-    // SIGNED_IN or TOKEN_REFRESHED with a valid session
-    showApp();
-    if (!_initialized) {
-      // init() hasn't run yet (sign-in after being on the login screen)
-      await init();
-    }
-    // TOKEN_REFRESHED with _initialized=true: nothing extra needed
+function attachModalChangeListeners() {
+  const modal = document.getElementById('app-modal-overlay');
+  if (!modal || modal.dataset.changeListenersAttached === '1') return;
+  modal.dataset.changeListenersAttached = '1';
+  modal.querySelectorAll('input, textarea, select').forEach(el => {
+    el.addEventListener('input', () => { _modalHasChanges = true; });
+    el.addEventListener('change', () => { _modalHasChanges = true; });
+  });
+}
 
-  } else {
-    // SIGNED_OUT (explicit) or token truly expired and couldn't refresh
-    showLogin();
-    appData        = [];
-    firmsData      = [];
-    _initialized   = false;
-    teardownRealtime();
-  }
-});
+
+
+// ── BOOT ON PAGE LOAD ────────────────────────────────────────────────────────
+// No auth — just boot directly on page load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
 </script>
 </body>
 </html>
