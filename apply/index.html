@@ -6,7 +6,7 @@
 <title>Pipeline - Sai Prakash</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8a040'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='serif' fill='%231a0e00'%3E⚡%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
@@ -1936,6 +1936,9 @@ td select {
 }
 #auth-overlay.hidden { display: none; }
 #signout-btn.signout-hidden { display: none; }
+/* signout-btn must be visible on all screen sizes once the user is authenticated;
+   override the mobile .cmd-k-hint { display:none } rule that would hide it */
+#signout-btn:not(.signout-hidden) { display: flex !important; }
 .auth-box {
   width: 360px;
   background: var(--surface);
@@ -2467,7 +2470,6 @@ async function init() {
   try {
     showSkeleton();
     await Promise.all([loadApps(), loadFirms()]);
-    populateCityDropdowns();
     setupRealtime();                // guarded inside — safe to call every time
     renderAll();
     restoreChecklist();
@@ -2483,7 +2485,6 @@ async function loadApps() {
     const { data, error } = await db.from('applications').select('*').order('created_at', { ascending: false });
     if (error) throw error;
     appData = data || [];
-    populateCityDropdowns();
   } catch(e) {
     console.error(e);
     showError('Could not connect to database. Check your Supabase credentials.');
@@ -2523,9 +2524,9 @@ async function loadFirms() {
     const { data, error } = await db.from('firms').select('*').order('tier').order('name');
     if (error) throw error;
     firmsData = data || [];
-    populateCityDropdowns();
   } catch(e) {
     console.error(e);
+    showError('Could not load firm directory. Check your Supabase connection.');
     firmsData = [];
   }
 }
@@ -3145,7 +3146,8 @@ function removeRound(i) {
 
 async function saveRounds(appId) {
   // Delete old rounds for this app, re-insert
-  await db.from('interview_notes').delete().eq('application_id', appId);
+  const { error: delErr } = await db.from('interview_notes').delete().eq('application_id', appId);
+  if (delErr) throw new Error('Failed to clear existing rounds: ' + delErr.message);
   const toInsert = roundsData.filter(r => r.round_name).map(r => ({
     application_id: appId,
     round_name: r.round_name,
@@ -3154,7 +3156,8 @@ async function saveRounds(appId) {
     outcome: r.outcome || 'Pending'
   }));
   if (toInsert.length > 0) {
-    await db.from('interview_notes').insert(toInsert);
+    const { error: insErr } = await db.from('interview_notes').insert(toInsert);
+    if (insErr) throw new Error('Failed to save rounds: ' + insErr.message);
   }
 }
 
@@ -3819,8 +3822,8 @@ document.addEventListener('keydown', e => {
     if (document.getElementById('firm-modal-overlay').classList.contains('open')) { closeFirmModal(); return; }
     if (document.getElementById('app-modal-overlay').classList.contains('open'))  { closeModal(); return; }
   }
-  // N → add application (when not in input)
-  if (e.key === 'n' && !inInput && !document.querySelector('.modal-overlay.open')) {
+  // N → add application (when not in input and not on login screen)
+  if (e.key === 'n' && !inInput && !document.querySelector('.modal-overlay.open') && document.getElementById('auth-overlay').classList.contains('hidden')) {
     openAddModal();
   }
   // Arrow keys in palette
@@ -4193,9 +4196,19 @@ async function handleSignIn() {
 }
 
 async function handleSignOut() {
-  await db.auth.signOut();
-  clearAuthFields();
-  // onAuthStateChange will show the overlay again
+  const btn = document.getElementById('signout-btn');
+  btn.disabled = true;
+  btn.textContent = 'Signing out…';
+  try {
+    const { error } = await db.auth.signOut();
+    if (error) throw error;
+    clearAuthFields();
+    // onAuthStateChange will show the overlay again
+  } catch(e) {
+    showToast('Sign out failed: ' + e.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'Sign out';
+  }
 }
 
 // Single source of truth — fires on page load with existing session, and on every sign-in/out
@@ -4207,7 +4220,8 @@ db.auth.onAuthStateChange(async (event, session) => {
 
     // Run init() on first load (INITIAL_SESSION / SIGNED_IN) and never again unless
     // it previously failed (_initialized is still false).
-    // TOKEN_REFRESHED fires every ~50 min automatically — must NOT re-init.
+    // TOKEN_REFRESHED fires every ~50 min automatically — must NOT re-init unless
+    // init() never ran (e.g. previous INITIAL_SESSION had null session while token refreshed).
     if (!_initialized || event === 'SIGNED_IN') {
       await init();
     }
@@ -4225,13 +4239,31 @@ db.auth.onAuthStateChange(async (event, session) => {
     document.getElementById('signout-btn').classList.add('signout-hidden');
 
     if (shouldWipeData) {
-      appData       = [];
-      firmsData     = [];
-      _initialized  = false;   // allow init() to run again after next sign-in
-      _realtimeSetup = false;  // channels are torn down on sign-out by Supabase
+      appData        = [];
+      firmsData      = [];
+      _initialized   = false;   // allow init() to run again after next sign-in
+      _realtimeSetup = false;   // channels are torn down on sign-out by Supabase
     }
   }
 });
+
+// ── Refresh-page safety net ───────────────────────────────────────────────────
+// Supabase v2 can fire INITIAL_SESSION(null) while a valid refresh token is still
+// being exchanged, then only emit TOKEN_REFRESHED — which triggers init() correctly
+// via the !_initialized guard above. But if TOKEN_REFRESHED never fires (network
+// hiccup, already-current token), call getSession() explicitly so a real session
+// is never missed. We wait a tick so onAuthStateChange can run first.
+setTimeout(async () => {
+  if (_initialized) return;   // init() already ran — nothing to do
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (session?.user && !_initialized) {
+      document.getElementById('auth-overlay').classList.add('hidden');
+      document.getElementById('signout-btn').classList.remove('signout-hidden');
+      await init();
+    }
+  } catch(_) { /* silent — network failure handled by loadApps/loadFirms error UI */ }
+}, 500);
 </script>
 </body>
 </html>

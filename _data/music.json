@@ -1,6 +1,6 @@
 {
-  "fetched_date": "1 Jun 2026",
-  "fetched_iso": "2026-06-01",
+  "fetched_date": "2 Jun 2026",
+  "fetched_iso": "2026-06-02",
   "albums": [
     {
       "title": "W.A.E",
@@ -18,8 +18,8 @@
       "file": "album3.jpg"
     },
     {
-      "title": "Vulture Prince",
-      "artist": "Arooj Aftab",
+      "title": "Hemlock",
+      "artist": "Rahgir",
       "file": "album4.jpg"
     }
   ]
