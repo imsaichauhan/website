@@ -1052,22 +1052,30 @@ const USERNAMES = ['theodore', 'abhishek', 'anmol'];
 
 // Only the exercises that appear in the plan
 const defaultMap = {
-  sq: 'Squats',
-  pu: 'Push-ups',
-  pl: 'Plank',
-  db: 'Dead Bug',
-  gb: 'Glute bridge',
-  ip: 'Incline push-ups',
-  br: 'Backpack rows',
-  cr: 'Crunches',
-  rl: 'Reverse lunges',
-  ss: 'Split squats',
-  sh: 'Superman hold',
-  bc: 'Bicep curls',
-  td: 'Tricep dips'
+  sq:  'Squats',
+  pu:  'Push-ups',
+  pl:  'Plank',
+  db:  'Dead Bug',
+  gb:  'Glute bridge',
+  ip:  'Incline push-ups',
+  br:  'Backpack rows',
+  cr:  'Crunches',
+  rl:  'Reverse lunges',
+  ss:  'Split squats',
+  sh:  'Superman hold',
+  bc:  'Bicep curls',
+  td:  'Tricep dips',
+  // new — current plan
+  pp:  'Pike push-ups',
+  dh:  'Dead hang',
+  np:  'Negative pull-ups',
+  jj:  'Jumping jacks',
+  mc:  'Mountain climbers',
+  hk:  'High knees',
+  sqj: 'Squat jumps',
 };
 
-const durationExercises = new Set(['pl', 'sh']);   // only plank and superman hold are timed
+const durationExercises = new Set(['pl', 'sh', 'dh']);   // plank, superman hold, dead hang are timed
 
 let customExercises = {};
 try {
@@ -1215,7 +1223,7 @@ function formatDashboardDate() {
 }
 
 function formatShortDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' });
 }
 
 function validDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
@@ -1954,9 +1962,12 @@ async function generatePersonalHeatmap(workouts, weights, runsOverride) {
     return;
   }
   const earliestWorkout = workouts.reduce((min,w)=>w.date<min?w.date:min, today());
-  let start = heatmapStart ? new Date(heatmapStart) : null;
+  // Parse YYYY-MM-DD as local midnight — new Date('YYYY-MM-DD') is UTC midnight,
+  // which causes off-by-one in IST (UTC+5:30) and other UTC+ zones.
+  const parseLocalDate = (s) => { const [y,m,dy] = s.split('-').map(Number); const dt = new Date(y, m-1, dy); return dt; };
+  let start = heatmapStart ? parseLocalDate(heatmapStart) : null;
   // Never start before the earliest actual workout — catches stale localStorage values
-  if (!start || start < new Date(earliestWorkout)) start = new Date(earliestWorkout);
+  if (!start || start < parseLocalDate(earliestWorkout)) start = parseLocalDate(earliestWorkout);
   if (!start) { start = new Date(); start.setDate(start.getDate()-90); }
   const todayStr = today();
   let d = new Date(start);
@@ -3146,8 +3157,10 @@ async function cmdStats() {
     dailyTotals[w.name][w.date] += w.value;
   });
 
-  const startLastStr = startLast.toISOString().slice(0,10);
-  const startPrevStr = startPrev.toISOString().slice(0,10);
+  // Use local year/month/day — toISOString() is UTC and shifts the date in UTC+ zones like IST
+  const toLocalDateStr = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+  const startLastStr = toLocalDateStr(startLast);
+  const startPrevStr = toLocalDateStr(startPrev);
 
   const results = [];
   for (const [name, dates] of Object.entries(dailyTotals)) {
@@ -3322,27 +3335,30 @@ function listExercises() {
 
 function workoutPlan() {
   print(`
---- 3-DAY BODYWEIGHT PLAN ---
+--- ALTERNATE-DAY BODYWEIGHT PLAN (A/B) ---
+Schedule: Mon A · Wed B · Fri A · Sun B · ...
 
-Day A
-  Squats (sq) — 3 × 10–15
-  Push-ups (pu) — 3 × 6–12
-  Backpack rows (br) — 3 × 10–20
-  Plank (pl) — 3 × 20–40 sec
+Day A — Push + Core + Finisher (~30 min)
+  Push-ups (pu)         3 × 25  (cap at 25 even if you can do more)
+  Pike push-ups (pp)    3 × 8
+  Dead Bug (db)         3 × 10 each side
+  Plank (pl)            2 × 40s
 
-Day B
-  Reverse lunges (rl) — 3 × 8–12 each leg
-  Incline push-ups (ip) — 3 × 8–15
-  Glute bridges (gb) — 3 × 15–25
-  Dead bug (db) — 2 × 8–10 each side
+  Finisher — 3 rounds, 30s on / 30s rest:
+    Jumping jacks (jj)  → Mountain climbers (mc)
 
-Day C
-  Split squats (ss) — 3 × 8–12 each leg
-  Push-ups (pu) — 3 × 6–12
-  Backpack rows (br) — 3 × 10–20
-  Superman hold (sh) — 3 × 20–30 sec
+Day B — Pull + Legs + Finisher (~35 min)
+  Dead hang (dh)        3 × 25s
+  Negative pull-ups (np) 3 × 4  (jump up, lower 4–5 sec)
+  Squats (sq)           3 × 15  (2s pause at bottom)
+  Glute bridge (gb)     3 × 15  (1s pause at top)
+  Reverse lunges (rl)   3 × 8 each leg
 
-Schedule: 3 non-consecutive days per week.
+  Finisher — 3 rounds, 30s on / 30s rest:
+    Squat jumps (sqj) → High knees (hk)
+
+Progression: when all sets hit top rep for 2 sessions → add reps or sets.
+Pull-ups: dead hang → negatives → full pull-up (expect 4–6 weeks).
 `);
 }
 
