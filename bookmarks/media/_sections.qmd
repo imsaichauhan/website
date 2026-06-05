@@ -18,9 +18,9 @@
       <p class="music-caption-artist">Ali Sethi</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Haveli by Mukta" loading="lazy">
-      <p class="music-caption-title">Haveli</p>
-      <p class="music-caption-artist">Mukta</p>
+      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Bayaan by Seedhe Maut" loading="lazy">
+      <p class="music-caption-title">Bayaan</p>
+      <p class="music-caption-artist">Seedhe Maut</p>
     </div>
     <div class="music-card">
       <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Hemlock by Rahgir" loading="lazy">
@@ -86,6 +86,6 @@
 </div>
 <div class="bm-footer">
   <a class="bm-footer-link" href="../">Bookmarks</a>
-  <span class="bm-footer-date">Built 4 Jun 2026</span>
+  <span class="bm-footer-date">Built 5 Jun 2026</span>
 </div>
 ```
