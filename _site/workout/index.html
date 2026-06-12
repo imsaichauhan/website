@@ -1069,6 +1069,7 @@ const defaultMap = {
   pp:  'Pike push-ups',
   dh:  'Dead hang',
   np:  'Negative pull-ups',
+  pul: 'Pull-ups',
   jj:  'Jumping jacks',
   mc:  'Mountain climbers',
   hk:  'High knees',
@@ -3633,7 +3634,18 @@ window.addEventListener('load', async () => {
   document.body.addEventListener('click', e => {
     if (!tooltip.contains(e.target) && !quickLogPanel.contains(e.target) && !quickLogToggle.contains(e.target) && !loginPanel.contains(e.target) && !loginToggle.contains(e.target) && !logoutToggle.contains(e.target)) cmd.focus();
   });
-  sb.auth.onAuthStateChange((event, session) => { if(event==='SIGNED_OUT'){ currentUser=null; currentUserId=null; currentUsername=null; updatePrompt(); } });
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      currentUser = null; currentUserId = null; currentUsername = null; updatePrompt();
+    } else if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && session) {
+      // Keep currentUserId in sync when Supabase silently refreshes the JWT.
+      // Without this, pullRunsFromSupabase() and all user_id-scoped queries
+      // can silently fail for non-theodore users if the session is restored
+      // from storage after the initial load handler has already run.
+      currentUser = session.user;
+      currentUserId = session.user.id;
+    }
+  });
 });
 </script>
 

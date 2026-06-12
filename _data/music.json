@@ -1,25 +1,25 @@
 {
-  "fetched_date": "5 Jun 2026",
-  "fetched_iso": "2026-06-05",
+  "fetched_date": "12 Jun 2026",
+  "fetched_iso": "2026-06-12",
   "albums": [
-    {
-      "title": "W.A.E",
-      "artist": "Begum",
-      "file": "album1.jpg"
-    },
     {
       "title": "Room Jhoom",
       "artist": "Ali Sethi",
-      "file": "album2.jpg"
+      "file": "album1.jpg"
     },
     {
       "title": "Bayaan",
       "artist": "Seedhe Maut",
+      "file": "album2.jpg"
+    },
+    {
+      "title": "Class - Sikh",
+      "artist": "prabh deep",
       "file": "album3.jpg"
     },
     {
-      "title": "Hemlock",
-      "artist": "Rahgir",
+      "title": "Rangoon",
+      "artist": "Vishal Bhardwaj",
       "file": "album4.jpg"
     }
   ]
