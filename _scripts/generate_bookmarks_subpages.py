@@ -66,7 +66,7 @@ MEDIA_ITEM = """\
 
 FOOTER = """\
 <div class="bm-footer">
-  <a class="bm-footer-link" href="../">Bookmarks</a>
+  <a class="bm-footer-link" href="../">Back to Bookmarks</a>
   <span class="bm-footer-date">Built {build_date}</span>
 </div>"""
 

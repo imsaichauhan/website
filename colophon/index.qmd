@@ -62,7 +62,7 @@ format:
   </div>
 
   <div class="bm-footer">
-    <a class="bm-footer-link" href="/">Home</a>
+    <a class="bm-footer-link" href="/">Back to Home</a>
   </div>
 
 </div>

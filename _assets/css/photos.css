@@ -161,6 +161,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   box-sizing: border-box;
   padding-left: 25%;
   text-align: left;
+  font-size: 1rem;
+  font-family: 'IBM Plex Mono', monospace;
 }
 .collections-table tbody td.preview-col { text-align: right; }
 
@@ -197,13 +199,14 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
      see the intentional `tbody tr` bottom borders (single-line separators). */
   border-top: none;
   background: transparent;
+  font-size: 1rem;
 }
 
 .collection-name {
   /* Use the table's inherited font size so collection titles match other
      table content exactly. Also remove the extra bottom margin to vertically
      align titles with surrounding content. */
-  font-size: inherit;
+  font-size: 1.05rem;
   /* Match the regular table content weight so collection titles don't appear bolder */
   font-weight: 400;
   margin-bottom: 0;
@@ -876,4 +879,55 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 
 [data-theme="dark"] .photo-grid-item:focus-visible {
   outline-color: rgba(212, 207, 196, 0.6);
+}
+
+/* ===== DARK MODE: PHOTO VIEWER ===== */
+
+/* Viewer full-screen background */
+[data-theme="dark"] .photo-viewer {
+  background: #2a2520;
+}
+
+/* Viewer header bar (contains "Nokia · 1 / 4" counter and close ×) */
+[data-theme="dark"] .viewer-header {
+  background: #2a2520;
+  color: #d4cfc4;
+  border-bottom-color: rgba(212, 207, 196, 0.15);
+}
+
+/* Caption below the photo */
+[data-theme="dark"] .viewer-caption {
+  color: #d4cfc4;
+}
+
+[data-theme="dark"] #caption-text {
+  color: #d4cfc4;
+}
+
+/* Desktop nav arrows (‹ ›) */
+[data-theme="dark"] .nav-arrow {
+  color: #d4cfc4;
+}
+
+/* Mobile bottom nav buttons (Prev / Next text) */
+[data-theme="dark"] .viewer-nav-mobile {
+  border-top-color: rgba(212, 207, 196, 0.12);
+}
+
+[data-theme="dark"] .viewer-nav-mobile a,
+[data-theme="dark"] .viewer-nav-mobile button,
+[data-theme="dark"] #prev-btn-mobile,
+[data-theme="dark"] #next-btn-mobile {
+  color: rgba(212, 207, 196, 0.8);
+  background: transparent;
+}
+
+[data-theme="dark"] #prev-btn-mobile {
+  border-right-color: rgba(212, 207, 196, 0.12);
+}
+
+[data-theme="dark"] #prev-btn-mobile:active,
+[data-theme="dark"] #next-btn-mobile:active {
+  background: rgba(212, 207, 196, 0.06);
+  color: #d4cfc4;
 }

@@ -498,17 +498,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="field-row">
           <label for="name">Name <span class="field-optional">(optional)</span></label>
-          <input type="text" id="name" name="name" placeholder="Your name" autocomplete="name">
+          <input type="text" id="name" name="name" autocomplete="name">
         </div>
 
         <div class="field-row">
-          <label for="email">Email <span class="field-optional">(optional)</span></label>
-          <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email">
+          <label for="contact">Contact info <span class="field-optional">(optional)</span></label>
+          <input type="text" id="contact" name="contact" placeholder="" autocomplete="off">
         </div>
 
         <div class="field-row">
           <label for="message">Message <span class="field-required" aria-label="required">*</span></label>
-          <textarea id="message" name="message" required="" placeholder="Write your message here..." aria-required="true"></textarea>
+          <textarea id="message" name="message" required="" placeholder="Go on..." aria-required="true"></textarea>
         </div>
 
         <div class="submit-wrap">
@@ -778,6 +778,13 @@ document.addEventListener('DOMContentLoaded', function() {
 .contact-form textarea:focus {
   outline: none;
   border-color: #1a1a1a;
+}
+
+.contact-form input[type="text"]::placeholder,
+.contact-form input[type="email"]::placeholder,
+.contact-form textarea::placeholder {
+  color: #999;
+  opacity: 1;
 }
 
 .contact-form .field-row {

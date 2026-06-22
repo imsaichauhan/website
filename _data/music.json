@@ -1,25 +1,25 @@
 {
-  "fetched_date": "12 Jun 2026",
-  "fetched_iso": "2026-06-12",
+  "fetched_date": "22 Jun 2026",
+  "fetched_iso": "2026-06-22",
   "albums": [
-    {
-      "title": "Room Jhoom",
-      "artist": "Ali Sethi",
-      "file": "album1.jpg"
-    },
     {
       "title": "Bayaan",
       "artist": "Seedhe Maut",
-      "file": "album2.jpg"
+      "file": "album1.jpg"
     },
     {
       "title": "Class - Sikh",
       "artist": "prabh deep",
-      "file": "album3.jpg"
+      "file": "album2.jpg"
     },
     {
       "title": "Rangoon",
       "artist": "Vishal Bhardwaj",
+      "file": "album3.jpg"
+    },
+    {
+      "title": "Body Talk",
+      "artist": "Robyn",
       "file": "album4.jpg"
     }
   ]
