@@ -22,8 +22,17 @@ subpages:
 	@echo "Generating all bookmark subpages…"
 	python3 _scripts/generate_bookmarks_subpages.py
 
+# Stamp colophon/index.qmd with the current build date.
+# Reads _data/last_build.txt (written by generate_bookmarks_subpages.py) and
+# substitutes it into the <span id="last-built-date"> anchor, idempotently —
+# safe to run on every build regardless of what date was there before.
+colophon-date:
+	@echo "Stamping colophon with build date…"
+	@BUILD_DATE=$$(cat _data/last_build.txt) && \
+	sed -i -E 's@(<span id="last-built-date">)[^<]*(</span>)@\1'"$$BUILD_DATE"'\2@' colophon/index.qmd
+
 # Full generation pipeline
-generate: thumbnails photos bookmarks projects music subpages
+generate: thumbnails photos bookmarks projects music subpages colophon-date
 	python3 _scripts/calculate-reading-time.py --all
 	python3 _scripts/generate-projects.py
 	@echo "All content generated from data files"
