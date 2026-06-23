@@ -229,7 +229,7 @@ body[class*="page-custom"] {
 
   .bookmarks-container {
     overflow-x: visible;
-    padding: 1.25rem 0.875rem;
+    padding: 1.25rem 0.875rem !important;
     margin-top: 0;
   }
 
@@ -308,7 +308,7 @@ body[class*="page-custom"] {
 
 @media (max-width: 480px) {
   .bookmarks-container {
-    padding: 1rem 0.625rem;
+    padding: 1rem 0.875rem !important;
   }
 
   .bookmarks-scroll {
