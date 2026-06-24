@@ -1,0 +1,24 @@
+---
+title: ""
+pagetitle: "Then"
+description: "Archive of past Now page updates."
+css: /_assets/css/now.css
+---
+
+::: {.now-content}
+
+::: {.now-updated}
+Older snapshots of the [Now](/now) page.
+:::
+
+<!-- THEN:START -->
+::: {.then-list}
+<p><a href="/then/2025-10-15/">October 2025</a></p>
+:::
+<!-- THEN:END -->
+
+::: {.now-archive}
+[Back to Now](/now){.now-credit-link}
+:::
+
+:::

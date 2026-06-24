@@ -1,4 +1,19 @@
 /* ===== Now Page Styles ===== */
+
+/* /now and /then sit inside Quarto's #quarto-content wrapper, which by
+   default reserves 350px of right-padding sitewide for sidenotes (see
+   custom.css). These pages have no sidenotes, so that reservation just
+   pushes .now-content visually off-center within the page — barely
+   noticeable on /now where there's enough content to fill the frame, but
+   obvious on /then where short content makes the imbalance plain. Scoped
+   to #quarto-content:has(.now-content) so it only affects these two pages;
+   every other page keeps the sidenote space untouched. Below 900px,
+   custom.css already collapses this padding to a small symmetric gutter,
+   so no override is needed at narrower widths. */
+#quarto-content:has(.now-content) {
+    padding-right: 2.5rem;
+}
+
 .now-content {
     max-width: 640px;
     margin: 0 auto;
@@ -76,7 +91,8 @@
     border-top: 1px solid rgba(0, 0, 0, 0.12);
 }
 
-.now-archive a {
+.now-archive a,
+.then-list a {
     font-family: var(--font-gt-america-mono-light);
     font-size: 0.875rem;
     color: rgba(0, 0, 0, 0.5);
@@ -85,8 +101,31 @@
     transition: color 0.2s ease;
 }
 
-.now-archive a:hover {
+.now-archive a:hover,
+.then-list a:hover {
     color: rgba(0, 0, 0, 0.8);
+}
+
+/* /then archive listing: vertical stack of dated links, distinct from
+   .now-archive's single bordered footer row so the two never double up
+   their margin/border when both appear on the same page. */
+.then-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.then-list p {
+    margin: 0;
+}
+
+/* On /then, .now-archive ("Back to Now") sits directly under the short
+   .then-list rather than long prose, so the prose-sized 4rem/2rem gap
+   above reads as too sparse. Tighten it only in this adjacency; /now's
+   .now-archive (which follows paragraph content) is untouched. */
+.then-list + .now-archive {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
 }
 
 .now-archive p {
@@ -105,7 +144,6 @@
         font-size: 0.75rem;
         margin-bottom: 2rem;
         line-height: 1.65;          /* more room between wrapped lines */
-        flex-wrap: wrap;
     }
 
     /* Override the line-height on the inner paragraph so the two lines breathe */
@@ -113,9 +151,24 @@
         line-height: 1.65 !important;
     }
 
+    /* Force the break to land cleanly between "...2025" and "Inspired by..."
+       rather than wherever the text happens to overflow. display: block on
+       the credit link alone is what forces it onto its own line — the
+       separator's job is just to get out of the way rather than leave a
+       lone "·" stranded at the end of line one, so it's hidden completely
+       and its dot is regenerated at the start of line two via ::before. */
     .now-updated .now-separator {
-        margin-left: 0.5rem;
-        margin-right: 0.5rem;
+        display: none;
+    }
+
+    .now-updated .now-credit-link {
+        display: block;
+        margin-top: 0.35rem;
+    }
+
+    .now-updated .now-credit-link::before {
+        content: "· ";
+        color: rgba(0, 0, 0, 0.5);
     }
 
     .now-archive {
@@ -123,9 +176,19 @@
         padding-top: 1.5rem;
     }
 
-    .now-archive a {
+    .then-list + .now-archive {
+        margin-top: 1.25rem;
+        padding-top: 1rem;
+    }
+
+    .now-archive a,
+    .then-list a {
         font-size: 0.8rem;
     }
+}
+
+[data-theme="dark"] .now-updated .now-credit-link::before {
+    color: rgba(255, 255, 255, 0.5);
 }
 
 @media (max-width: 480px) {
@@ -138,7 +201,8 @@
         margin-top: 2.5rem;
     }
 
-    .now-archive a {
+    .now-archive a,
+    .then-list a {
         font-size: 0.75rem;
     }
 }
@@ -169,11 +233,13 @@
 [data-theme="dark"] .now-separator {
     color: rgba(255, 255, 255, 0.5);
 }
-[data-theme="dark"] .now-archive a {
+[data-theme="dark"] .now-archive a,
+[data-theme="dark"] .then-list a {
     color: rgba(255, 255, 255, 0.5);
 }
 
-[data-theme="dark"] .now-archive a:hover {
+[data-theme="dark"] .now-archive a:hover,
+[data-theme="dark"] .then-list a:hover {
     color: rgba(255, 255, 255, 0.8);
 }
 

@@ -35,6 +35,7 @@ colophon-date:
 generate: thumbnails photos bookmarks projects music subpages colophon-date
 	python3 _scripts/calculate-reading-time.py --all
 	python3 _scripts/generate-projects.py
+	python3 _scripts/generate_now.py
 	@echo "All content generated from data files"
 
 build: generate
