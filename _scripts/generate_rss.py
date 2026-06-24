@@ -37,6 +37,7 @@ SKIP_PATHS = [
     '/projects/index.qmd',
     '/photos/index.qmd',
     '/now/archive/index.qmd',
+    '/bookmarks/index.qmd',
     '/bookmarks/media/index.qmd',
     '/bookmarks/reading/index.qmd',
     '/bookmarks/system/index.qmd',
@@ -166,11 +167,35 @@ def convert_pipe_tables(text):
     return '\n'.join(out_lines)
 
 
-def markdown_to_html(text):
+def _resolve_image_src(raw_path, base_url=''):
+    """Resolve a markdown image path to an absolute site URL.
+
+    Handles absolute (/x.png), parent-relative (../x.png), and bare
+    relative (x.png) paths. Bare-relative paths are resolved against
+    base_url, the URL of the page the image is embedded in (mirrors how
+    Quarto resolves images relative to the source .qmd's own directory).
+    """
+    raw_path = raw_path.strip()
+    if raw_path.startswith('http://') or raw_path.startswith('https://'):
+        return raw_path
+    if raw_path.startswith('/'):
+        return SITE_URL + raw_path
+    if raw_path.startswith('../'):
+        return SITE_URL + '/' + raw_path.replace('../', '')
+    # Bare relative path: resolve against the containing page's directory
+    item_dir = base_url.rsplit('/', 1)[0] if base_url else ''
+    return SITE_URL + item_dir + '/' + raw_path
+
+
+def markdown_to_html(text, base_url=''):
     """Convert simple Markdown to clean HTML, handling tables, lists, and paragraphs."""
-    text = re.sub(r':::\s*\{[^}]+\}\s*', '', text)
-    text = re.sub(r'^:::$', '', text, flags=re.MULTILINE)
+    text = re.sub(r':::\s*\{[^}]+\}[ \t]*$', '', text, flags=re.MULTILINE)
+    text = re.sub(r'^[ \t]*:::[ \t]*$', '', text, flags=re.MULTILINE)
     text = re.sub(r'```\{=html\}.*?```', '', text, flags=re.DOTALL)
+    # Footnote definitions, e.g. "[^1]: Some note text."
+    text = re.sub(r'^\[\^[^\]]+\]:.*$', '', text, flags=re.MULTILINE)
+    # Pandoc table/figure caption lines, e.g. ": Caption text {#tbl-x}"
+    text = re.sub(r'^:\s+.+?(\{#[^}]+\})?\s*$', '', text, flags=re.MULTILINE)
     def code_replacer(match):
         code = match.group(1) if match.group(1) else match.group(0)
         return f'<pre><code>{escape(code)}</code></pre>'
@@ -185,12 +210,13 @@ def markdown_to_html(text):
 
     text = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', text)
     text = re.sub(r'\*(.+?)\*', r'<em>\1</em>', text)
-    text = re.sub(r'\[([^\]]+)\]\(([^\)]+)\)', r'<a href="\2">\1</a>', text)
 
-    text = re.sub(r'!\[([^\]]*)\]\((/[^\)]+)\)', rf'<img src="{SITE_URL}\2" alt="\1" />', text)
-    text = re.sub(r'!\[([^\]]*)\]\((\.\./[^\)]+)\)',
-                  lambda m: f'<img src="{SITE_URL}/{m.group(2).replace("../", "")}" alt="{m.group(1)}" />',
+    # Pandoc images: ![alt](path){#fig-x ...} — strip attrs, then resolve src
+    text = re.sub(r'!\[([^\]]*)\]\(([^\)]+)\)(\{[^}]*\})?',
+                  lambda m: f'<img src="{_resolve_image_src(m.group(2), base_url)}" alt="{m.group(1)}" />',
                   text)
+
+    text = re.sub(r'\[([^\]]+)\]\(([^\)]+)\)', r'<a href="\2">\1</a>', text)
 
     lines = text.split('\n')
     out = []
@@ -303,7 +329,7 @@ def main():
                     content_html = f'<p>{escape(description)}</p>'
                 else:
                     description = fm.get('description', '')
-                    content_html = markdown_to_html(body)
+                    content_html = markdown_to_html(body, base_url=url)
 
                 if image and image.startswith('../'):
                     image = SITE_URL + '/' + image.replace('../', '')
