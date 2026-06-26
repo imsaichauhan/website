@@ -42,7 +42,7 @@ format:
         <a href="https://formsubmit.co" target="_blank" rel="noopener">FormSubmit</a>
       </p>
       <p>
-        <strong>Last built</strong> <span id="last-built-date">24 Jun 2026</span>
+        <strong>Last built</strong> <span id="last-built-date">26 Jun 2026</span>
       </p>
     </div>
 
