@@ -1074,6 +1074,7 @@ const defaultMap = {
   mc:  'Mountain climbers',
   hk:  'High knees',
   sqj: 'Squat jumps',
+  gr:  'Hand gripper',
 };
 
 const durationExercises = new Set(['pl', 'sh', 'dh']);   // plank, superman hold, dead hang are timed
@@ -1270,13 +1271,16 @@ async function pullFromSupabase(abortSignal) {
   if (!currentUserId) return false;
   setLoading(true);
   try {
-    const [wRes, wgRes] = await Promise.all([
+    const [wRes, wgRes, ceRes] = await Promise.all([
       sb.from('workouts').select('*').eq('user_id', currentUserId),
-      sb.from('weights').select('*').eq('user_id', currentUserId)
+      sb.from('weights').select('*').eq('user_id', currentUserId),
+      sb.from('custom_exercises').select('*').eq('user_id', currentUserId)
     ]);
     if (abortSignal?.aborted) throw new Error('Aborted');
     if (wRes.error) throw new Error(`Workouts pull: ${wRes.error.message}`);
     if (wgRes.error) throw new Error(`Weights pull: ${wgRes.error.message}`);
+    // Custom exercises table may not exist yet on older setups — don't hard-fail the whole pull.
+    if (ceRes.error) print(`Custom exercises pull: ${ceRes.error.message}`, 'err');
 
     const agg = {};
     (wRes.data||[]).forEach(w => {
@@ -1289,6 +1293,15 @@ async function pullFromSupabase(abortSignal) {
     if (Object.values(agg).length) await db.workouts.bulkAdd(Object.values(agg));
     await db.weights.clear();
     if (wgRes.data) await db.weights.bulkAdd(wgRes.data);
+    // Merge (don't overwrite) custom exercises — any not-yet-pushed local additions
+    // from this or another device must survive a pull, and the subsequent
+    // pushPendingOps() call will reconcile them back up to Supabase.
+    if (ceRes.data) {
+      ceRes.data.forEach(row => { customExercises[row.shortcode] = row.full_name; });
+      localStorage.setItem('customExercises', JSON.stringify(customExercises));
+      map = { ...defaultMap, ...customExercises };
+      if (typeof populateExerciseDropdown === 'function') populateExerciseDropdown();
+    }
     // Pull runs in parallel (non-fatal if it fails)
     await pullRunsFromSupabase().catch(() => {});
     return true;
@@ -1314,6 +1327,7 @@ async function pushPendingOps(abortSignal) {
       else if (op.type === 'delete_workout') result = await sb.from('workouts').delete().eq('user_id',currentUserId).eq('date',payload.date).eq('name',payload.name);
       else if (op.type === 'insert_weight') result = await sb.from('weights').upsert(payload);
       else if (op.type === 'delete_weight') result = await sb.from('weights').delete().eq('user_id',currentUserId).eq('date',payload.date);
+      else if (op.type === 'insert_custom_exercise') result = await sb.from('custom_exercises').upsert(payload, { onConflict:'user_id,shortcode' });
       else continue;
       if (result.error) { print(`Sync error: ${result.error.message}`, 'err'); ok = false; }
       else await db.pendingOps.delete(op.id);
@@ -1344,6 +1358,7 @@ async function syncToSupabase(type, payload, silent=false) {
     else if (type === 'delete_workout') result = await sb.from('workouts').delete().eq('user_id',currentUserId).eq('date',safe.date).eq('name',safe.name);
     else if (type === 'insert_weight') result = await sb.from('weights').upsert(safe);
     else if (type === 'delete_weight') result = await sb.from('weights').delete().eq('user_id',currentUserId).eq('date',safe.date);
+    else if (type === 'insert_custom_exercise') result = await sb.from('custom_exercises').upsert(safe, { onConflict:'user_id,shortcode' });
     else return false;
     if (result.error) { print(`Supabase error: ${result.error.message}`, 'err'); await db.pendingOps.add({ type, payload:safe, timestamp:Date.now() }); return false; }
     return true;
@@ -2972,10 +2987,13 @@ logout, help, clear, tutorial, plan, exercises, share${currentUserRole === 'adva
     const short = args[0], full = args.slice(1).join(' ');
     if (!short || !full) { print('usage: add-ex <shortcode> <fullname>','err'); return; }
     if (defaultMap[short]) { print(`'${short}' is a built‑in exercise and cannot be overridden`, 'err'); return; }
+    const isUpdate = Object.prototype.hasOwnProperty.call(customExercises, short);
     customExercises[short] = full;
     localStorage.setItem('customExercises', JSON.stringify(customExercises));
     map[short] = full;
-    print(`Added exercise: ${short} -> ${full}`, 'success');
+    if (typeof populateExerciseDropdown === 'function') populateExerciseDropdown();
+    const synced = await syncToSupabase('insert_custom_exercise', { shortcode:short, full_name:full });
+    print(`${isUpdate ? 'Updated' : 'Added'} exercise: ${short} -> ${full}${synced ? '' : ' (queued — will sync when online)'}`, 'success');
     await loadDashboard();
     return;
   }
