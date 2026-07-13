@@ -1,25 +1,25 @@
 {
-  "fetched_date": "26 Jun 2026",
-  "fetched_iso": "2026-06-26",
+  "fetched_date": "13 Jul 2026",
+  "fetched_iso": "2026-07-13",
   "albums": [
     {
-      "title": "Bayaan",
-      "artist": "Seedhe Maut",
+      "title": "Madras Cafe",
+      "artist": "Shantanu Moitra",
       "file": "album1.jpg"
     },
     {
-      "title": "Class - Sikh",
-      "artist": "prabh deep",
+      "title": "Dhurandhar",
+      "artist": "Shashwat Sachdev",
       "file": "album2.jpg"
     },
     {
-      "title": "Rangoon",
-      "artist": "Vishal Bhardwaj",
+      "title": "Ae Ajnabee | Coke Studio Bharat",
+      "artist": "Aditya Rikhari",
       "file": "album3.jpg"
     },
     {
-      "title": "Body Talk",
-      "artist": "Robyn",
+      "title": "Over It by Now",
+      "artist": "Carter & Caley",
       "file": "album4.jpg"
     }
   ]
