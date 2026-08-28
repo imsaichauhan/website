@@ -1,25 +1,25 @@
 {
-  "fetched_date": "13 Jul 2026",
-  "fetched_iso": "2026-07-13",
+  "fetched_date": "28 Aug 2026",
+  "fetched_iso": "2026-08-28",
   "albums": [
     {
-      "title": "Madras Cafe",
-      "artist": "Shantanu Moitra",
+      "title": "Old World Songs in a New World Order",
+      "artist": "multani",
       "file": "album1.jpg"
     },
     {
-      "title": "Dhurandhar",
-      "artist": "Shashwat Sachdev",
+      "title": "Moment in Time",
+      "artist": "Raaginder",
       "file": "album2.jpg"
     },
     {
-      "title": "Ae Ajnabee | Coke Studio Bharat",
-      "artist": "Aditya Rikhari",
+      "title": "Sukhe Phool (Max Cooper Firefly Remix)",
+      "artist": "Yorkston/Thorne/Khan",
       "file": "album3.jpg"
     },
     {
-      "title": "Over It by Now",
-      "artist": "Carter & Caley",
+      "title": "Achint & The Khan Brothers",
+      "artist": "Achint",
       "file": "album4.jpg"
     }
   ]

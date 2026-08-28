@@ -8,24 +8,24 @@
   </div>
   <div class="music-row">
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album1.jpg" alt="Album cover: Madras Cafe by Shantanu Moitra" loading="lazy">
-      <p class="music-caption-title">Madras Cafe</p>
-      <p class="music-caption-artist">Shantanu Moitra</p>
+      <img class="music-cover" src="/_assets/images/music-covers/album1.jpg" alt="Album cover: Old World Songs in a New World Order by multani" loading="lazy">
+      <p class="music-caption-title">Old World Songs in a New World Order</p>
+      <p class="music-caption-artist">multani</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album2.jpg" alt="Album cover: Dhurandhar by Shashwat Sachdev" loading="lazy">
-      <p class="music-caption-title">Dhurandhar</p>
-      <p class="music-caption-artist">Shashwat Sachdev</p>
+      <img class="music-cover" src="/_assets/images/music-covers/album2.jpg" alt="Album cover: Moment in Time by Raaginder" loading="lazy">
+      <p class="music-caption-title">Moment in Time</p>
+      <p class="music-caption-artist">Raaginder</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Ae Ajnabee | Coke Studio Bharat by Aditya Rikhari" loading="lazy">
-      <p class="music-caption-title">Ae Ajnabee | Coke Studio Bharat</p>
-      <p class="music-caption-artist">Aditya Rikhari</p>
+      <img class="music-cover" src="/_assets/images/music-covers/album3.jpg" alt="Album cover: Sukhe Phool (Max Cooper Firefly Remix) by Yorkston/Thorne/Khan" loading="lazy">
+      <p class="music-caption-title">Sukhe Phool (Max Cooper Firefly Remix)</p>
+      <p class="music-caption-artist">Yorkston/Thorne/Khan</p>
     </div>
     <div class="music-card">
-      <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Over It by Now by Carter & Caley" loading="lazy">
-      <p class="music-caption-title">Over It by Now</p>
-      <p class="music-caption-artist">Carter & Caley</p>
+      <img class="music-cover" src="/_assets/images/music-covers/album4.jpg" alt="Album cover: Achint & The Khan Brothers by Achint" loading="lazy">
+      <p class="music-caption-title">Achint & The Khan Brothers</p>
+      <p class="music-caption-artist">Achint</p>
     </div>
   </div>
 </div>
