@@ -1,25 +1,25 @@
 {
-  "fetched_date": "28 Aug 2026",
-  "fetched_iso": "2026-08-28",
+  "fetched_date": "26 Nov 2026",
+  "fetched_iso": "2026-11-26",
   "albums": [
     {
-      "title": "Old World Songs in a New World Order",
-      "artist": "multani",
+      "title": "Shahad, Vol. 2",
+      "artist": "Mehdi Hassan",
       "file": "album1.jpg"
     },
     {
-      "title": "Moment in Time",
-      "artist": "Raaginder",
+      "title": "Hum Dono",
+      "artist": "Asha Bhosle",
       "file": "album2.jpg"
     },
     {
-      "title": "Sukhe Phool (Max Cooper Firefly Remix)",
-      "artist": "Yorkston/Thorne/Khan",
+      "title": "Made For Each Other",
+      "artist": "Asha Bhosle, Mohammed Rafi",
       "file": "album3.jpg"
     },
     {
-      "title": "Achint & The Khan Brothers",
-      "artist": "Achint",
+      "title": "IshqChhaya Ganguli Ghazals",
+      "artist": "Chhaya Ganguly",
       "file": "album4.jpg"
     }
   ]
