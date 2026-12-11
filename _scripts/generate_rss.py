@@ -32,6 +32,31 @@ SCAN_DIRS = ['projects', 'bookmarks', 'photos', 'now']
 OUT_FILE = os.path.join(ROOT, 'rss.xml')
 SITE_URL = 'https://imsaichauhan.pages.dev'
 
+# Consistent, Title Case category used for every item from a section,
+# regardless of any raw folder slug under it (e.g. a photo collection's
+# own directory name). Keeps categories meaningful and uniform instead of
+# a mix of section names, topical tags, and incidental folder names.
+SECTION_LABELS = {
+    'now': 'Now',
+    'week': 'Week',
+    'projects': 'Projects',
+    'bookmarks': 'Bookmarks',
+    'photos': 'Photos',
+}
+
+# /week has no one-file-per-entry structure the folder scanner above can
+# walk (its rendered page is a single generated week/_sections.qmd built
+# from every _data/weekly/<YYYY-Www>.yml — see generate_weekly.py). So its
+# RSS items are built directly from that same source data, one item per
+# logged week, rather than by scanning .qmd files like the other sections.
+WEEKLY_DIR = os.path.join(ROOT, '_data', 'weekly')
+WEEK_FILE_RE = re.compile(r'^\d{4}-W\d{2}\.ya?ml$')
+WEEK_TAG_LABELS = {
+    'book': 'Book', 'article': 'Article', 'poem': 'Poem', 'story': 'Story',
+    'play': 'Play', 'movie': 'Movie', 'tv': 'TV', 'podcast': 'Podcast',
+    'album': 'Album', 'quote': 'Quote',
+}
+
 # Pages that should NOT appear as individual RSS items
 SKIP_PATHS = [
     '/projects/index.qmd',
@@ -189,6 +214,20 @@ def _resolve_image_src(raw_path, base_url=''):
 
 def markdown_to_html(text, base_url=''):
     """Convert simple Markdown to clean HTML, handling tables, lists, and paragraphs."""
+    # HTML comments (e.g. <!-- THEN:START --> region markers used by
+    # generate_now.py) must never reach subscribers as visible text.
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
+    # Pandoc bracketed spans: [text]{.class} -> text (drop the class, which
+    # has no meaning outside the site's own CSS) and a bare trailing
+    # {.class}/{#id} left stuck to the end of a link/text from a prior
+    # substitution (e.g. markdown_to_html runs before link conversion here).
+    text = re.sub(r'\[([^\]]+)\]\{[^}]*\}', r'\1', text)
+    text = re.sub(r'\{[.#][^}]*\}', '', text)
+    # Quarto cross-references (@fig-x, @tbl-x, @sec-x, @eq-x) render as
+    # "Figure 3" etc. only inside Quarto's own build; in RSS they'd leak
+    # through as literal "@fig-x" text, so drop the reference entirely
+    # rather than show a meaningless token.
+    text = re.sub(r'@(?:fig|tbl|sec|eq)-[\w-]+', '', text)
     text = re.sub(r':::\s*\{[^}]+\}[ \t]*$', '', text, flags=re.MULTILINE)
     text = re.sub(r'^[ \t]*:::[ \t]*$', '', text, flags=re.MULTILINE)
     text = re.sub(r'```\{=html\}.*?```', '', text, flags=re.DOTALL)
@@ -294,8 +333,85 @@ def markdown_to_html(text, base_url=''):
     return html.strip()
 
 
+def week_monday_date(year, week):
+    """ISO (year, week) -> a datetime for that week's Monday, used as the
+    RSS pubDate so weeks sort correctly alongside every other section."""
+    try:
+        import datetime as _dt
+        d = _dt.date.fromisocalendar(year, week, 1)
+        return datetime(d.year, d.month, d.day)
+    except Exception:
+        return datetime.fromtimestamp(os.path.getmtime(__file__))
+
+
+def build_week_items():
+    """One RSS item per logged _data/weekly/<YYYY-Www>.yml file. A week
+    with no items (nothing logged that week) is skipped, matching how
+    generate_weekly.py itself skips empty weeks on the page."""
+    if not os.path.isdir(WEEKLY_DIR):
+        return []
+
+    try:
+        import yaml
+    except Exception:
+        print('PyYAML not available — skipping /week in RSS', file=sys.stderr)
+        return []
+
+    out = []
+    for fn in sorted(os.listdir(WEEKLY_DIR)):
+        if not WEEK_FILE_RE.match(fn):
+            continue
+        path = os.path.join(WEEKLY_DIR, fn)
+        with open(path, 'r', encoding='utf-8') as f:
+            data = yaml.safe_load(f) or {}
+
+        week_items = data.get('items') or []
+        if not week_items:
+            continue
+
+        year, week = int(fn[:4]), int(fn[6:8])
+        label = data.get('label', fn)
+        anchor = fn.rsplit('.', 1)[0]  # e.g. "2026-W50"
+
+        rows_html = []
+        for it in week_items:
+            tag = str(it.get('tag', '')).strip().lower()
+            tag_label = WEEK_TAG_LABELS.get(tag, tag.title() or '?')
+            if tag == 'quote':
+                text = escape(str(it.get('text', '')))
+                source = escape(str(it.get('source', '')))
+                rows_html.append(f'<li><strong>{tag_label}:</strong> &ldquo;{text}&rdquo; &ndash; {source}</li>')
+            else:
+                title = escape(str(it.get('title', '')))
+                creator = escape(str(it.get('creator', '')))
+                note = escape(str(it.get('note', '')))
+                line = f'<strong>{tag_label}:</strong> {title}'
+                if creator:
+                    line += f' &middot; {creator}'
+                if note:
+                    line += f'<br><em>{note}</em>'
+                rows_html.append(f'<li>{line}</li>')
+
+        content_html = '<ul>\n' + '\n'.join(rows_html) + '\n</ul>'
+        description = f'{label}: ' + ', '.join(
+            escape(str(it.get('title') or it.get('text', ''))) for it in week_items
+        )
+
+        out.append({
+            'title': f'Week of {label}',
+            'date': week_monday_date(year, week),
+            'url': f'/week/#{anchor}',
+            'description': description,
+            'content': content_html,
+            'image': '',
+            'categories': [SECTION_LABELS['week']],
+        })
+    return out
+
+
 def main():
     items = []
+    items.extend(build_week_items())
     for d in SCAN_DIRS:
         dirpath = os.path.join(ROOT, d)
         if not os.path.isdir(dirpath):
@@ -336,9 +452,16 @@ def main():
                 elif image and not image.startswith('http'):
                     image = SITE_URL + image
 
-                category = tag if tag else os.path.basename(os.path.dirname(path))
-                if category in ('.', ''):
-                    category = d
+                # Always include the containing section (Now, Projects,
+                # Bookmarks, Photos) as a category, so every item has a
+                # consistent, meaningful one — never a raw folder slug like
+                # a photo collection's own directory name (nokia, patna).
+                # An explicit front-matter `tag` (e.g. "Climate Change")
+                # is topical, additional information, not a replacement.
+                section_category = SECTION_LABELS.get(d, d.title())
+                categories = [section_category]
+                if tag and tag.strip().lower() != section_category.lower():
+                    categories.append(tag.strip())
 
                 items.append({
                     'title': title,
@@ -347,7 +470,7 @@ def main():
                     'description': description,
                     'content': content_html,
                     'image': image,
-                    'category': category,
+                    'categories': categories,
                 })
 
     items.sort(key=lambda x: x['date'], reverse=True)
@@ -373,18 +496,31 @@ def main():
         pub = format_datetime(it['date'])
         title = escape(it['title'])
         link = SITE_URL + it['url']
-        guid = link
         desc = it['description']
         content = escape_cdata(it['content'])
         image = it['image']
-        category = it['category']
+        categories = it['categories']
+
+        # /now's URL never changes even though its content does on every
+        # update, so a permalink guid would make a feed reader think a
+        # genuinely new update is an item it has already seen. Fold the
+        # item's own date into the guid instead, and mark it as not a
+        # permalink, so each real update gets a distinct guid while
+        # <link> still correctly points at the one live page.
+        if it['url'] == '/now/':
+            guid = f"{link}#{it['date'].strftime('%Y-%m-%d')}"
+            guid_attr = 'false'
+        else:
+            guid = link
+            guid_attr = 'true'
 
         parts.append('<item>')
         parts.append(f'<title>{title}</title>')
         parts.append(f'<link>{link}</link>')
-        parts.append(f'<guid isPermaLink="true">{guid}</guid>')
+        parts.append(f'<guid isPermaLink="{guid_attr}">{escape(guid)}</guid>')
         parts.append(f'<pubDate>{pub}</pubDate>')
-        parts.append(f'<category>{escape(category)}</category>')
+        for cat in categories:
+            parts.append(f'<category>{escape(cat)}</category>')
 
         if desc:
             parts.append(f'<description><![CDATA[{escape_cdata(desc)}]]></description>')
