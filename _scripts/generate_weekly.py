@@ -131,7 +131,7 @@ def render_row(item):
         source = esc(item.get("source", ""))
         body = (
             f'<p class="week-row-quote-text">&ldquo;{text}&rdquo;</p>\n'
-            f'      <p class="week-row-quote-source">&mdash; {source}</p>'
+            f'      <p class="week-row-quote-source">&middot; {source}</p>'
         )
     else:
         title = esc(item.get("title", ""))
@@ -142,9 +142,9 @@ def render_row(item):
 
         title_line = f'<span class="week-row-title">{title_html}</span>'
         if creator:
-            title_line += f' <span class="week-row-creator">&mdash; {creator}</span>'
+            title_line += f' <span class="week-row-creator">&middot; {creator}</span>'
 
-        body = f'<p>{title_line}</p>'
+        body = f'<p class="week-row-title-line">{title_line}</p>'
 
         note = item.get("note", "")
         if note:

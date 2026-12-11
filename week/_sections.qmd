@@ -4,27 +4,27 @@
     <div class="week-row">
       <div class="week-row-tag">Book</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">Gödel, Escher, Bach</span> <span class="week-row-creator">&mdash; Douglas Hofstadter</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">Gödel, Escher, Bach</span> <span class="week-row-creator">&middot; Douglas Hofstadter</span></p>
       <p class="week-row-note">the chapter on strange loops finally clicked</p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Movie</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">Andrei Rublev</span> <span class="week-row-creator">&mdash; Tarkovsky, 1966</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">Andrei Rublev</span> <span class="week-row-creator">&middot; Tarkovsky, 1966</span></p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Album</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">Shahad, Vol. 2</span> <span class="week-row-creator">&mdash; Mehdi Hassan</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">Shahad, Vol. 2</span> <span class="week-row-creator">&middot; Mehdi Hassan</span></p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Quote</div>
       <div class="week-row-body">
       <p class="week-row-quote-text">&ldquo;The unexamined life is not worth living.&rdquo;</p>
-      <p class="week-row-quote-source">&mdash; Socrates</p>
+      <p class="week-row-quote-source">&middot; Socrates</p>
       </div>
     </div>
 </div>
@@ -34,26 +34,26 @@
     <div class="week-row">
       <div class="week-row-tag">Book</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">The Three-Body Problem</span> <span class="week-row-creator">&mdash; Liu Cixin</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">The Three-Body Problem</span> <span class="week-row-creator">&middot; Liu Cixin</span></p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Book</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">Thinking in Systems</span> <span class="week-row-creator">&mdash; Donella Meadows</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">Thinking in Systems</span> <span class="week-row-creator">&middot; Donella Meadows</span></p>
       <p class="week-row-note">re-reading this one</p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Article</div>
       <div class="week-row-body">
-      <p><span class="week-row-title"><a href="https://example.com/the-actual-article">The Signal and the Noise, revisited</a></span> <span class="week-row-creator">&mdash; Nate Silver's blog</span></p>
+      <p class="week-row-title-line"><span class="week-row-title"><a href="https://example.com/the-actual-article">The Signal and the Noise, revisited</a></span> <span class="week-row-creator">&middot; Nate Silver's blog</span></p>
       </div>
     </div>
     <div class="week-row">
       <div class="week-row-tag">Podcast</div>
       <div class="week-row-body">
-      <p><span class="week-row-title">Puliyabaazi</span> <span class="week-row-creator">&mdash; ep. on fiscal federalism</span></p>
+      <p class="week-row-title-line"><span class="week-row-title">Puliyabaazi</span> <span class="week-row-creator">&middot; ep. on fiscal federalism</span></p>
       </div>
     </div>
 </div>

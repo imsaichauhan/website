@@ -130,6 +130,10 @@
     min-width: 0;
 }
 
+.week-row-title-line {
+    margin: 0;
+}
+
 .week-row-title {
     font-family: var(--font-editor-regular);
     font-weight: 700;
@@ -140,13 +144,14 @@
 
 .week-row-title a {
     color: inherit;
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    transition: border-bottom 0.2s ease;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    transition: text-decoration 0.2s ease;
 }
 
 .week-row-title a:hover {
-    border-bottom: 1px solid currentColor;
+    text-decoration: none;
 }
 
 .week-row-creator {
@@ -161,7 +166,7 @@
     font-style: italic;
     color: rgba(0, 0, 0, 0.55);
     line-height: 1.5;
-    margin-top: 0.15rem;
+    margin: 0.15rem 0 0 0;
 }
 
 /* Quote rows: text + attribution instead of title + creator */
