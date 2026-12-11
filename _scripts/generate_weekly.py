@@ -131,7 +131,7 @@ def render_row(item):
         source = esc(item.get("source", ""))
         body = (
             f'<p class="week-row-quote-text">&ldquo;{text}&rdquo;</p>\n'
-            f'      <p class="week-row-quote-source">&middot; {source}</p>'
+            f'      <p class="week-row-quote-source">&ndash; {source}</p>'
         )
     else:
         title = esc(item.get("title", ""))

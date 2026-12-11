@@ -176,13 +176,14 @@
     font-size: 0.95rem;
     color: rgba(0, 0, 0, 0.88);
     line-height: 1.5;
+    margin: 0;
 }
 
 .week-row-quote-source {
     font-family: var(--font-gt-america-mono-light);
     font-size: 0.78rem;
     color: rgba(0, 0, 0, 0.5);
-    margin-top: 0.2rem;
+    margin: 0.15rem 0 0 0;
 }
 
 /* ---------- Mobile: tag moves above title instead of beside it ---------- */

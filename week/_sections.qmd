@@ -24,7 +24,7 @@
       <div class="week-row-tag">Quote</div>
       <div class="week-row-body">
       <p class="week-row-quote-text">&ldquo;The unexamined life is not worth living.&rdquo;</p>
-      <p class="week-row-quote-source">&middot; Socrates</p>
+      <p class="week-row-quote-source">&ndash; Socrates</p>
       </div>
     </div>
 </div>
