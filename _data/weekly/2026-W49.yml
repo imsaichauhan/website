@@ -4,6 +4,7 @@ items:
   - tag: article
     title: "The Signal and the Noise, revisited"
     creator: "Nate Silver's blog"
+    url: "https://example.com/the-actual-article"
 
   - tag: podcast
     title: "Puliyabaazi"

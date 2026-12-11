@@ -243,22 +243,26 @@ def main():
     for path in files:
         data_by_path[path] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
-    # Only weeks that actually have items count toward "first week of the
-    # year" (so the year label lands on the first *rendered* block, not on
-    # a skipped empty week that happens to be chronologically first).
+    # Only weeks that actually have items count toward "last week of the
+    # year" (so the year label lands on a *rendered* block, not on a
+    # skipped empty week that happens to be chronologically last).
+    # The page reads newest -> oldest, so the year label is stamped on the
+    # newest rendered week of each year: that's the first one a reader
+    # reaches scrolling down into that year, and it stays implied for every
+    # earlier week below it until the next year boundary.
     rendered_paths = [p for p in files if (data_by_path[p].get("items") or [])]
 
-    first_rendered_in_year = {}
+    last_rendered_in_year = {}
     for path in rendered_paths:  # oldest -> newest
         y = year_from_filename(path)
-        first_rendered_in_year.setdefault(y, path)
+        last_rendered_in_year[y] = path  # keep overwriting -> ends up newest
 
     paths_newest_first = list(reversed(rendered_paths))
     recent_paths = paths_newest_first[:RECENT_WEEKS_SHOWN]
     older_paths = paths_newest_first[RECENT_WEEKS_SHOWN:]  # still newest -> oldest
 
     def build_block(path):
-        show_year = first_rendered_in_year.get(year_from_filename(path)) == path
+        show_year = last_rendered_in_year.get(year_from_filename(path)) == path
         return render_week_block(path, data_by_path[path], show_year=show_year)
 
     recent_blocks = [b for b in (build_block(p) for p in recent_paths) if b]
