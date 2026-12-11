@@ -1,0 +1,15 @@
+---
+title: ""
+pagetitle: "Week"
+description: "What's been read, watched, and heard — kept loosely, week to week."
+css: /_assets/css/week.css
+---
+
+::: {.week-content}
+
+<h1 class="week-page-title">Week</h1>
+<p class="week-intro">What's been read, watched, and heard — kept loosely, week to week.</p>
+
+{{< include _sections.qmd >}}
+
+:::

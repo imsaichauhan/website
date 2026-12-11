@@ -23,6 +23,8 @@ Day to day, I'm based in [location], working from [where]. My routine is [descri
 I'm not entirely sure where this all leads, but I'm okay with that. For now, I'm focused on [immediate focus], and seeing what emerges from consistent attention.
 <!-- THEN:END -->
 
+What's been read, watched, and heard, kept at [/week](/week){.now-credit-link}.
+
 ::: {.now-archive}
 [See older updates](/then){.now-credit-link}
 :::

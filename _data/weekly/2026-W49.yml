@@ -1,0 +1,19 @@
+label: "Dec 1"
+
+items:
+  - tag: article
+    title: "The Signal and the Noise, revisited"
+    creator: "Nate Silver's blog"
+
+  - tag: podcast
+    title: "Puliyabaazi"
+    creator: "ep. on fiscal federalism"
+
+  - tag: book
+    title: "The Three-Body Problem"
+    creator: "Liu Cixin"
+
+  - tag: book
+    title: "Thinking in Systems"
+    creator: "Donella Meadows"
+    note: "re-reading this one"

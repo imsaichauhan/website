@@ -12,12 +12,18 @@ images:
 all: bookmarks projects
 
 # Fetch top albums from Last.fm → writes _data/music.json
-music:
-	@echo "Fetching music data from Last.fm…"
-	python3 _scripts/fetch_music.py
+# DISABLED (11 Dec 2026): Last.fm now requires a Pro subscription for API
+# access (policy change effective 1 Dec 2026). _data/music.json and the
+# music grid on the Media bookmarks page stay as a frozen snapshot (last
+# fetched 26 Nov 2026). Uncomment below and re-add `music` to the
+# `generate` target's dependency list if API access is restored.
+# music:
+# 	@echo "Fetching music data from Last.fm…"
+# 	python3 _scripts/fetch_music.py
 
 # Generate all bookmark subpage snippets (media, reading, system, curiosities)
-# Requires music.json to exist, so run 'music' first
+# Reads _data/music.json if present; falls back to skipping the music
+# section gracefully if it's missing.
 subpages:
 	@echo "Generating all bookmark subpages…"
 	python3 _scripts/generate_bookmarks_subpages.py
@@ -32,10 +38,13 @@ colophon-date:
 	sed -i -E 's@(<span id="last-built-date">)[^<]*(</span>)@\1'"$$BUILD_DATE"'\2@' colophon/index.qmd
 
 # Full generation pipeline
-generate: thumbnails photos bookmarks projects music subpages colophon-date
+# `music` is left out of the dependency list below while it's disabled
+# (see note above the commented-out `music` target).
+generate: thumbnails photos bookmarks projects subpages colophon-date
 	python3 _scripts/calculate-reading-time.py --all
 	python3 _scripts/generate-projects.py
 	python3 _scripts/generate_now.py
+	python3 _scripts/generate_weekly.py
 	@echo "All content generated from data files"
 
 build: generate

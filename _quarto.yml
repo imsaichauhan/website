@@ -9,7 +9,7 @@ website:
   title: "Sai Prakash"
   description: "Personal website of Sai Prakash – writing on climate, science, and ideas."
   site-url: "https://imsaichauhan.pages.dev"
-  repo-url: "https://github.com/imsaichauhan/progress"
+  repo-url: "https://github.com/imsaichauhan/website"
   page-navigation: true
   navbar:
     background: "#f5f1eb"

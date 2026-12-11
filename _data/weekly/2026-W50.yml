@@ -1,0 +1,48 @@
+# Weekly media-consumption log entry.
+#
+# Filename is the sort/identity key: ISO week format YYYY-Www (e.g. 2026-W50).
+# ISO week strings sort lexicographically in the same order as chronological
+# order, so no date math is needed to order entries — same trick
+# generate_now.py already relies on for then/<YYYY-MM-DD>/ folder names.
+#
+# `label` is what's actually shown on the page — kept separate from the
+# filename so the filename can stay machine-sortable while the label stays
+# human-readable ("Dec 8", not "2026-W50"). Only include a trailing year
+# ("Dec 8 · 2026") on the first entry of a new year; generate_weekly.py adds
+# that automatically, so just write the bare "Mon D" form here.
+#
+# `tag` must be one of the fixed set (case-sensitive, lowercase):
+#   book, article, poem, story, movie, tv, podcast, album, quote, play
+# generate_weekly.py sorts items within a week by this fixed tag order,
+# regardless of what order they're listed here — so just append as you go.
+#
+# Every field except `note` is required for a given item. `note` is optional
+# — a short one-line reaction, not a review. Omit it entirely if you have
+# nothing to add, don't leave it as an empty string.
+#
+# `quote` items use `text` + `source` instead of `title` + `creator` — see
+# example below.
+#
+# Leave this file's `items` list empty (or omit items entirely) for a week
+# where you logged nothing; generate_weekly.py skips rendering a block for
+# any week with no items at all, rather than showing an empty week header.
+
+label: "Dec 8"
+
+items:
+  - tag: book
+    title: "Gödel, Escher, Bach"
+    creator: "Douglas Hofstadter"
+    note: "the chapter on strange loops finally clicked"
+
+  - tag: album
+    title: "Shahad, Vol. 2"
+    creator: "Mehdi Hassan"
+
+  - tag: movie
+    title: "Andrei Rublev"
+    creator: "Tarkovsky, 1966"
+
+  - tag: quote
+    text: "The unexamined life is not worth living."
+    source: "Socrates"
