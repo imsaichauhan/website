@@ -36,15 +36,20 @@
   font-weight: 500;
 }
 
+/* Prose links (site-wide convention: underline at rest, removed on
+   hover — these sentences read "Built with Quarto", "Hosted on
+   Cloudflare Pages", so the link needs to be visible without a hover,
+   same as any other inline link in running text on the site). */
 .colophon-section a {
   color: var(--bm-text-dark);
-  text-decoration: none;
-  border-bottom: 1px solid var(--bm-rule);
-  transition: border-bottom 0.2s ease;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  transition: text-decoration 0.2s ease;
 }
 
 .colophon-section a:hover {
-  border-bottom: 1px solid currentColor;
+  text-decoration: none;
 }
 
 .colophon-note {
@@ -68,7 +73,6 @@
 }
 [data-theme="dark"] .colophon-section a {
   color: #d4cfc4;
-  border-bottom-color: rgba(212,207,196,0.15);
 }
 [data-theme="dark"] .colophon-note {
   color: rgba(212,207,196,0.5);

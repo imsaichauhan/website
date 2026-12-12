@@ -658,10 +658,6 @@ body {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-[data-theme="dark"] .back-link {
-    color: #d4cfc4;
-}
-
 [data-theme="dark"] .photo-grid-item img {
     opacity: 0.95;
 }
@@ -1070,12 +1066,6 @@ body {
 
 [data-theme="dark"] .colophon-section a {
     color: #d4cfc4;
-    border-bottom-color: #d4cfc4;
-}
-
-[data-theme="dark"] .colophon-section a:hover {
-    border-bottom-color: transparent;
-    opacity: 0.8;
 }
 
 [data-theme="dark"] .colophon-note {

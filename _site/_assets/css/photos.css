@@ -269,9 +269,6 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   padding-right: 0.4375rem;
 }
 
-.back-link { color: var(--brand-blue); text-decoration: none; margin-bottom: 1rem; display: inline-block; }
-.back-link:hover { text-decoration: underline; }
-
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

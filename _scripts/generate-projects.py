@@ -81,13 +81,24 @@ def generate_projects_page():
     grid_projects = projects[1:]
     # Prefer a local downloaded image if available (saved to _assets/images/projects/)
     assets_dir = Path("_assets/images/projects")
+    # Only match real web-image extensions, and only ever pick the first
+    # match after sorting by name. A bare f"{name}.*" glob previously also
+    # matched stray non-image files sharing the same stem (e.g. a
+    # "name.jpg.backup" left in the folder by mistake), and Path.glob()
+    # gives no ordering guarantee, so candidates[0] could silently pick
+    # whichever file the filesystem happened to list first.
+    IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif")
     for p in projects:
         name = p.get('name')
         if not name:
             continue
-        candidates = list(assets_dir.glob(f"{name}.*")) if assets_dir.exists() else []
+        candidates = sorted(
+            f for f in (assets_dir.glob(f"{name}.*") if assets_dir.exists() else [])
+            if f.suffix.lower() in IMAGE_EXTS
+        )
         if candidates:
-            # use the first candidate and set a local_image path (relative from projects/index.qmd)
+            # use the first (sorted, image-only) candidate and set a
+            # local_image path (relative from projects/index.qmd)
             p['local_image'] = str(Path("..") / "_assets" / "images" / "projects" / candidates[0].name)
         else:
             p['local_image'] = None
