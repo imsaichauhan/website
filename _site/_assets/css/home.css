@@ -107,7 +107,19 @@ body.home .quarto-title-banner {
     height: 100%;
     min-height: 0; /* same flex min-height:auto trap as #quarto-content above */
     display: flex;
-    align-items: center;
+    /* align-items: stretch (the flex default), NOT center: this is the
+       actual cause of the "sometimes cut from top, sometimes from bottom"
+       symptom. align-items:center free-floats .grid vertically and lets it
+       be taller than .home-grid-wrap whenever 100dvh's resolved value is a
+       px or two off on a given load (normal — mobile browser chrome height
+       is still settling at first paint) — overflow:hidden then clips
+       whichever edge happens to stick out that time, which is why it
+       varies between refreshes. Stretching the grid to the wrap's exact
+       height forces .grid to size to .home-grid-wrap, not float freely
+       inside it, so there's nothing left to clip either way. Horizontal
+       centering (justify-content, main axis here) is unaffected and still
+       caps .grid at max-width:1000px on wide screens. */
+    align-items: stretch;
     justify-content: center;
     padding: 16px 14px;
     box-sizing: border-box;
