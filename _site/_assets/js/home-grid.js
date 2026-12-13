@@ -282,74 +282,56 @@
     if (w <= 860) return 'tablet';
     return 'desktop';
   }
-  // Runtime safety net: CSS alone (100dvh chains, min-height:0, etc.) is
-  // predicting the viewport's exact pixel height in advance, but the real
-  // Quarto page has stylesheets and webfonts this script doesn't control,
-  // and mobile browser chrome (address bar collapse/expand) can change
-  // 100dvh's resolved value after first paint. Rather than keep tuning the
-  // CSS prediction blind, measure the actual rendered result and correct
-  // for it directly: if body.home ends up taller than the visible window,
-  // shrink the grid wrap down to the space that's actually left. This runs
-  // after layout, after a short delay for webfonts/late reflow, and again
-  // on load in case fonts finished even later.
-  function correctForOverflow() {
+  // Lock body.home's height to an explicit, JS-measured pixel value rather
+  // than trusting a %/dvh chain through ancestors this script doesn't fully
+  // control (Quarto's base theme may style #quarto-content/main with its
+  // own rules that conflict with or outrank home.css's flex/min-height
+  // overrides — in practice this has been happening on the deployed site
+  // even though a local test harness without the real theme CSS didn't
+  // show it). An explicit pixel height on body.home itself is the one
+  // value nothing upstream can reinterpret or override via inheritance,
+  // because every descendant's height:100% in this chain resolves against
+  // it directly. This fully replaces trying to get 100dvh to resolve
+  // correctly through flex ancestors.
+  function lockViewportHeight() {
     const body = document.body;
     if (!body.classList.contains('home')) return;
-    const wrap = document.querySelector('.home-grid-wrap');
-    const grid = document.getElementById('genGrid');
-    if (!wrap || !grid) return;
-
-    // Reset any previous correction before re-measuring, else the leftover
-    // shrink from a prior pass gets baked into this pass's measurement.
-    wrap.style.height = '';
-    wrap.style.flex = '';
-
-    // body.scrollHeight (and document.documentElement.scrollHeight) are
-    // NOT reliable here: every ancestor in this chain has overflow:hidden,
-    // and once an ancestor clips, scrollHeight reports the clipped
-    // (visible) box, not the true content extent — so it always reads
-    // back as "no overflow" even when content is genuinely being cut off.
-    // getBoundingClientRect(), by contrast, reports the grid's real laid-
-    // out geometry regardless of any ancestor's overflow:hidden, so it's
-    // the only reliable way to detect this.
-    const gridRect = grid.getBoundingClientRect();
-    const viewportH = window.innerHeight;
-    const overflowPx = Math.ceil(gridRect.bottom - viewportH);
-    if (overflowPx > 0) {
-      // Shrink .home-grid-wrap by exactly the overflow amount so the grid
-      // (which sizes to its wrap via height:100%) ends up fully visible.
-      // calc() keeps it responsive to its own flex-resolved height rather
-      // than hardcoding a px value that would go stale on the next
-      // resize/orientation change.
-      wrap.style.flex = '0 0 auto';
-      wrap.style.height = `calc(100% - ${overflowPx}px)`;
-    }
+    // visualViewport.height (when available) reflects the actual visible
+    // area after mobile browser chrome (address bar, etc.) has settled,
+    // which is more reliable than window.innerHeight on some mobile
+    // browsers during the chrome-collapse transition.
+    const h = (window.visualViewport && window.visualViewport.height)
+      ? window.visualViewport.height
+      : window.innerHeight;
+    body.style.height = h + 'px';
+    body.style.maxHeight = h + 'px';
   }
 
   function renderForCurrentViewport() {
     lastWidthBucket = widthBucket();
+    lockViewportHeight();
     renderLayout(buildLayout());
-    requestAnimationFrame(() => {
-      correctForOverflow();
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => requestAnimationFrame(correctForOverflow));
-      }
-    });
   }
+  lockViewportHeight();
   renderForCurrentViewport();
-  window.addEventListener('load', () => requestAnimationFrame(correctForOverflow));
+  window.addEventListener('load', lockViewportHeight);
 
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      // A bucket change rebuilds the whole layout (and corrects for
-      // overflow as part of that). Short of a bucket change — e.g. the
+      lockViewportHeight();
+      // A bucket change rebuilds the whole layout; otherwise (e.g. the
       // mobile address bar collapsing/expanding, which changes
-      // window.innerHeight without changing innerWidth — just re-run the
-      // overflow correction against the lattice already on screen.
+      // window.innerHeight without changing innerWidth) the height lock
+      // above is already enough — the existing lattice just needs
+      // body.home's new pixel height, not a full rebuild.
       if (widthBucket() !== lastWidthBucket) renderForCurrentViewport();
-      else correctForOverflow();
     }, 200);
   });
+  // visualViewport fires its own resize event (e.g. mobile address bar
+  // show/hide) that doesn't always also fire window's resize event.
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', lockViewportHeight);
+  }
 })();
