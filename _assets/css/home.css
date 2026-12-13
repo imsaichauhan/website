@@ -1,32 +1,18 @@
 /* ========================================
    HOME PAGE SPECIFIC STYLES
+   Generative Mondrian navigation grid.
    ======================================== */
 
 /* Only apply these styles to the home page */
 body.home {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     min-height: 100vh;
+    height: 100vh;
+    height: 100dvh; /* dvh accounts for mobile browser chrome so the grid never exceeds the real visible area */
     transition: background-color 150ms ease, color 150ms ease;
-    padding: 2rem 1.5rem;
-}
-
-/* Mobile: tighten home page horizontal padding */
-@media (max-width: 768px) {
-    body.home {
-        padding-left: 0.4375rem;
-        padding-right: 0.4375rem;
-        padding-top: 1.25rem;
-        padding-bottom: 1.25rem;
-    }
-}
-
-@media (max-width: 480px) {
-    body.home {
-        padding-left: 0.4375rem;
-        padding-right: 0.4375rem;
-    }
+    padding: 0;
+    overflow: hidden; /* the grid is sized to fit the viewport exactly — no scrolling, anywhere */
 }
 
 /* Override Quarto's centering for home page */
@@ -35,6 +21,7 @@ body.home main {
     margin: 0;
     padding: 0;
     max-width: none;
+    height: 100%;
 }
 
 /* Ensure all home page containers are not auto-centered */
@@ -43,10 +30,11 @@ body.home > * {
     margin-right: 0;
 }
 
-/* Main container for all home content - ensures consistent left alignment */
+/* Main container for all home content */
 .home-container {
     width: 100%;
     max-width: 100%;
+    height: 100%;
     margin: 0;
     padding: 0 !important; /* Override body > * padding from custom.css */
 }
@@ -60,312 +48,164 @@ body.home .quarto-title-banner {
 }
 
 /* ========================================
-   MINIMAL HERO SECTION
+   GENERATIVE NAV GRID
    ======================================== */
 
-.hero-minimal {
-    text-align: left;
-    margin: 0 0 1.5rem 0;
-    margin-left: 0 !important;
-    margin-right: auto;
-    max-width: 600px;
-    padding: 0;
-}
-
-.hero-minimal p {
-    font-family: var(--font-editor-regular);
-    font-size: 1.125rem;
-    line-height: 1.6;
-    color: #000000;
-    margin: 0;
-    padding: 0;
-    transition: color 150ms ease;
-}
-
-.hero-minimal em {
-    font-style: italic;
-    font-weight: 400;
-}
-
-.hero-minimal strong {
-    font-weight: 400;
-    font-style: normal;
-}
-
-/* ========================================
-   BIO SECTION
-   ======================================== */
-
-.bio-section {
-    max-width: 600px;
-    margin: 0 0 2rem 0;          /* comfortable vertical rhythm */
-    margin-left: 0 !important;
-    margin-right: auto;
-    text-align: left;
-    padding: 0;
-}
-
-.bio-section p {
-    font-family: var(--font-editor-regular);
-    font-size: 1rem;
-    line-height: 1.6;
-    color: rgba(0, 0, 0, 0.7);
-    margin: 0;
-    padding: 0;
-    transition: color 150ms ease;
-}
-
-/* ========================================
-   HOME NAVIGATION - RESPONSIVE LAYOUT
-   ======================================== */
-
-.home-nav {
-    max-width: 600px;
-    margin: 0;
-    margin-left: 0 !important;
-    margin-right: auto;
-    padding: 0;
-}
-
-/* Mobile: Vertical Stack */
-.home-nav-grid {
+.home-grid-wrap {
+    width: 100%;
+    height: 100%;
     display: flex;
-    flex-direction: column;
-    gap: 2rem;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 14px;
+    box-sizing: border-box;
 }
 
-.nav-section {
-    text-align: left;
+.grid {
+    width: 100%;
+    height: 100%;
+    max-width: 1000px;
+    display: grid;
+    border: 5px solid #1a1a1a;
+    background-color: #1a1a1a;
+    gap: 4px;
+    box-sizing: border-box;
+    overflow: hidden; /* belt-and-braces: a cell's content never forces the grid to grow or scroll */
 }
 
-.nav-section h2 {
-    font-family: var(--font-editor-regular);
-    font-size: 1.125rem;
-    font-weight: 400;
-    margin: 0 0 0.75rem 0;
-    padding: 0;
-    color: rgba(0, 0, 0, 0.5);
-    line-height: 1.4;
-    transition: color 150ms ease;
+.cell {
+    background-color: #f5f1eb; /* matches the site's existing paper/background tone */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.cell.is-name {
+    align-items: flex-end;
+    justify-content: flex-start;
+    /* Padding scales with the cell's own box, not just viewport width, so a
+       small cell on phone doesn't get the same absolute padding as a large
+       grown cell on desktop. */
+    padding: clamp(10px, 6%, 28px) clamp(10px, 6%, 24px);
 }
 
-.nav-section ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+.cell.is-nav { cursor: pointer; position: relative; }
+.cell.is-nav:hover { filter: brightness(0.96); }
+.cell.is-nav:focus-within {
+    outline: 3px solid #1a1a1a;
+    outline-offset: -7px;
+}
+.cell.is-blank { cursor: pointer; }
+.cell.is-blank:hover { filter: brightness(0.94); }
+.cell.is-blank:focus-visible {
+    outline: 3px solid #1a1a1a;
+    outline-offset: -7px;
 }
 
-.nav-section > ul > li {
-    margin: 0 0 0.5rem 0;
-    padding: 0;
-    line-height: 1.6;
-}
-
-.nav-section li {
-    margin: 0;
-    padding: 0;
-    line-height: 1.6;
-}
-
-.nav-section a {
-    font-family: var(--font-editor-regular);
-    font-size: 1.125rem;
-    color: #000000;
+.cell-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    color: inherit;
     text-decoration: none;
-    transition: opacity 0.2s ease, color 150ms ease;
-    display: inline-block;
+    padding: 8px;
+    box-sizing: border-box;
 }
-
-.nav-section a:hover {
-    opacity: 0.6;
+.cell-link:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -7px;
 }
+.cell p { margin: 0; }
 
-/* ========================================
-   VIEW CONTROLS (DARK MODE + NAV TOGGLE)
-   ======================================== */
-
-.view-controls {
-    display: flex;
-    gap: 4rem;
-    align-items: baseline;
+.wordmark {
+    /* Name uses the site's editorial serif (Gelasio), same family used for
+       headings and body text elsewhere on the site. */
+    font-family: var(--font-editor-bold);
+    font-weight: 700;
+    line-height: 0.92;
+    font-size: clamp(14px, 4.4vw, 42px);
+    letter-spacing: -0.01em;
     text-align: left;
-    margin: 1.5rem 0 2rem 0;    /* tightened vertical space */
+    color: #1a1a1a;
+    white-space: nowrap; /* each line (span) is never allowed to wrap internally */
+}
+.wordmark span { display: block; }
+.wordmark span:first-child {
+    /* "Sai" sits slightly lighter than "Prakash" for a deliberate masthead
+       rhythm, rather than two visually-identical stacked lines */
+    opacity: 0.88;
+}
+.wordmark span:last-child {
+    margin-top: 0.02em;
 }
 
-/* Show/hide appropriate mode text */
-[data-theme="light"] .home-dark-toggle .mode-dark {
-    opacity: 0.6;
+.nav-word {
+    /* Nav labels use the site's monospace (IBM Plex Mono), matching the
+       existing header nav and metadata typography elsewhere on the site. */
+    font-family: var(--font-gt-america-mono-light);
+    font-weight: 500;
+    font-size: clamp(10px, 2.2vw, 15px);
+    text-decoration: none;
+    color: #1a1a1a;
+    padding: 4px 6px;
+    text-align: center;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    word-break: break-word;
+    hyphens: auto;
+}
+.nav-word:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }
 
-[data-theme="dark"] .home-dark-toggle .mode-light {
-    opacity: 0.6;
+/* Tablet */
+@media (max-width: 860px) {
+    .wordmark { font-size: clamp(18px, 3.4vw, 32px); }
 }
 
-/* ========================================
-   CHILD LINKS (HIDDEN BY DEFAULT)
-   ======================================== */
-
-.nav-section ul ul {
-    display: none !important;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.nav-section ul ul li {
-    padding-left: 1.5rem;
-    font-size: 1rem;
-    opacity: 0.75;
-    line-height: 1.6;
-    position: relative;
-}
-
-.nav-section ul ul li::before {
-    content: "→ ";
-    position: absolute;
-    left: 0;
-    opacity: 0.5;
-}
-
-.nav-section ul ul a {
-    font-size: 1rem;
-}
-
-/* ========================================
-   DESKTOP: TWO‑COLUMN LAYOUT (COLLAPSED)
-   ======================================== */
-
-@media (min-width: 768px) {
-    .home-nav-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4rem;
-        align-items: start;
-    }
+/* Phone */
+@media (max-width: 520px) {
+    .home-grid-wrap { padding: 10px; }
+    .wordmark { font-size: clamp(16px, 6vw, 26px); }
+    .nav-word { font-size: clamp(10px, 3.4vw, 14px); padding: 5px 4px; }
 }
 
 /* ========================================
-   EXPANDED STATE: SINGLE COLUMN (MOBILE/TABLET)
+   DARK MODE — matches the site's existing dark palette exactly
+   (same colors as dark.css / dark-mode.js elsewhere on the site)
    ======================================== */
 
-
-/* ========================================
-   EXPANDED STATE: 4‑COLUMN LAYOUT (DESKTOP)
-   ======================================== */
-
-
-/* ========================================
-   DARK MODE OVERRIDES
-   ======================================== */
-
-/* Match the site's dark mode color scheme */
 [data-theme="dark"] body.home {
     background-color: #2a2520;
+}
+
+[data-theme="dark"] .grid {
+    border-color: rgba(212, 207, 196, 0.6);
+    background-color: rgba(212, 207, 196, 0.6);
+}
+
+[data-theme="dark"] .cell {
+    background-color: #363430;
+}
+
+[data-theme="dark"] .wordmark {
     color: #d4cfc4;
 }
 
-[data-theme="dark"] .hero-minimal p {
+[data-theme="dark"] .nav-word {
     color: #d4cfc4;
 }
 
-[data-theme="dark"] .bio-section p {
-    color: rgba(212, 207, 196, 0.7);
-}
-
-[data-theme="dark"] .nav-section h2 {
-    color: rgba(212, 207, 196, 0.5);
-}
-
-[data-theme="dark"] .nav-section a {
-    color: #d4cfc4;
-}
-
-[data-theme="dark"] .nav-section a:hover {
-    opacity: 0.7;
-}
-
-/* ========================================
-   MOBILE OPTIMIZATIONS
-   ======================================== */
-
-@media (max-width: 767px) {
-    body.home {
-        padding: 1.5rem 1rem;
-        overflow-y: auto;
-        max-height: none;
-    }
-    
-    .hero-minimal p {
-        font-size: 1rem;
-    }
-    
-    .bio-section p {
-        font-size: 0.9375rem;
-    }
-    
-    .nav-section h2 {
-        font-size: 1rem;
-    }
-    
-    .nav-section a {
-        font-size: 1rem;
-    }
-    
-    /* Stack view controls vertically on mobile */
-    .view-controls {
-        flex-direction: column;
-        gap: 0.5rem;
-        align-items: flex-start;
-        margin: 1rem 0 1.5rem 0;
-    }
-}
-
-/* Desktop: Fit everything within viewport, no scroll */
-@media (min-width: 768px) {
-    body.home {
-        max-height: 100vh;
-        overflow: hidden;
-        padding: 2rem 2.5rem;
-    }
-
-    /* Main container fills remaining height and clips overflow */
-    #main-content {
-        flex: 1 0 auto;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        overflow: hidden;        /* prevent body from growing */
-    }
-
-    /* Hero and bio are fixed at the top */
-    .hero-minimal,
-    .bio-section {
-        flex-shrink: 0;
-    }
-
-    .bio-section {
-        margin-bottom: 0;        /* no forced bottom margin */
-    }
-
-    .view-controls {
-        flex-shrink: 0;
-        margin-top: 0;
-        margin-bottom: 1.5rem;
-    }
-
-    /* Navigation area takes remaining space and scrolls when expanded */
-    .home-nav {
-        flex: 1 1 auto;
-        min-height: 0;           /* allow it to shrink below content size */
-        overflow-y: auto;        /* scrollbar appears only when nav is too tall */
-    }
-}
-
-/* Prevent vertical jump when toggling navigation grid */
-.view-controls {
-  flex-shrink: 0;
-}
-
-.home-nav-grid {
-  flex-shrink: 0;
+[data-theme="dark"] .cell.is-nav:focus-within,
+[data-theme="dark"] .cell.is-blank:focus-visible {
+    outline-color: rgba(212, 207, 196, 0.6);
 }

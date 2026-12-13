@@ -469,53 +469,13 @@ document.addEventListener('DOMContentLoaded', function() {
 document.body.classList.add('home');
 </script>
 <div id="main-content" class="home-container" role="main">
-<div class="hero-minimal">
-<p><em>Welcome to the website of</em><br>
-<strong>Sai Prakash</strong></p>
-</div>
-<div class="bio-section">
-<p>I’m someone who drifts through varied interests</p>
-<p>and the rabbit holes they open.</p>
-</div>
-<div class="view-controls">
-<button class="dark-mode-toggle home-dark-toggle" id="dark-mode-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-<span class="mode-light">[Light]</span> <span class="mode-dark">Dark</span>
-</button>
-</div>
-<div class="home-nav">
-<div class="home-nav-grid">
-<div class="nav-section indexes-section">
-<h2>Indexes</h2>
-<ul>
-  <li class="index-projects">
-    <a href="projects/">Projects</a>
-  </li>
-  <li class="index-bookmarks">
-    <a href="bookmarks/">Bookmarks</a>
-  </li>
-  <li class="index-now">
-    <a href="now/">Now</a>
-  </li>
-  <li class="index-week">
-    <a href="week/">Week</a>
-  </li>
-  <li class="index-photos">
-    <a href="photos/">Photos</a>
-  </li>
-</ul>
-</div>
-<div class="nav-section information-section">
-<h2>Information</h2>
-<ul>
-  <li><a href="resume/">Resume</a></li>
-  <li><a href="contact/">Contact</a></li>
-  <li><a href="colophon/">Colophon</a></li>
-  <li><a href="rss.xml">RSS</a></li>
-</ul>
+<div class="home-grid-wrap">
+<div id="genGrid" class="grid" role="navigation" aria-label="Site navigation">
+
 </div>
 </div>
 </div>
-</div>
+<script src="./_assets/js/home-grid.js"></script>
 
 
 <script id="quarto-html-after-body" type="application/javascript">

@@ -12,61 +12,9 @@ document.body.classList.add('home');
 </script>
 
 ::: {#main-content .home-container role="main"}
-::: {.hero-minimal}
-*Welcome to the website of*  
-**Sai Prakash**
-:::
-
-::: {.bio-section}
-I’m someone who drifts through varied interests
-
-and the rabbit holes they open.
-:::
-
-::: {.view-controls}
-<button class="dark-mode-toggle home-dark-toggle" id="dark-mode-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-  <span class="mode-light">[Light]</span>
-  <span class="mode-dark">Dark</span>
-</button>
-
-:::
-
-::: {.home-nav}
-::: {.home-nav-grid}
-```{=html}
-<div class="nav-section indexes-section">
-<h2>Indexes</h2>
-<ul>
-  <li class="index-projects">
-    <a href="projects/">Projects</a>
-  </li>
-  <li class="index-bookmarks">
-    <a href="bookmarks/">Bookmarks</a>
-  </li>
-  <li class="index-now">
-    <a href="now/">Now</a>
-  </li>
-  <li class="index-week">
-    <a href="week/">Week</a>
-  </li>
-  <li class="index-photos">
-    <a href="photos/">Photos</a>
-  </li>
-</ul>
-</div>
-```
-
-```{=html}
-<div class="nav-section information-section">
-<h2>Information</h2>
-<ul>
-  <li><a href="resume/">Resume</a></li>
-  <li><a href="contact/">Contact</a></li>
-  <li><a href="colophon/">Colophon</a></li>
-  <li><a href="rss.xml">RSS</a></li>
-</ul>
-</div>
-```
+::: {.home-grid-wrap}
+<div class="grid" id="genGrid" role="navigation" aria-label="Site navigation"></div>
 :::
 :::
-:::
+
+<script src="/_assets/js/home-grid.js"></script>

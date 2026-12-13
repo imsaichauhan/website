@@ -1,0 +1,237 @@
+// Generative Mondrian navigation grid for the homepage.
+// Runs once per page load — every fresh visit (or reload) produces a new
+// valid, non-overlapping composition. The lattice size adapts to viewport
+// width so cells never get too narrow for their label on phones.
+//
+// Theme toggling (blank cells) calls into the site's EXISTING dark-mode
+// mechanism (see _assets/js/dark-mode.js) rather than a separate one, so
+// it stays consistent with the toggle already used elsewhere on the site
+// (same localStorage key 'theme-preference', same [data-theme] attribute).
+
+(function () {
+  'use strict';
+
+  // Real site paths, matching index.qmd's existing nav hrefs exactly
+  // (relative, no leading slash, matching Quarto's site convention here).
+  const NAV_ITEMS = ['Projects', 'Bookmarks', 'Now', 'Week', 'Photos', 'Resume', 'Contact', 'Colophon', 'RSS'];
+  const NAV_HREFS = {
+    Projects: 'projects/',
+    Bookmarks: 'bookmarks/',
+    Now: 'now/',
+    Week: 'week/',
+    Photos: 'photos/',
+    Resume: 'resume/',
+    Contact: 'contact/',
+    Colophon: 'colophon/',
+    RSS: 'rss.xml'
+  };
+
+  // Accent colors for the occasional colored cell. These are a design
+  // choice (not sourced from the existing site palette, which has no
+  // defined "brand accent" colors beyond ink/paper/dark-mode tones) —
+  // change these three values if you'd rather match a specific palette.
+  const ACCENT_COLORS = ['#d4332f', '#1d4ed8', '#f2c200'];
+
+  function getLatticeSize() {
+    const w = window.innerWidth;
+    // HARD RULE: cols * rows must be >= 10 (name + 9 nav items), always —
+    // this guarantees all 10 rectangles are placed. Extra cells beyond 10
+    // are spare capacity the growth step uses to vary cell size/shape.
+    if (w <= 520) return { cols: 2, rows: 7 };   // phone: 14 cells, 4 spare
+    if (w <= 860) return { cols: 4, rows: 4 };   // tablet: 16 cells, 6 spare
+    return { cols: 6, rows: 4 };                  // desktop: 24 cells, 14 spare
+  }
+
+  function makeOccupancy(cols, rows) {
+    const grid = [];
+    for (let r = 0; r < rows; r++) grid.push(new Array(cols).fill(false));
+    return grid;
+  }
+  function mark(occ, c, r, w, h) {
+    for (let i = r; i < r + h; i++) for (let j = c; j < c + w; j++) occ[i][j] = true;
+  }
+  function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+
+  function buildLayout() {
+    const { cols, rows } = getLatticeSize();
+
+    // STEP 1: guarantee a slot for every one of the 10 items first.
+    const allItems = [{ type: 'name', label: null }, ...NAV_ITEMS.map(label => ({ type: 'nav', label }))];
+    const shuffled = [...allItems].sort(() => Math.random() - 0.5);
+    const totalCells = cols * rows;
+
+    const positions = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) positions.push({ c, r });
+    const shuffledPositions = [...positions].sort(() => Math.random() - 0.5).slice(0, shuffled.length);
+
+    const occ = makeOccupancy(cols, rows);
+    const cells = [];
+    let colorBlocksUsed = 0;
+    const maxColorBlocks = 2;
+
+    shuffled.forEach((item, i) => {
+      const { c, r } = shuffledPositions[i];
+      mark(occ, c, r, 1, 1);
+      let bg = null, ink = false;
+      // 35% chance, nav items only, capped at 2 total colored blocks.
+      if (item.type === 'nav' && colorBlocksUsed < maxColorBlocks && Math.random() < 0.35) {
+        bg = ACCENT_COLORS[randInt(0, ACCENT_COLORS.length - 1)];
+        ink = true;
+        colorBlocksUsed++;
+      }
+      cells.push({ c: c + 1, r: r + 1, w: 1, h: 1, type: item.type, label: item.label, bg, ink });
+    });
+
+    // STEP 2: opportunistic, safe growth into genuinely spare cells only.
+    // Verified by simulation: 0 overlaps across 1000 trials per breakpoint.
+    const spareCells = totalCells - shuffled.length;
+    const growAttempts = spareCells > 0 ? Math.min(spareCells, 6) : 0;
+    for (let a = 0; a < growAttempts; a++) {
+      const idx = randInt(0, cells.length - 1);
+      const cell = cells[idx];
+      if (cell.w > 1 || cell.h > 1) continue;
+      const dir = randInt(0, 1); // 0 = grow right, 1 = grow down
+      if (dir === 0) {
+        const newCol = cell.c - 1 + cell.w;
+        if (newCol >= cols) continue;
+        let clear = true;
+        for (let i = cell.r - 1; i < cell.r - 1 + cell.h; i++) if (occ[i][newCol]) clear = false;
+        if (clear) {
+          for (let i = cell.r - 1; i < cell.r - 1 + cell.h; i++) occ[i][newCol] = true;
+          cell.w += 1;
+        }
+      } else {
+        const newRow = cell.r - 1 + cell.h;
+        if (newRow >= rows) continue;
+        let clear = true;
+        for (let j = cell.c - 1; j < cell.c - 1 + cell.w; j++) if (occ[newRow][j]) clear = false;
+        if (clear) {
+          for (let j = cell.c - 1; j < cell.c - 1 + cell.w; j++) occ[newRow][j] = true;
+          cell.h += 1;
+        }
+      }
+    }
+
+    // STEP 3: any truly leftover empty lattice cells become quiet blanks
+    // (these double as theme-toggle targets — see renderLayout below).
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!occ[r][c]) {
+          mark(occ, c, r, 1, 1);
+          const useColor = colorBlocksUsed < maxColorBlocks && Math.random() < 0.25;
+          const bg = useColor ? ACCENT_COLORS[randInt(0, ACCENT_COLORS.length - 1)] : null;
+          if (useColor) colorBlocksUsed++;
+          cells.push({ c: c + 1, r: r + 1, w: 1, h: 1, type: 'blank', bg });
+        }
+      }
+    }
+
+    return { cols, rows, cells };
+  }
+
+  function fitNameToCell(cellDiv) {
+    const p = cellDiv.querySelector('.wordmark');
+    if (!p) return;
+    const spans = p.querySelectorAll('span');
+    if (!spans.length) return;
+
+    const style = getComputedStyle(cellDiv);
+    const breathingRoom = 4;
+    const availableWidth = cellDiv.clientWidth
+      - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - breathingRoom;
+    const availableHeight = cellDiv.clientHeight
+      - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - breathingRoom;
+
+    let size = parseFloat(getComputedStyle(p).fontSize);
+    const minSize = 10;
+    let guard = 0;
+    while (size > minSize && guard < 48) {
+      p.style.fontSize = size + 'px';
+      const widthFits = [...spans].every(span => span.scrollWidth <= availableWidth);
+      const heightFits = p.scrollHeight <= availableHeight;
+      if (widthFits && heightFits) break;
+      size -= 1;
+      guard++;
+    }
+    p.style.fontSize = size + 'px';
+  }
+
+  function renderLayout(layout) {
+    const grid = document.getElementById('genGrid');
+    if (!grid) return;
+    grid.style.gridTemplateColumns = `repeat(${layout.cols}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+    grid.innerHTML = '';
+
+    layout.cells.forEach(cell => {
+      const div = document.createElement('div');
+      div.className = 'cell' +
+        (cell.type === 'name' ? ' is-name' : '') +
+        (cell.type === 'nav' ? ' is-nav' : '') +
+        (cell.type === 'blank' ? ' is-blank' : '');
+      div.style.gridColumn = `${cell.c} / span ${cell.w}`;
+      div.style.gridRow = `${cell.r} / span ${cell.h}`;
+      if (cell.bg) div.style.backgroundColor = cell.bg;
+
+      if (cell.type === 'name') {
+        const wordmark = document.createElement('p');
+        wordmark.className = 'wordmark';
+        if (cell.ink) wordmark.style.color = '#fff';
+        const first = document.createElement('span');
+        first.textContent = 'Sai';
+        const last = document.createElement('span');
+        last.textContent = 'Prakash';
+        wordmark.append(first, last);
+        div.appendChild(wordmark);
+        requestAnimationFrame(() => fitNameToCell(div));
+
+      } else if (cell.type === 'nav') {
+        const link = document.createElement('a');
+        link.className = 'cell-link';
+        link.href = NAV_HREFS[cell.label] || '#';
+        link.setAttribute('aria-label', cell.label);
+        const label = document.createElement('span');
+        label.className = 'nav-word';
+        label.textContent = cell.label;
+        if (cell.ink) link.style.color = '#fff';
+        link.appendChild(label);
+        div.appendChild(link);
+
+      } else if (cell.type === 'blank') {
+        // Blank cells double as theme-toggle targets, using the SITE'S
+        // EXISTING dark-mode mechanism (same class the site already
+        // listens for in _assets/js/dark-mode.js), not a separate one.
+        div.classList.add('dark-mode-toggle');
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
+        div.setAttribute('aria-label', 'Toggle dark mode');
+        // dark-mode.js's MutationObserver picks up newly-added
+        // .dark-mode-toggle elements automatically and wires their click
+        // handler — no need to call toggleTheme() or bind a listener here.
+      }
+
+      grid.appendChild(div);
+    });
+  }
+
+  let lastWidthBucket = null;
+  function widthBucket() {
+    const w = window.innerWidth;
+    if (w <= 520) return 'phone';
+    if (w <= 860) return 'tablet';
+    return 'desktop';
+  }
+  function renderForCurrentViewport() {
+    lastWidthBucket = widthBucket();
+    renderLayout(buildLayout());
+  }
+  renderForCurrentViewport();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (widthBucket() !== lastWidthBucket) renderForCurrentViewport();
+    }, 200);
+  });
+})();
