@@ -3,6 +3,25 @@
    Generative Mondrian navigation grid.
    ======================================== */
 
+/* html is the real scrolling box on most mobile browsers: if Quarto's base
+   stylesheet (or the browser UA sheet) leaves any default margin/padding on
+   html or body, or sizes them with box-sizing: content-box plus a border,
+   total document height can exceed 100dvh by a few px — enough to trigger
+   scroll even though body.home itself is correctly clamped and overflow
+   hidden. Reset unconditionally (not just body.home > *) so nothing upstream
+   of the home page's own rules can add stray height. */
+html:has(body.home),
+body.home {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body.home *,
+body.home *::before,
+body.home *::after {
+    box-sizing: border-box;
+}
+
 /* Only apply these styles to the home page */
 body.home {
     display: flex;
@@ -10,8 +29,8 @@ body.home {
     min-height: 100vh;
     height: 100vh;
     height: 100dvh; /* dvh accounts for mobile browser chrome so the grid never exceeds the real visible area */
+    max-height: 100dvh;
     transition: background-color 150ms ease, color 150ms ease;
-    padding: 0;
     overflow: hidden; /* the grid is sized to fit the viewport exactly — no scrolling, anywhere */
 }
 
@@ -22,6 +41,13 @@ body.home main {
     padding: 0;
     max-width: none;
     height: 100%;
+    min-height: 0; /* flex children default to min-height:auto (= content size),
+                      which lets them refuse to shrink below their content and
+                      forces the column flex container taller than 100dvh */
+    flex: 1 1 auto; /* explicit grow/shrink so these flex items actually fill
+                       body.home's column track instead of relying on height:100%
+                       alone, which column-flex layout can override */
+    overflow: hidden;
 }
 
 /* Ensure all home page containers are not auto-centered */
@@ -35,8 +61,10 @@ body.home > * {
     width: 100%;
     max-width: 100%;
     height: 100%;
+    min-height: 0;
     margin: 0;
     padding: 0 !important; /* Override body > * padding from custom.css */
+    overflow: hidden;
 }
 
 /* Hide header and footer on home page */
@@ -54,16 +82,21 @@ body.home .quarto-title-banner {
 .home-grid-wrap {
     width: 100%;
     height: 100%;
+    min-height: 0; /* same flex min-height:auto trap as #quarto-content above */
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 16px 14px;
     box-sizing: border-box;
+    overflow: hidden;
 }
 
 .grid {
     width: 100%;
     height: 100%;
+    max-height: 100%; /* grid items can otherwise size to content and ignore
+                          a percentage height from an ancestor whose own
+                          height came from flex rather than a literal value */
     max-width: 1000px;
     display: grid;
     border: 5px solid #1a1a1a;
@@ -138,8 +171,14 @@ body.home .quarto-title-banner {
 }
 .wordmark span { display: block; }
 .wordmark span:first-child {
-    /* "Sai" sits slightly lighter than "Prakash" for a deliberate masthead
-       rhythm, rather than two visually-identical stacked lines */
+    /* "Sai" (first name) is the more prominent line — full opacity plus a
+       touch of extra weight via a subtle scale bump — while "Prakash"
+       stays at the base weight below it, for a masthead rhythm that
+       favors the first name without the two lines looking unrelated. */
+    transform: scaleY(1.04);
+    transform-origin: left bottom;
+}
+.wordmark span:last-child {
     opacity: 0.88;
 }
 .wordmark span:last-child {
