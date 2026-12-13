@@ -3,14 +3,31 @@
    Generative Mondrian navigation grid.
    ======================================== */
 
-/* html is the real scrolling box on most mobile browsers: if Quarto's base
-   stylesheet (or the browser UA sheet) leaves any default margin/padding on
-   html or body, or sizes them with box-sizing: content-box plus a border,
-   total document height can exceed 100dvh by a few px — enough to trigger
-   scroll even though body.home itself is correctly clamped and overflow
-   hidden. Reset unconditionally (not just body.home > *) so nothing upstream
-   of the home page's own rules can add stray height. */
-html:has(body.home),
+/* html — not body — is the element mobile browsers actually scroll. Setting
+   overflow:hidden only on body.home clips body's own content but does
+   nothing to stop html itself from scrolling if html's content (body) ends
+   up even a px taller than the viewport for any reason upstream of the home
+   page's own rules (Quarto boilerplate, a UA-sheet default margin on body,
+   a stray inline element).
+   This file is loaded site-wide (every selector below is scoped with
+   body.home so it only ever affects the home page), so html can't be
+   targeted unconditionally — that would also kill scrolling on every other
+   page. index.qmd's inline <script> adds the .home class to <body> itself,
+   not <html>, and does so after first paint, so there is no html.home or
+   html:has(body.home)-independent hook to key off at parse time either
+   (:has() support also isn't universal on older mobile browsers/webviews).
+   JS-toggled instead, right next to where index.qmd already toggles the
+   body class — see the tiny inline script this depends on, added below the
+   grid script in index.qmd: it mirrors the .home class onto <html> too, so
+   this CSS can safely target html.home without affecting other pages. */
+html.home {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    max-height: 100dvh;
+    overflow: hidden;
+    box-sizing: border-box;
+}
 body.home {
     margin: 0;
     padding: 0;

@@ -467,6 +467,11 @@ document.addEventListener('DOMContentLoaded', function() {
 <script>
 // Add 'home' class to body for CSS targeting
 document.body.classList.add('home');
+// Mirror it onto <html> too: html, not body, is the element most mobile
+// browsers actually scroll, so home.css needs an html.home hook to clamp
+// height/overflow there without affecting every other page (this file's
+// stylesheet is loaded site-wide).
+document.documentElement.classList.add('home');
 </script>
 <div id="main-content" class="home-container" role="main">
 <div class="home-grid-wrap">
