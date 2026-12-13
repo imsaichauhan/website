@@ -23,9 +23,15 @@
 html.home {
     margin: 0;
     padding: 0;
-    height: 100%;
-    max-height: 100dvh;
-    overflow: hidden;
+    overflow: hidden; /* backstop only — no height/max-height here. Giving
+      html its own 100dvh clamp in addition to body.home's 100dvh below
+      double-constrains two different elements to the same nominal value
+      computed at two different points in the box chain; any sub-pixel
+      rounding difference between the two then makes html the shorter box,
+      which (with overflow:hidden) clips the bottom of body instead of
+      scrolling. body.home is the single source of truth for the page's
+      exact height — html just needs to never show a scrollbar if body
+      somehow still exceeds it. */
     box-sizing: border-box;
 }
 body.home {
