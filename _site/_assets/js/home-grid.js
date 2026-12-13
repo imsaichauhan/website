@@ -82,6 +82,41 @@
       cells.push({ c: c + 1, r: r + 1, w: 1, h: 1, type: item.type, label: item.label, bg, ink });
     });
 
+    // STEP 1b: the name cell must never be left at a bare 1x1 — on a
+    // cramped lattice (phone: 2x7) that's too narrow for "Prakash" at any
+    // readable size, and fitNameToCell's font-shrink loop has a hard floor
+    // (minSize) rather than a true fallback, so a too-small cell just
+    // clips the text instead of ever actually fitting it. Force-grow the
+    // name cell to at least 2x1 (or 1x2 if it can't grow sideways) before
+    // the opportunistic growth step below runs, so the shrink loop always
+    // has a cell wide enough to succeed in.
+    const nameCell = cells.find(c => c.type === 'name');
+    if (nameCell && nameCell.w === 1 && nameCell.h === 1) {
+      const tryGrowRight = () => {
+        const newCol = nameCell.c - 1 + nameCell.w;
+        if (newCol >= cols) return false;
+        for (let i = nameCell.r - 1; i < nameCell.r - 1 + nameCell.h; i++) {
+          if (occ[i][newCol]) return false;
+        }
+        for (let i = nameCell.r - 1; i < nameCell.r - 1 + nameCell.h; i++) occ[i][newCol] = true;
+        nameCell.w += 1;
+        return true;
+      };
+      const tryGrowDown = () => {
+        const newRow = nameCell.r - 1 + nameCell.h;
+        if (newRow >= rows) return false;
+        for (let j = nameCell.c - 1; j < nameCell.c - 1 + nameCell.w; j++) {
+          if (occ[newRow][j]) return false;
+        }
+        for (let j = nameCell.c - 1; j < nameCell.c - 1 + nameCell.w; j++) occ[newRow][j] = true;
+        nameCell.h += 1;
+        return true;
+      };
+      // Prefer growing right (more width helps a nowrap name line more
+      // than extra height does); fall back to growing down.
+      tryGrowRight() || tryGrowDown();
+    }
+
     // STEP 2: opportunistic, safe growth into genuinely spare cells only.
     // Verified by simulation: 0 overlaps across 1000 trials per breakpoint.
     const spareCells = totalCells - shuffled.length;
@@ -154,13 +189,31 @@
       guard++;
     }
     p.style.fontSize = size + 'px';
+
+    // Last-resort fallback: even at minSize the longer word ("Prakash")
+    // can still be wider than a very cramped cell (this is now rare since
+    // the name cell is force-grown to at least 2x1, but stays as a safety
+    // net). Rather than silently clipping it via overflow:hidden, allow
+    // that one line to wrap instead of truncating mid-word.
+    const stillOverflows = [...spans].some(span => span.scrollWidth > availableWidth);
+    if (stillOverflows) {
+      p.style.whiteSpace = 'normal';
+      p.style.overflowWrap = 'anywhere';
+    }
   }
 
   function renderLayout(layout) {
     const grid = document.getElementById('genGrid');
     if (!grid) return;
-    grid.style.gridTemplateColumns = `repeat(${layout.cols}, 1fr)`;
-    grid.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+    // minmax(0, 1fr), not bare 1fr: a bare 1fr track still respects its
+    // content's min-content size, so a tall-wrapping nav label (or a name
+    // cell before the STEP 1b fix above) can inflate one row past its fair
+    // share and push the grid's total height beyond the viewport — forcing
+    // body scroll even though body.home is pinned to 100dvh with
+    // overflow:hidden. minmax(0, 1fr) removes that automatic minimum so
+    // rows/cols always sum to exactly the grid's own box, never more.
+    grid.style.gridTemplateColumns = `repeat(${layout.cols}, minmax(0, 1fr))`;
+    grid.style.gridTemplateRows = `repeat(${layout.rows}, minmax(0, 1fr))`;
     grid.innerHTML = '';
 
     layout.cells.forEach(cell => {
@@ -184,6 +237,14 @@
         wordmark.append(first, last);
         div.appendChild(wordmark);
         requestAnimationFrame(() => fitNameToCell(div));
+        // Re-fit once the real webfont (var(--font-editor-bold)) has
+        // actually loaded: the first fit can run against fallback-font
+        // metrics, which are narrower/shorter than the real font, so the
+        // loop can exit early thinking it fits when the swapped-in font
+        // then overflows the cell.
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => fitNameToCell(div));
+        }
 
       } else if (cell.type === 'nav') {
         const link = document.createElement('a');
